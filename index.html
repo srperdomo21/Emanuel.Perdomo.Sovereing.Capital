@@ -8639,25 +8639,34 @@ document.getElementById('formPrestamo').reset();
         var nombreArchivo = 'Recibo_Perdomo_' + Date.now() + '.png';
         var archivo = new File([blob], nombreArchivo, { type: 'image/png' });
 
-        // Descargar siempre una copia para conservarla en el teléfono.
-        descargarImagenRecibo(blob, nombreArchivo);
-
-        // En Android, abrir la hoja de compartir para elegir WhatsApp.
+        // Intentar compartir el PNG como archivo adjunto (Android compatible).
         if (navigator.share && navigator.canShare && navigator.canShare({ files: [archivo] })) {
           try {
             await navigator.share({
               files: [archivo],
               title: 'Recibo de Pago',
-              text: 'Adjunto recibo de pago oficial.'
+              text: 'Recibo de pago oficial.'
             });
+            return;
           } catch (errorCompartir) {
-            if (errorCompartir && errorCompartir.name !== 'AbortError') {
-              console.warn('No se pudo abrir el menú de compartir:', errorCompartir);
-            }
+            if (errorCompartir && errorCompartir.name === 'AbortError') return;
+            console.warn('Compartir archivo no disponible; se mostrará alternativa:', errorCompartir);
           }
-        } else {
-          alert('El recibo se guardó en Descargas. Abre WhatsApp y adjunta la imagen desde allí.');
         }
+
+        // Fallback compatible con WebView: abrir la imagen completa para guardarla
+        // desde el menú del navegador o compartirla desde la galería.
+        var lector = new FileReader();
+        lector.onload = function(ev) {
+          var ventana = window.open('', '_blank');
+          if (ventana) {
+            ventana.document.write('<!doctype html><html><head><meta name="viewport" content="width=device-width, initial-scale=1"><title>Recibo de pago</title><style>body{margin:0;padding:16px;background:#222;color:white;font-family:Arial;text-align:center}img{max-width:100%;height:auto;background:white}a{display:inline-block;margin:12px;padding:12px 18px;background:#d4af37;color:#111;text-decoration:none;border-radius:8px;font-weight:bold}</style></head><body><h3>Recibo listo</h3><img id="recibo" src="' + ev.target.result + '"><br><a href="' + ev.target.result + '" download="' + nombreArchivo + '">Guardar imagen</a><p>Mantén presionada la imagen para guardarla o compartirla.</p></body></html>');
+            ventana.document.close();
+          } else {
+            alert('Android bloqueó la ventana de la imagen. Permite ventanas emergentes o abre la app en Chrome para guardar el recibo.');
+          }
+        };
+        lector.readAsDataURL(blob);
       } catch (error) {
         console.error('Error generando imagen del recibo:', error);
         alert('No se pudo generar el recibo como imagen: ' + (error.message || error));
@@ -8689,15 +8698,8 @@ document.getElementById('formPrestamo').reset();
 
 
 
-function descargarImagenRecibo(blob) {
-  var link = document.createElement('a');
-  link.href = URL.createObjectURL(blob);
-  link.download = 'Recibo_Perdomo_' + Date.now() + '.png';
-  document.body.appendChild(link);
-  link.click();
-  document.body.removeChild(link);
-  alert("✅ La imagen del recibo se ha descargado. Ahora puedes abrir WhatsApp y adjuntarla como foto.");
-}
+// Función antigua eliminada: la versión principal está definida arriba.
+// Evita sobrescribirla accidentalmente en el navegador.
 
 
 
