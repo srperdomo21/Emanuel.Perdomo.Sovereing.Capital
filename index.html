@@ -7916,42 +7916,6 @@ document.getElementById('recMora').innerText = pago.mora.toFixed(2);
 
 
 
-  var atrasoValor = pago.montoAtraso !== undefined ? pago.montoAtraso : (prestamo ? calcularMontoAtrasoPrestamo(prestamo) : 0);
-
-// 🆕 CÁLCULO DE SEMANAS EN ATRASO PARA WHATSAPP
-var semanasAtraso = 0;
-if (prestamo && prestamo.valorCuota > 0 && atrasoValor > 0) {
-    semanasAtraso = Math.round(atrasoValor / prestamo.valorCuota);
-}
-var textoSemanas = semanasAtraso > 0 ? (semanasAtraso + (semanasAtraso === 1 ? ' semana' : ' semanas')) : '0';
-
-var tel = pago.telefonoCliente ? pago.telefonoCliente.replace(/[^0-9]/g, '') : '';
-  var textoWA = encodeURIComponent(
-    "PERDOMO SOVEREIGN CAPITAL (" + empresaActual + ")\n" +
-    "San Francisco de Macoris | Tel: 849-581-9150\n" +
-    "Cobrador: " + nombreUsuarioActual + " | Ruta: " + rutaClienteReal + "\n" +
-    "--------------------------------\n" +
-    "RECIBO DE PAGO OFICIAL\n" +
-    "Cliente: " + pago.clienteNombre + "\n" +
-    "Monto del Prestamo: $" + (prestamo ? prestamo.monto.toFixed(2) : '0.00') + "\n" +
-    "Cuota: " + pago.cuotaInfo + "\n" +
-    "Monto Pagado: $" + pago.monto.toFixed(2) + "\n" +
-"Monto en Atraso: $" + atrasoValor.toFixed(2) + "\n" +
-"Semanas en Atraso: " + textoSemanas + "\n" + 
-"Mora: $" + pago.mora.toFixed(2) + "\n" +
-"Falta por Pagar: $" + pago.balanceRestante.toFixed(2) + "\n" +
-    "--------------------------------\n" +
-    "Fecha de Pago: " + pago.fecha + "\n" +
-    "Fecha Inicio Prestamo: " + (prestamo ? (prestamo.fechaInicio || 'N/A') : 'N/A') + "\n" +
-    "Fecha Termino Prestamo: " + (prestamo ? (prestamo.fechaTermino || 'N/A') : 'N/A') + "\n" +
-    "Nota: " + pago.nota + "\n" +
-    "--------------------------------\n" +
-    "No somos responsables de dinero entregado sin recibo.\n" +
-    "Gracias por su pago!"
-  );
-  window.open("https://wa.me/" + tel + "?text=" + textoWA, "_blank");
-}
-
 
 
     function seleccionarNotaChip(btn, valor) {
