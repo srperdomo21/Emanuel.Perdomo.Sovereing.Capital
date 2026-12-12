@@ -3849,6 +3849,28 @@ const resultados = resultadosRaw.map(r => {
   } catch (error) {
     console.error('❌ Error crítico cargando datos:', error.message || error);
     actualizarBadgeSync('error');
+
+    // Evitar que el selector del login se quede eternamente en "Cargando empresas".
+    // Si la nube no responde, intentar mostrar las empresas guardadas localmente.
+    try {
+      if (!empresasGlobalesDB || empresasGlobalesDB.length === 0) {
+        var empresasLocalesLogin = JSON.parse(localStorage.getItem('psc_empresas_globales') || '[]');
+        if (Array.isArray(empresasLocalesLogin) && empresasLocalesLogin.length) {
+          empresasGlobalesDB = empresasLocalesLogin;
+        }
+      }
+    } catch (errorLocal) {
+      console.warn('No se pudieron recuperar empresas locales:', errorLocal);
+    }
+
+    if (typeof actualizarSelectsLoginEmpresa === 'function') {
+      actualizarSelectsLoginEmpresa();
+    }
+
+    var selectLoginEmpresa = document.getElementById('loginEmpresaSelect');
+    if (selectLoginEmpresa && (!empresasGlobalesDB || empresasGlobalesDB.length === 0)) {
+      selectLoginEmpresa.innerHTML = '<option value="">No se pudieron cargar las empresas. Verifica tu conexión e intenta recargar.</option>';
+    }
   }
 }
 
