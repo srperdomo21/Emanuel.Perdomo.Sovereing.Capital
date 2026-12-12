@@ -4512,6 +4512,24 @@ async function sincronizarTablaCompleta(nombreTabla, arrayLocal) {
   return { ok: true, count: registros.length };
 }
 
+async function guardarControlDiaSupabase() {
+  if (!empresaIdActual || !controlDiaDB || !Object.keys(controlDiaDB).length) return { ok: true, skipped: true };
+
+  const ctrl = { ...controlDiaDB, empresa_id: empresaIdActual };
+  delete ctrl.id;
+
+  // Upsert evita borrar el control existente antes de intentar insertar el nuevo.
+  const { error } = await supabase
+    .from('control_dia')
+    .upsert(ctrl, { onConflict: 'empresa_id' });
+
+  if (error) {
+    console.error('❌ Error guardando control del día:', error);
+    throw new Error('No se pudo guardar el control del día: ' + (error.message || 'Error de Supabase'));
+  }
+  return { ok: true };
+}
+
 // ============ REALTIME: cambios en Supabase -> UI automáticamente ============
 let canalesRealtime = [];
 
