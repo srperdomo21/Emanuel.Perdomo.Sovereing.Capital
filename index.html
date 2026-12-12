@@ -8268,17 +8268,53 @@ window.ocultarFormularioCliente = ocultarFormularioCliente;
         var arr = JSON.parse(localStorage.getItem(k) || '[]').filter(function(x) { return String(x) !== String(nuevo.id); });
         localStorage.setItem(k, JSON.stringify(arr));
       } catch(e) {}
-      guardarDatosEnNube();
+      // Guardar primero en el dispositivo para no perder el registro.
+      guardarEnLocalStorageLocal();
 
-      // Intentar subir también a Supabase para que no se pierda en el próximo sync
-      
+      // Enviar ESTE cliente directamente a Supabase y esperar el resultado.
+      var clienteSincronizado = false;
+      var errorSincronizacionCliente = null;
+      try {
+        if (!supabase) throw new Error('Supabase no está inicializado.');
+        if (!empresaIdActual) throw new Error('No se identificó la empresa activa. Cierra sesión y vuelve a entrar.');
 
-      document.getElementById('formCliente').reset();
-      var prevCed = document.getElementById('previewCedula');
-      if (prevCed) prevCed.style.display = 'none';
-      if (typeof limpiarFirma === 'function') limpiarFirma();
-      fotoBase64Temporal = "";
-      alert('Cliente registrado con exito.');
+        var clienteParaNube = Object.assign({}, nuevo, {
+          empresa_id: Number(empresaIdActual)
+        });
+        var respuestaClienteNube = await supabase
+          .from('clientes')
+          .upsert([clienteParaNube], { onConflict: 'id' });
+
+        if (respuestaClienteNube.error) throw respuestaClienteNube.error;
+        clienteSincronizado = true;
+        actualizarBadgeSync('ok');
+      } catch (errorClienteNube) {
+        errorSincronizacionCliente = errorClienteNube;
+        console.error('ERROR GUARDANDO CLIENTE EN SUPABASE:', errorClienteNube);
+        actualizarBadgeSync('error');
+      }
+
+      // Refrescar el sistema siempre: el registro queda conservado localmente
+      // aunque la conexión o los permisos de Supabase fallen.
+      filtroClientesActual = 'todos';
+      if (typeof cargarFiltroZonasClientes === 'function') cargarFiltroZonasClientes();
+      if (typeof renderClientes === 'function') renderClientes();
+      if (typeof cargarSelectClientes === 'function') cargarSelectClientes();
+
+      if (clienteSincronizado) {
+        document.getElementById('formCliente').reset();
+        var prevCed = document.getElementById('previewCedula');
+        if (prevCed) prevCed.style.display = 'none';
+        if (typeof limpiarFirma === 'function') limpiarFirma();
+        fotoBase64Temporal = "";
+        alert('Cliente registrado y confirmado en Supabase.');
+      } else {
+        alert('El cliente quedó guardado en este dispositivo, pero NO llegó a Supabase. Motivo: ' +
+          (errorSincronizacionCliente && errorSincronizacionCliente.message
+            ? errorSincronizacionCliente.message
+            : 'error desconocido') +
+          '. No vuelvas a registrar el mismo cliente; avisa al administrador para reintentar la sincronización.');
+      }
 
       // Forzar filtro "Todos" y refrescar lista
       filtroClientesActual = 'todos';
