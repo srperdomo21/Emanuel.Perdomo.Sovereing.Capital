@@ -3639,40 +3639,34 @@ var db = null;
 
 async function sincronizarConNube() {
   try {
-    console.log("🔄 Iniciando sincronización con Supabase...");
-    
-    // 1. Descargar Empresas
+    console.log('🔄 Iniciando sincronización con Supabase...');
+
     const fetchEmpresas = supabase.from('empresas').select('*').order('id');
     const { data: empresas, error: errEmp } = await Promise.race([
-        fetchEmpresas, 
-        new Promise((_, reject) => setTimeout(() => reject(new Error("Timeout de red")), 10000))
+      fetchEmpresas,
+      new Promise((_, reject) => setTimeout(() => reject(new Error('Timeout de red')), 10000))
     ]);
-
     if (errEmp) throw errEmp;
+
     empresasGlobalesDB = empresas || [];
-    
     if (typeof actualizarSelectsLoginEmpresa === 'function') actualizarSelectsLoginEmpresa();
 
-    // 🔥 ARREGLO: Recuperar el ID de la empresa si se recargó la página
-    if (!empresaIdActual && empresaActual) {
-  const empEncontrada = empresasGlobalesDB.find(function(e) { return e.nombre === empresaActual; });
-  if (empEncontrada) {
-    empresaIdActual = empEncontrada.id;
-  }
-}
+    // Nunca asignar automáticamente la primera empresa: puede mezclar datos entre negocios.
+    const empresaPersistida = empresaActual || localStorage.getItem('psc_empresa_activa') || '';
+    if (!empresaIdActual && empresaPersistida) {
+      const empEncontrada = empresasGlobalesDB.find(e => String(e.nombre) === String(empresaPersistida));
+      if (empEncontrada) {
+        empresaActual = empEncontrada.nombre;
+        empresaIdActual = empEncontrada.id;
+      }
+    }
 
+    if (!empresaIdActual) {
+      actualizarBadgeSync('error');
+      console.error('No se sincronizó: inicia sesión y selecciona una empresa válida.');
+      return false;
+    }
 
-// SI AÚN NO HAY ID DE EMPRESA, TOMA LA PRIMERA QUE HAYA EN LA BASE DE DATOS
-if (!empresaIdActual && empresasGlobalesDB.length > 0) {
-    const primeraEmpresa = empresasGlobalesDB[0];
-    empresaActual = primeraEmpresa.nombre;
-    empresaIdActual = primeraEmpresa.id;
-    localStorage.setItem('psc_empresa_activa', empresaActual);
-}
-
-if (!empresaIdActual) return;  
-
-    // 2. Cargar TODAS las tablas en paralelo
     const promesas = [
       supabase.from('clientes').select('*').eq('empresa_id', empresaIdActual),
       supabase.from('prestamos').select('*').eq('empresa_id', empresaIdActual),
@@ -3684,24 +3678,15 @@ if (!empresaIdActual) return;
       supabase.from('notas').select('*').eq('empresa_id', empresaIdActual),
       supabase.from('notificaciones').select('*').eq('empresa_id', empresaIdActual),
       supabase.from('inversionistas').select('*').eq('empresa_id', empresaIdActual),
-      supabase.from('control_dia').select('*').eq('empresa_id', empresaIdActual).limit(1)
-      
-      ,supabase.from('cuadres').select('*').eq('empresa_id', empresaIdActual)
-        
-      
+      supabase.from('control_dia').select('*').eq('empresa_id', empresaIdActual).limit(1),
+      supabase.from('cuadres').select('*').eq('empresa_id', empresaIdActual)
     ];
 
-    // Usamos Promise.allSettled para evitar que un error detenga toda la carga
-const resultadosRaw = await Promise.allSettled(promesas);
+    // No tocar los arrays locales si alguna consulta falla.
+    const resultados = await Promise.all(promesas);
+    const resultadoFallido = resultados.find(r => r && r.error);
+    if (resultadoFallido) throw resultadoFallido.error;
 
-// Normalizamos los resultados para que el resto del código funcione igual
-const resultados = resultadosRaw.map(r => {
-  if (r.status === 'fulfilled') return r.value;
-  console.warn('Error en una consulta de Supabase:', r.reason);
-  return { data: [], error: r.reason };
-});
-    
-    // 3. ASIGNACIÓN DIRECTA
     clientesDB = resultados[0].data || [];
     prestamosDB = resultados[1].data || [];
     cobrosDB = resultados[2].data || [];
@@ -3712,31 +3697,29 @@ const resultados = resultadosRaw.map(r => {
     notasDB = resultados[7].data || [];
     notificacionesDB = resultados[8].data || [];
     inversionistasDB = resultados[9].data || [];
+    controlDiaDB = (resultados[10].data && resultados[10].data.length > 0)
+      ? resultados[10].data[0]
+      : { abierto: false, fondoInicial: 0, fecha: '', empleado: '', zona: '' };
     cuadresDB = resultados[11].data || [];
-    
-     
-    controlDiaDB = (resultados[10].data && resultados[10].data.length > 0) ? resultados[10].data[0] : { abierto: false, fondoInicial: 0, fecha: '', empleado: '', zona: '' };
 
     guardarEnLocalStorageLocal();
     actualizarBadgeSync('ok');
-    
-    // Refrescar interfaz
-    if (typeof rolUsuarioActual !== 'undefined' && rolUsuarioActual !== '') {
-      if (typeof refrescarTodaLaInterfaz === 'function') refrescarTodaLaInterfaz();
-    }
 
+    if (typeof rolUsuarioActual !== 'undefined' && rolUsuarioActual !== '' &&
+        typeof refrescarTodaLaInterfaz === 'function') {
+      refrescarTodaLaInterfaz();
+    }
     if (typeof inicializarRealtime === 'function') inicializarRealtime();
     console.log('✅ Supabase cargado correctamente');
-    
+    return true;
   } catch (error) {
-    console.error('❌ Error crítico cargando datos:', error.message || error);
+    console.error('❌ Error cargando datos de Supabase:', error.message || error);
     actualizarBadgeSync('error');
+    return false;
   }
 }
 
-
-
-    function previewLogoEmpresa(input, previewId, isEdit) {
+function previewLogoEmpresa(input, previewId, isEdit) {
       if (input.files && input.files[0]) {
         var reader = new FileReader();
         reader.onload = function(e) {
@@ -4428,17 +4411,16 @@ const MAPA_TABLAS_SUPABASE = {
 
 
 async function guardarDatosEnNube() {
-  guardarEnLocalStorageLocal(); // Siempre guarda local primero
+  // La copia local se conserva incluso si la nube no está disponible.
+  guardarEnLocalStorageLocal();
 
   if (!supabase || !empresaIdActual) {
     actualizarBadgeSync('local');
-    return;
+    return { ok: false, localOnly: true, message: 'No hay conexión o empresa activa.' };
   }
 
   try {
     actualizarBadgeSync('guardando');
-    
-    // Sincronizamos tablas importantes
     const tablasASincronizar = [
       { nombre: 'clientes', datos: clientesDB },
       { nombre: 'prestamos', datos: prestamosDB },
@@ -4448,26 +4430,26 @@ async function guardarDatosEnNube() {
       { nombre: 'cobradores', datos: cobradoresDB },
       { nombre: 'empleados', datos: empleadosDB },
       { nombre: 'notas', datos: notasDB },
+      { nombre: 'notificaciones', datos: notificacionesDB },
       { nombre: 'inversionistas', datos: inversionistasDB },
       { nombre: 'cuadres', datos: cuadresDB }
-    ]; 
+    ];
 
-    for (let tabla of tablasASincronizar) {
-      if (tabla.datos && tabla.datos.length > 0) {
+    for (const tabla of tablasASincronizar) {
+      if (Array.isArray(tabla.datos) && tabla.datos.length > 0) {
         await sincronizarTablaCompleta(tabla.nombre, tabla.datos);
       }
     }
 
     await guardarControlDiaSupabase();
-    actualizarBadgeSync('ok'); // Si llegó aquí, se pone en verde
-    
+    actualizarBadgeSync('ok');
+    return { ok: true };
   } catch (err) {
-    console.error('⚠️ Error general guardando en Supabase:', err);
+    console.error('❌ Error guardando en Supabase:', err);
     actualizarBadgeSync('error');
+    return { ok: false, localOnly: true, error: err };
   }
 }
-
-
 
 // ==========================================
 // FUNCIÓN MAESTRA PARA ELIMINAR REGISTROS EN LA NUBE
@@ -4505,50 +4487,29 @@ async function eliminarRegistroNube(tabla, idRegistro) {
 
 
 async function sincronizarTablaCompleta(nombreTabla, arrayLocal) {
-  if (!arrayLocal || arrayLocal.length === 0) return;
+  if (!Array.isArray(arrayLocal) || arrayLocal.length === 0) return { ok: true, skipped: true };
+  if (!supabase || !empresaIdActual) throw new Error('No hay conexión o empresa activa para sincronizar ' + nombreTabla);
 
   const registros = arrayLocal.map(item => {
     const nuevoItem = { ...item, empresa_id: empresaIdActual };
-    
+
     if (nombreTabla === 'cobradores' || nombreTabla === 'empleados') {
-      if (nuevoItem.password && !nuevoItem.password_hash) {
-        nuevoItem.password_hash = nuevoItem.password;
-      }
-      delete nuevoItem.password; 
+      if (nuevoItem.password && !nuevoItem.password_hash) nuevoItem.password_hash = nuevoItem.password;
+      delete nuevoItem.password;
     }
-    
+
     Object.keys(nuevoItem).forEach(key => {
       if (nuevoItem[key] === undefined) nuevoItem[key] = null;
     });
-
     return nuevoItem;
   });
 
-  try {
-    const { error } = await supabase.from(nombreTabla).upsert(registros, { onConflict: 'id' });
-
-    if (error) {
-      console.warn(`⚠️ Omitiendo error en tabla "${nombreTabla}":`, error.message);
-      // NO lanzamos el error (throw) para que el sistema siga guardando las demás tablas
-    }
-  } catch (err) {
-    console.warn(`⚠️ Excepción de red en tabla "${nombreTabla}":`, err);
+  const { error } = await supabase.from(nombreTabla).upsert(registros, { onConflict: 'id' });
+  if (error) {
+    console.error('❌ Error sincronizando tabla "' + nombreTabla + '":', error);
+    throw new Error('No se pudo guardar en ' + nombreTabla + ': ' + (error.message || 'Error de Supabase'));
   }
-}
-
-
-
-
-
-
-async function guardarControlDiaSupabase() {
-  if (!empresaIdActual) return;
-  await supabase.from('control_dia').delete().eq('empresa_id', empresaIdActual);
-  if (controlDiaDB && Object.keys(controlDiaDB).length) {
-    const ctrl = { ...controlDiaDB, empresa_id: empresaIdActual };
-    delete ctrl.id;
-    await supabase.from('control_dia').insert([ctrl]);
-  }
+  return { ok: true, count: registros.length };
 }
 
 // ============ REALTIME: cambios en Supabase -> UI automáticamente ============
@@ -8268,7 +8229,7 @@ window.ocultarFormularioCliente = ocultarFormularioCliente;
         var arr = JSON.parse(localStorage.getItem(k) || '[]').filter(function(x) { return String(x) !== String(nuevo.id); });
         localStorage.setItem(k, JSON.stringify(arr));
       } catch(e) {}
-      guardarDatosEnNube();
+      var resultadoSyncCliente = await guardarDatosEnNube();
 
       // Intentar subir también a Supabase para que no se pierda en el próximo sync
       
@@ -8278,7 +8239,9 @@ window.ocultarFormularioCliente = ocultarFormularioCliente;
       if (prevCed) prevCed.style.display = 'none';
       if (typeof limpiarFirma === 'function') limpiarFirma();
       fotoBase64Temporal = "";
-      alert('Cliente registrado con exito.');
+      alert(resultadoSyncCliente && resultadoSyncCliente.ok
+        ? 'Cliente registrado y sincronizado con la nube.'
+        : 'Cliente guardado en este dispositivo, pero NO se pudo confirmar en Supabase. No cierres sesión ni borres los datos; revisa la conexión y vuelve a sincronizar.');
 
       // Forzar filtro "Todos" y refrescar lista
       filtroClientesActual = 'todos';
@@ -8388,7 +8351,7 @@ window.ocultarFormularioCliente = ocultarFormularioCliente;
       } catch(eGps) { console.warn('GPS préstamo:', eGps); }
 
       prestamosDB.push(nuevoPrestamo);
-guardarDatosEnNube();
+      var resultadoSyncPrestamo = await guardarDatosEnNube();
 
 
 // 1. Se abre el NUEVO contrato térmico
@@ -8399,7 +8362,10 @@ if (typeof renderContratos === 'function') renderContratos();
 
 // 3. Se pregunta si desea ver el contrato legal en PDF
 setTimeout(function() {
-    var quierePDF = confirm("✅ Préstamo guardado. ¿Deseas abrir también el Contrato Legal en formato PDF (Hoja completa)?");
+    var mensajeGuardado = resultadoSyncPrestamo && resultadoSyncPrestamo.ok
+      ? "✅ Préstamo guardado y sincronizado. ¿Deseas abrir también el Contrato Legal en formato PDF (Hoja completa)?"
+      : "⚠️ Préstamo guardado en este dispositivo, pero no se confirmó en Supabase. ¿Deseas abrir también el Contrato Legal en formato PDF?";
+    var quierePDF = confirm(mensajeGuardado);
     if (quierePDF) {
         showTab('contratosTab', document.querySelector('button[onclick*="contratosTab"]'));
         verContratoLegal(nuevoPrestamo.id);
