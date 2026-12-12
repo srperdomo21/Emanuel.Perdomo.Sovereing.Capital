@@ -2273,12 +2273,34 @@ img { max-width:100%; }
             </div>
           </div>
 
-          <div style="display:flex; gap:8px; margin-bottom:15px; flex-wrap:wrap;">
-  <button class="btn btn-success" style="flex:1;" onclick="mostrarFormularioCliente()">➕ Registrar Nuevo Cliente</button>
-  <button class="btn btn-secondary btn-sm" onclick="exportarExcelClientes()" style="background:var(--success);">📊 Exportar Excel</button>
-  <button class="btn btn-danger btn-sm solo-admin-emp" onclick="eliminarClientesSeleccionados()" style="display:none;">🗑️ Borrar seleccionados</button>
-  <button class="btn btn-danger btn-sm solo-admin-emp" onclick="limpiarRegistrosViejos()" style="display:none; background:linear-gradient(135deg,#7f1d1d,#dc2626);">🧹 Limpiar registros viejos</button>
-</div>
+          <div class="clientes-actions-bar">
+            <div class="clientes-actions-wrapper">
+              <button type="button" id="btnAccionesClientes" class="btn-client-actions"
+                aria-expanded="false" aria-controls="menuAccionesClientes"
+                onclick="toggleMenuAccionesClientes()">
+                <span class="client-actions-icon">☷</span>
+                <span>Acciones</span>
+                <span class="action-chevron">⌄</span>
+              </button>
+              <div id="menuAccionesClientes" class="client-actions-dropdown">
+                <button type="button" onclick="cerrarMenuAccionesClientes(); mostrarFormularioCliente()">
+                  <span>＋</span> Registrar Nuevo Cliente
+                </button>
+                <button type="button" onclick="cerrarMenuAccionesClientes(); exportarExcelClientes()">
+                  <span>▤</span> Exportar Excel
+                </button>
+                <button type="button" id="accionBorrarSeleccionados" class="action-danger solo-admin-emp"
+                  onclick="accionBorrarSeleccionadosClientes()">
+                  <span>▧</span> Borrar seleccionados
+                </button>
+                <button type="button" class="action-danger solo-admin-emp"
+                  onclick="cerrarMenuAccionesClientes(); limpiarRegistrosViejos()">
+                  <span>⌫</span> Limpiar registros viejos
+                </button>
+              </div>
+            </div>
+            <span class="clientes-total-label" id="clientesSeleccionadosLabel">Gestión de clientes</span>
+          </div>
 
 
           <!-- BOTONES DE FILTRO -->
@@ -6940,6 +6962,97 @@ function iniciarPadFirma() {
       };
     }
 
+
+    // ===== Menú de acciones y selección múltiple de clientes =====
+    var clientesModoSeleccion = false;
+    var clientesSeleccionadosUI = new Set();
+
+    function escaparTextoCliente(valor) {
+      return String(valor == null ? '' : valor).replace(/[&<>"']/g, function(ch) {
+        return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch];
+      });
+    }
+    function escaparAtributoCliente(valor) { return escaparTextoCliente(valor); }
+
+    function toggleMenuAccionesClientes() {
+      var menu = document.getElementById('menuAccionesClientes');
+      var boton = document.getElementById('btnAccionesClientes');
+      if (!menu || !boton) return;
+      var abierto = menu.classList.toggle('show');
+      boton.setAttribute('aria-expanded', abierto ? 'true' : 'false');
+    }
+    function cerrarMenuAccionesClientes() {
+      var menu = document.getElementById('menuAccionesClientes');
+      var boton = document.getElementById('btnAccionesClientes');
+      if (menu) menu.classList.remove('show');
+      if (boton) boton.setAttribute('aria-expanded', 'false');
+    }
+    document.addEventListener('click', function(e) {
+      var wrapper = document.querySelector('#clientes .clientes-actions-wrapper');
+      if (wrapper && !wrapper.contains(e.target)) cerrarMenuAccionesClientes();
+    });
+    document.addEventListener('keydown', function(e) {
+      if (e.key === 'Escape') cerrarMenuAccionesClientes();
+      if ((e.key === 'Enter' || e.key === ' ') && e.target && e.target.classList && e.target.classList.contains('client-card')) {
+        e.preventDefault();
+        e.target.click();
+      }
+    });
+
+    function accionBorrarSeleccionadosClientes() {
+      cerrarMenuAccionesClientes();
+      if (typeof verificarPermisoEdicion !== 'function' || !verificarPermisoEdicion()) {
+        alert('Solo Admin / SuperAdmin pueden eliminar clientes.');
+        return;
+      }
+      if (!clientesModoSeleccion) {
+        clientesModoSeleccion = true;
+        actualizarInterfazSeleccionClientes();
+        return;
+      }
+      var checks = document.querySelectorAll('#listaClientesGeneral .cli-check:checked');
+      if (!checks.length) {
+        alert('Selecciona al menos un cliente tocando sus tarjetas.');
+        return;
+      }
+      eliminarClientesSeleccionados();
+    }
+
+    function seleccionarOAbrirCliente(id) {
+      var clave = String(id);
+      if (clientesModoSeleccion) {
+        if (typeof verificarPermisoEdicion !== 'function' || !verificarPermisoEdicion()) {
+          clientesModoSeleccion = false;
+          clientesSeleccionadosUI.clear();
+          renderClientes();
+          return;
+        }
+        if (clientesSeleccionadosUI.has(clave)) clientesSeleccionadosUI.delete(clave);
+        else clientesSeleccionadosUI.add(clave);
+        var check = document.querySelector('#listaClientesGeneral .cli-check[data-id="' + CSS.escape(clave) + '"]');
+        if (check) check.checked = clientesSeleccionadosUI.has(clave);
+        var tarjeta = document.querySelector('#listaClientesGeneral .client-card[data-cliente-id="' + CSS.escape(clave) + '"]');
+        if (tarjeta) tarjeta.classList.toggle('client-selected', clientesSeleccionadosUI.has(clave));
+        actualizarInterfazSeleccionClientes();
+        return;
+      }
+      if (typeof window.verPerfilCreditoCliente === 'function') window.verPerfilCreditoCliente(id, 'clientes');
+    }
+
+    function actualizarInterfazSeleccionClientes() {
+      var boton = document.getElementById('accionBorrarSeleccionados');
+      var etiqueta = document.getElementById('clientesSeleccionadosLabel');
+      var texto = clientesModoSeleccion
+        ? '✓ Eliminar seleccionados (' + clientesSeleccionadosUI.size + ')'
+        : '▧ Borrar seleccionados';
+      if (boton) boton.innerHTML = '<span>▧</span> ' + texto;
+      if (etiqueta) etiqueta.textContent = clientesModoSeleccion
+        ? 'Toca las tarjetas para seleccionar · ' + clientesSeleccionadosUI.size + ' seleccionados'
+        : 'Gestión de clientes';
+      var btnAcciones = document.getElementById('btnAccionesClientes');
+      if (btnAcciones) btnAcciones.setAttribute('aria-label', clientesModoSeleccion ? 'Acciones; modo de selección activo' : 'Acciones');
+    }
+
     function renderClientes() {
   var contenedor = document.getElementById('listaClientesGeneral');
   var tituloLista = document.getElementById('tituloListaClientes');
@@ -7015,50 +7128,24 @@ function iniciarPadFirma() {
   }
 
   contenedor.innerHTML = filtrados.map(function(c) {
-    var avatarHtml = c.foto ? '<img src="' + c.foto + '" class="client-avatar">' : '<div class="client-avatar">👤</div>';
-    var apodoStr = c.apodo ? ' <span style="color:var(--primary); font-size:0.8rem;">("' + c.apodo + '")</span>' : '';
-    var riesgo = calcularRiesgoCliente(c.id);
-    var riesgoBadge = '';
-    if (riesgo.nivel !== 'sin_prestamo') {
-      riesgoBadge = '<span style="display:inline-block; margin-top:4px; font-size:0.7rem; font-weight:700; padding:2px 8px; border-radius:20px; background:' + riesgo.color + '18; color:' + riesgo.color + '; border:1px solid ' + riesgo.color + '40;">' +
-        riesgo.emoji + ' ' + riesgo.etiqueta + ' (' + riesgo.score + ')</span>';
-    }
+    var id = String(c.id);
+    var nombre = escaparTextoCliente(c.nombre || 'Cliente sin nombre');
+    var apodo = c.apodo ? '<span class="client-apodo">(' + escaparTextoCliente(c.apodo) + ')</span>' : '';
+    var foto = c.foto ? String(c.foto) : '';
+    var avatarHtml = foto
+      ? '<img src="' + escaparAtributoCliente(foto) + '" class="client-avatar" alt="Foto de ' + nombre + '" onerror="this.outerHTML=\'<div class=&quot;client-avatar client-avatar-fallback&quot;>👤</div>\'">'
+      : '<div class="client-avatar client-avatar-fallback" aria-hidden="true">👤</div>';
+    var puedeEditar = typeof verificarPermisoEdicion === 'function' && verificarPermisoEdicion();
+    var seleccionado = clientesSeleccionadosUI.has(id);
+    var checkHtml = puedeEditar
+      ? '<input type="checkbox" class="cli-check" data-id="' + escaparAtributoCliente(id) + '" ' + (seleccionado ? 'checked' : '') + ' tabindex="-1" aria-hidden="true">'
+      : '';
 
-    // --- NUEVO: ETIQUETAS DE ESTADO DEL DÍA (Pagó, Nota, Pendiente) ---
-    var estadoHoyHtml = '';
-    var prestamoAct = prestamosDB.find(function(p) { return p.clienteId == c.id && p.balancePendiente > 0; });
-    
-    if (prestamoAct) {
-        // ¿Pagó hoy?
-        var pagoHoy = cobrosDB.find(function(cp) { return cp.prestamoId == prestamoAct.id && cp.fecha === hoyStr; });
-        // ¿Tiene nota hoy?
-        var notaHoy = notasDB.find(function(n) { return n.prestamoId == prestamoAct.id && n.fecha === hoyStr; });
-
-        if (pagoHoy) {
-            estadoHoyHtml += '<span style="display:inline-block; margin-top:4px; margin-left:4px; font-size:0.7rem; font-weight:700; padding:2px 8px; border-radius:20px; background:#dcfce7; color:#16a34a; border:1px solid #bbf7d0;">💵 Pagó Hoy</span>';
-        } else {
-            estadoHoyHtml += '<span style="display:inline-block; margin-top:4px; margin-left:4px; font-size:0.7rem; font-weight:700; padding:2px 8px; border-radius:20px; background:#fee2e2; color:#dc2626; border:1px solid #fecaca;">⏳ Pendiente Hoy</span>';
-        }
-
-        if (notaHoy) {
-            estadoHoyHtml += '<span style="display:inline-block; margin-top:4px; margin-left:4px; font-size:0.7rem; font-weight:700; padding:2px 8px; border-radius:20px; background:#fef3c7; color:#d97706; border:1px solid #fde68a;">📝 Tiene Nota</span>';
-        }
-    }
-
-    var checkHtml = '';
-    if (typeof verificarPermisoEdicion === 'function' && verificarPermisoEdicion()) {
-      checkHtml = '<input type="checkbox" class="cli-check" data-id="' + c.id + '" onclick="event.stopPropagation();" style="width:18px; height:18px; margin-right:8px; flex-shrink:0; accent-color:#1e3a8a;">';
-    }
-    
-    return '<div class="client-card" data-cliente-id="' + c.id + '" onclick="window.verPerfilCreditoCliente && window.verPerfilCreditoCliente(' + c.id + ', \'clientes\')" style="transition: var(--transition); cursor:pointer; -webkit-tap-highlight-color:transparent;">' +
+    return '<div class="client-card' + (seleccionado ? ' client-selected' : '') + '" data-cliente-id="' + escaparAtributoCliente(id) + '" role="button" tabindex="0" aria-label="Abrir cliente ' + nombre + '" onclick="seleccionarOAbrirCliente(\'' + escaparAtributoCliente(id) + '\')">' +
       checkHtml +
       avatarHtml +
-      '<div class="client-info">' +
-        '<div class="client-header">' + c.nombre + apodoStr + ' <span style="font-size:0.7rem; color:var(--accent);">[' + (c.zona || 'General') + ']</span></div>' +
-        '<div class="client-address">📍 ' + (c.direccion || 'N/A') + '</div>' +
-        '<div class="client-phone">📞 ' + c.telefono + ' — Cedula: ' + c.cedula + '</div>' +
-        '<div>' + riesgoBadge + estadoHoyHtml + '</div>' +
-      '</div>' +
+      '<div class="client-info"><div class="client-header">' + nombre + apodo + '</div></div>' +
+      '<span class="client-card-arrow" aria-hidden="true">›</span>' +
     '</div>';
   }).join('');
 }
@@ -8195,16 +8282,20 @@ window.ocultarFormularioCliente = ocultarFormularioCliente;
         alert('Solo Admin / SuperAdmin pueden eliminar.');
         return;
       }
-      var checks = document.querySelectorAll('.cli-check:checked');
-      if (!checks.length) {
-        alert('Marca al menos un cliente con el checkbox.');
+      var ids = Array.from(clientesSeleccionadosUI);
+      if (!ids.length) {
+        var checks = document.querySelectorAll('.cli-check:checked');
+        ids = Array.from(checks).map(function(ch) { return String(ch.getAttribute('data-id')); });
+      }
+      if (!ids.length) {
+        alert('Selecciona al menos un cliente tocando sus tarjetas.');
         return;
       }
-      if (!confirm('¿Eliminar ' + checks.length + ' cliente(s) seleccionados y todos sus préstamos/pagos/notas?')) return;
-      var n = checks.length;
-      checks.forEach(function(ch) {
-        _borrarClienteYRelacionados(ch.getAttribute('data-id'));
-      });
+      if (!confirm('¿Eliminar ' + ids.length + ' cliente(s) seleccionados y todos sus préstamos/pagos/notas?')) return;
+      var n = ids.length;
+      ids.forEach(function(id) { _borrarClienteYRelacionados(id); });
+      clientesSeleccionadosUI.clear();
+      clientesModoSeleccion = false;
       guardarDatosEnNube();
       renderClientes();
       alert('✅ Se eliminaron ' + n + ' registro(s). Ya no deberían volver a aparecer.');
@@ -8792,7 +8883,60 @@ document.getElementById('formPrestamo').reset();
         lector.onload = function(ev) {
           var ventana = window.open('', '_blank');
           if (ventana) {
-            ventana.document.write('<!doctype html><html><head><meta name="viewport" content="width=device-width, initial-scale=1"><title>Recibo de pago</title><style>body{margin:0;padding:16px;background:#222;color:white;font-family:Arial;text-align:center}img{max-width:100%;height:auto;background:white}a{display:inline-block;margin:12px;padding:12px 18px;background:#d4af37;color:#111;text-decoration:none;border-radius:8px;font-weight:bold}</style></head><body><h3>Recibo listo</h3><img id="recibo" src="' + ev.target.result + '"><br><a href="' + ev.target.result + '" download="' + nombreArchivo + '">Guardar imagen</a><p>Mantén presionada la imagen para guardarla o compartirla.</p></body></html>');
+            ventana.document.write('<!doctype html><html><head><meta name="viewport" content="width=device-width, initial-scale=1"><title>Recibo de pago</title><style>body{margin:0;padding:16px;background:#222;color:white;font-family:Arial;text-align:center}img{max-width:100%;height:auto;background:white}a{display:inline-block;margin:12px;padding:12px 18px;background:#d4af37;color:#111;text-decoration:none;border-radius:8px;font-weight:bold}
+/* ===== PERDOMO SOVEREIGN CAPITAL · VISTA CLIENTES ===== */
+#clientes #seccionListaClientes { width:100%; max-width:1180px; margin:0 auto; }
+#clientes .filter-zone-bar select,
+#clientes .search-box { border-radius:13px; }
+#clientes .filter-zone-bar select { min-height:48px; padding:11px 15px; }
+#clientes .search-box { min-height:49px; }
+#clientes .clientes-actions-bar { display:flex; align-items:center; justify-content:space-between; gap:12px; margin:13px 0 15px; position:relative; z-index:35; }
+#clientes .clientes-actions-wrapper { position:relative; }
+#clientes .btn-client-actions { display:inline-flex; align-items:center; justify-content:center; gap:9px; min-height:44px; padding:0 17px; border:0; border-radius:11px; background:#1e3a8a; color:#fff; font-size:.88rem; font-weight:700; cursor:pointer; box-shadow:0 4px 12px rgba(30,58,138,.17); }
+#clientes .btn-client-actions span { color:inherit; }
+#clientes .btn-client-actions:active { transform:scale(.98); }
+#clientes .client-actions-icon { font-size:1.1rem; }
+#clientes .action-chevron { font-size:1.05rem; opacity:.85; }
+#clientes .client-actions-dropdown { display:none; position:absolute; top:calc(100% + 9px); left:0; width:260px; max-width:calc(100vw - 36px); padding:7px; background:var(--card,#fff); border:1px solid var(--border,#e2e8f0); border-radius:14px; box-shadow:0 14px 36px rgba(15,23,42,.18); z-index:1000; }
+#clientes .client-actions-dropdown.show { display:block; animation:pscClientMenuIn .16s ease-out; }
+@keyframes pscClientMenuIn { from {opacity:0;transform:translateY(-5px)} to {opacity:1;transform:translateY(0)} }
+#clientes .client-actions-dropdown button { display:flex; align-items:center; gap:11px; width:100%; padding:13px 12px; border:0; border-radius:9px; background:transparent; color:var(--text-main,#1e293b); font-size:.85rem; font-weight:600; text-align:left; cursor:pointer; }
+#clientes .client-actions-dropdown button:hover { background:var(--bg,#f1f5f9); }
+#clientes .client-actions-dropdown button > span:first-child { width:18px; text-align:center; font-size:1rem; }
+#clientes .client-actions-dropdown button.action-danger { color:#dc2626; }
+#clientes .client-actions-dropdown button.solo-admin-emp { display:flex; }
+#clientes .clientes-total-label { color:var(--text-muted,#64748b); font-size:.76rem; font-weight:600; text-align:right; }
+#clientes .client-subtabs { display:flex; gap:8px; margin:14px 0; padding:2px 1px 8px; overflow-x:auto; scrollbar-width:thin; }
+#clientes .client-subtab-btn { flex:0 0 auto; padding:10px 16px; border-radius:24px; }
+#clientes #cardContenedorClientes { padding:17px; border-radius:16px; }
+#clientes #cardContenedorClientes > h3 { margin-bottom:15px; font-size:1rem; }
+#clientes #listaClientesGeneral { display:flex; flex-direction:column; gap:9px; }
+#clientes .client-card { display:flex; align-items:center; gap:13px; width:100%; min-height:74px; padding:11px 14px; margin:0; border:1px solid var(--border,#e2e8f0); border-radius:13px; background:var(--card,#fff); cursor:pointer; transition:border-color .18s ease,box-shadow .18s ease,background .18s ease; -webkit-tap-highlight-color:transparent; }
+#clientes .client-card:hover { border-color:#647fbd; box-shadow:0 4px 14px rgba(30,58,138,.08); }
+#clientes .client-card:focus-visible { outline:2px solid #3b82f6; outline-offset:2px; }
+#clientes .client-avatar { display:flex; align-items:center; justify-content:center; flex:0 0 49px; width:49px; height:49px; min-width:49px; margin:0; border:1px solid var(--border,#e2e8f0); border-radius:50%; object-fit:cover; background:var(--bg,#f1f5f9); font-size:1.25rem; }
+#clientes .client-avatar-fallback { color:#64748b; }
+#clientes .client-info { flex:1; min-width:0; margin:0; }
+#clientes .client-header { color:var(--text-main,#1e293b); font-size:.94rem; font-weight:750; line-height:1.4; overflow-wrap:anywhere; }
+#clientes .client-apodo { display:block; margin-top:2px; color:var(--text-muted,#64748b); font-size:.77rem; font-weight:500; }
+#clientes .client-card-arrow { flex:0 0 auto; padding-left:5px; color:var(--text-muted,#94a3b8); font-size:1.55rem; line-height:1; font-weight:400; }
+#clientes .client-card.client-selected { border:2px solid #1e3a8a; background:rgba(30,58,138,.055); padding:10px 13px; }
+#clientes .cli-check { position:absolute; width:1px; height:1px; opacity:0; pointer-events:none; }
+@media (min-width:768px) {
+  #clientes #seccionListaClientes { padding:7px 12px; }
+  #clientes #cardContenedorClientes { padding:22px; }
+  #clientes .client-card { min-height:80px; padding:13px 17px; }
+  #clientes .client-avatar { flex-basis:53px; width:53px; height:53px; }
+}
+@media (max-width:480px) {
+  #clientes .clientes-actions-bar { align-items:center; }
+  #clientes .btn-client-actions { min-height:43px; padding:0 14px; }
+  #clientes .client-subtab-btn { padding:9px 14px; font-size:.75rem; }
+  #clientes .client-card { min-height:69px; padding:10px 12px; }
+  #clientes .client-avatar { flex-basis:46px; width:46px; height:46px; min-width:46px; }
+}
+
+</style></head><body><h3>Recibo listo</h3><img id="recibo" src="' + ev.target.result + '"><br><a href="' + ev.target.result + '" download="' + nombreArchivo + '">Guardar imagen</a><p>Mantén presionada la imagen para guardarla o compartirla.</p></body></html>');
             ventana.document.close();
           } else {
             alert('Android bloqueó la ventana de la imagen. Permite ventanas emergentes o abre la app en Chrome para guardar el recibo.');
