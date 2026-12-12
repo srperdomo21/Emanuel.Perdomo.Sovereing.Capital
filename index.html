@@ -1068,7 +1068,103 @@ function aplicarTemaGuardado() {
   
   
   
-  <!-- PEGA ESTO JUSTO ANTES DE </head> -->
+  <!-- PEGA ESTO JUSTO ANTES DE 
+<style id="psc-responsive-professional-ui">
+/* Sovereign Capital — presentación adaptable sin modificar datos ni lógica */
+:root { --psc-gold:#d4af37; --psc-gold-soft:rgba(212,175,55,.13); }
+html { scroll-behavior:smooth; }
+body { overflow-x:hidden; }
+#appContainer, .dashboard-layout, #seccionModuloPrincipal { min-width:0; width:100%; }
+.tab-content { min-width:0; }
+.card, #cardContenedorClientes { min-width:0; border-radius:16px; }
+.card { box-shadow:var(--shadow-sm); }
+.card h3, #tituloListaClientes { line-height:1.35; }
+.search-filter-bar { width:100%; gap:10px; align-items:stretch; }
+.search-box { min-width:0; min-height:46px; border-radius:12px; }
+.search-box:focus-within { border-color:var(--psc-gold); box-shadow:0 0 0 3px var(--psc-gold-soft); }
+.search-box input { min-width:0; }
+.search-box input::placeholder { color:var(--text-muted); opacity:.9; }
+.filter-zone-bar select, .filter-zone-bar input { min-height:44px; border-radius:12px; }
+.client-subtabs { scrollbar-width:thin; }
+.client-subtab-btn { flex:0 0 auto; min-height:42px; padding-inline:14px; }
+#cardContenedorClientes { padding:clamp(12px,2vw,22px); }
+#listaClientesGeneral { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr)); gap:12px; }
+#listaClientesGeneral .client-card {
+  min-width:0; display:flex; align-items:flex-start; gap:12px;
+  padding:15px; margin:0; border:1px solid var(--border);
+  border-left:3px solid var(--psc-gold); border-radius:14px;
+  background:var(--card); box-shadow:var(--shadow-sm);
+}
+#listaClientesGeneral .client-card:hover { border-color:var(--psc-gold); box-shadow:var(--shadow-md); transform:translateY(-1px); }
+#listaClientesGeneral .client-info { min-width:0; flex:1; overflow-wrap:anywhere; }
+#listaClientesGeneral .client-header { font-size:.96rem; font-weight:750; line-height:1.4; }
+#listaClientesGeneral .client-address, #listaClientesGeneral .client-phone { font-size:.82rem; line-height:1.5; overflow-wrap:anywhere; }
+#listaCobrosGeneralesDiv { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr)); gap:10px; }
+#listaCobrosGeneralesDiv > div { min-width:0; margin:0 !important; overflow-wrap:anywhere; border-radius:12px !important; }
+#listaBuroClientes { grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr)) !important; }
+#listadoPrestamosDiv, #listadoCobrosDiv, #listadoNotasDiv, #tablaDesgloseCuadre,
+#listaGastosDiv, #listaRecordatoriosDiv, #listaClientesAfuera, #listaClientesAfuera > div {
+  min-width:0; max-width:100%; overflow-wrap:anywhere;
+}
+#listadoPrestamosDiv table, #listadoCobrosDiv table, #listadoNotasDiv table,
+#tablaDesgloseCuadre table, #listaGastosDiv table, #listaRecordatoriosDiv table,
+#cobrosGeneralesTab table, #listado table {
+  width:100%; border-collapse:separate; border-spacing:0; font-size:.86rem;
+}
+#listadoPrestamosDiv, #listadoCobrosDiv, #listadoNotasDiv, #tablaDesgloseCuadre,
+#listaGastosDiv, #listaRecordatoriosDiv, #cobrosGeneralesTab, #listado {
+  overflow-x:auto; -webkit-overflow-scrolling:touch;
+}
+table th { position:sticky; top:0; z-index:1; }
+button, input, select, textarea { max-width:100%; }
+button { touch-action:manipulation; }
+img { max-width:100%; }
+@media (min-width:1200px) {
+  #seccionModuloPrincipal { max-width:1600px; margin-inline:auto; }
+  #listaClientesGeneral { grid-template-columns:repeat(auto-fit,minmax(360px,1fr)); }
+  #cardContenedorClientes { padding:22px; }
+}
+@media (min-width:769px) and (max-width:1199px) {
+  .card { padding:16px; }
+  #listaClientesGeneral { grid-template-columns:repeat(auto-fit,minmax(300px,1fr)); }
+  .form-row { flex-wrap:wrap; }
+  .form-row > .form-group { min-width:220px; }
+}
+@media (max-width:768px) {
+  body { padding-bottom:90px; }
+  #appContainer { padding:0; }
+  .tab-content { padding:10px !important; }
+  .card { padding:13px !important; margin-bottom:12px; border-radius:13px; }
+  .search-filter-bar { flex-direction:column; }
+  .search-box { width:100%; }
+  #listaClientesGeneral { grid-template-columns:minmax(0,1fr); gap:9px; }
+  #listaClientesGeneral .client-card { padding:12px; gap:9px; }
+  #listaClientesGeneral .client-avatar { width:46px; height:46px; flex:0 0 46px; }
+  .client-subtabs { margin-inline:-2px; padding:2px 2px 8px; }
+  .client-subtab-btn { min-height:40px; font-size:.75rem; padding:9px 12px; }
+  #listaCobrosGeneralesDiv { grid-template-columns:minmax(0,1fr); }
+  .form-row { flex-direction:column; gap:0; }
+  .form-row > .form-group { width:100%; min-width:0; }
+  .metrics-summary-bar { grid-template-columns:repeat(2,minmax(0,1fr)); padding:10px; gap:8px; }
+  .metric-item { min-width:0; padding:10px; }
+  #listadoPrestamosDiv table, #listadoCobrosDiv table, #listadoNotasDiv table,
+  #tablaDesgloseCuadre table, #listaGastosDiv table, #listaRecordatoriosDiv table,
+  #cobrosGeneralesTab table, #listado table { min-width:620px; }
+  #mapaContainer { flex-direction:column !important; }
+  #mapaLeaflet { width:100% !important; }
+}
+@media (max-width:380px) {
+  .metrics-summary-bar { grid-template-columns:minmax(0,1fr); }
+  #listaClientesGeneral .client-card { align-items:flex-start; }
+  .client-subtab-btn { padding-inline:10px; }
+}
+@media (prefers-reduced-motion:reduce) {
+  html { scroll-behavior:auto; }
+  *, *::before, *::after { transition:none !important; animation:none !important; }
+}
+</style>
+
+</head> -->
 <style>
 /* ========== ESTILOS PARA EL TICKET DE CUADRE (IMPRESORA TÉRMICA) ========== */
 #modalTicketCuadre {
