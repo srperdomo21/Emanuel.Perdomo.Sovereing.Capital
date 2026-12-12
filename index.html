@@ -8268,9 +8268,32 @@ window.ocultarFormularioCliente = ocultarFormularioCliente;
         var arr = JSON.parse(localStorage.getItem(k) || '[]').filter(function(x) { return String(x) !== String(nuevo.id); });
         localStorage.setItem(k, JSON.stringify(arr));
       } catch(e) {}
-      guardarDatosEnNube();
+      // Guardar primero la copia local y sincronizar SOLO este cliente.
+      // Un fallo en otra tabla no debe impedir que el cliente llegue a Supabase.
+      guardarEnLocalStorageLocal();
+      var resultadoSyncCliente = { ok: false };
+      try {
+        if (!supabase || !empresaIdActual) {
+          throw new Error('No hay conexión con Supabase o no hay una empresa activa.');
+        }
+        var clienteParaNube = Object.assign({}, nuevo, { empresa_id: empresaIdActual });
+        var respuestaClienteNube = await supabase
+          .from('clientes')
+          .upsert([clienteParaNube], { onConflict: 'id' })
+          .select('id');
+        if (respuestaClienteNube.error) throw respuestaClienteNube.error;
+        if (!respuestaClienteNube.data || !respuestaClienteNube.data.length) {
+          throw new Error('Supabase no confirmó el registro del cliente.');
+        }
+        resultadoSyncCliente = { ok: true };
+        if (typeof actualizarBadgeSync === 'function') actualizarBadgeSync('ok');
+      } catch (errorSyncCliente) {
+        console.error('Error guardando cliente en Supabase:', errorSyncCliente);
+        resultadoSyncCliente = { ok: false, error: errorSyncCliente };
+        if (typeof actualizarBadgeSync === 'function') actualizarBadgeSync('error');
+      }
 
-      // Intentar subir también a Supabase para que no se pierda en el próximo sync
+      // La copia local se conserva si Supabase no está disponible.
       
 
       document.getElementById('formCliente').reset();
@@ -8278,7 +8301,9 @@ window.ocultarFormularioCliente = ocultarFormularioCliente;
       if (prevCed) prevCed.style.display = 'none';
       if (typeof limpiarFirma === 'function') limpiarFirma();
       fotoBase64Temporal = "";
-      alert('Cliente registrado con exito.');
+      alert(resultadoSyncCliente.ok
+        ? 'Cliente registrado y sincronizado con Supabase.'
+        : 'Cliente guardado en este dispositivo, pero NO se pudo confirmar en Supabase. Revisa la conexión; no borres los datos.');
 
       // Forzar filtro "Todos" y refrescar lista
       filtroClientesActual = 'todos';
