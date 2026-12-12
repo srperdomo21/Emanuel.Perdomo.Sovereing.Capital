@@ -3176,6 +3176,60 @@ img { max-width:100%; }
     100% { transform: scale(1); opacity: 1; }
   }
 </style>
+<style id="psc-client-list-final-fix">
+/* ===== PERDOMO SOVEREIGN CAPITAL · VISTA CLIENTES ===== */
+#clientes #seccionListaClientes { width:100%; max-width:1180px; margin:0 auto; }
+#clientes .filter-zone-bar select, #clientes .search-box { border-radius:13px; }
+#clientes .filter-zone-bar select { min-height:48px; padding:11px 15px; }
+#clientes .search-box { min-height:49px; }
+#clientes .clientes-actions-bar { display:flex; align-items:center; justify-content:space-between; gap:12px; margin:13px 0 15px; position:relative; z-index:35; }
+#clientes .clientes-actions-wrapper { position:relative; }
+#clientes .btn-client-actions { display:inline-flex; align-items:center; justify-content:center; gap:9px; min-height:44px; padding:0 17px; border:0; border-radius:11px; background:#1e3a8a; color:#fff; font-size:.88rem; font-weight:700; cursor:pointer; box-shadow:0 4px 12px rgba(30,58,138,.17); }
+#clientes .btn-client-actions span { color:inherit; }
+#clientes .btn-client-actions:active { transform:scale(.98); }
+#clientes .client-actions-icon { font-size:1.1rem; }
+#clientes .action-chevron { font-size:1.05rem; opacity:.85; }
+#clientes .client-actions-dropdown { display:none !important; position:absolute; top:calc(100% + 9px); left:0; width:260px; max-width:calc(100vw - 36px); padding:7px; background:var(--card,#fff); border:1px solid var(--border,#e2e8f0); border-radius:14px; box-shadow:0 14px 36px rgba(15,23,42,.18); z-index:1000; }
+#clientes .client-actions-dropdown.show { display:block !important; animation:pscClientMenuIn .16s ease-out; }
+@keyframes pscClientMenuIn { from {opacity:0;transform:translateY(-5px)} to {opacity:1;transform:translateY(0)} }
+#clientes .client-actions-dropdown button { display:flex; align-items:center; gap:11px; width:100%; padding:13px 12px; border:0; border-radius:9px; background:transparent; color:var(--text-main,#1e293b); font-size:.85rem; font-weight:600; text-align:left; cursor:pointer; }
+#clientes .client-actions-dropdown button:hover { background:var(--bg,#f1f5f9); }
+#clientes .client-actions-dropdown button > span:first-child { width:18px; text-align:center; font-size:1rem; }
+#clientes .client-actions-dropdown button.action-danger { color:#dc2626; }
+#clientes .clientes-total-label { color:var(--text-muted,#64748b); font-size:.76rem; font-weight:600; text-align:right; }
+#clientes .client-subtabs { display:flex; gap:8px; margin:14px 0; padding:2px 1px 8px; overflow-x:auto; scrollbar-width:thin; }
+#clientes .client-subtab-btn { flex:0 0 auto; padding:10px 16px; border-radius:24px; }
+#clientes #cardContenedorClientes { padding:17px; border-radius:16px; }
+#clientes #cardContenedorClientes > h3 { margin-bottom:15px; font-size:1rem; }
+#clientes #listaClientesGeneral { display:flex; flex-direction:column; gap:9px; }
+#clientes #listaClientesGeneral .client-card { display:flex; align-items:center; gap:13px; width:100%; min-height:74px; padding:11px 14px; margin:0; border:1px solid var(--border,#e2e8f0); border-radius:13px; background:var(--card,#fff); cursor:pointer; transition:border-color .18s ease,box-shadow .18s ease,background .18s ease; -webkit-tap-highlight-color:transparent; }
+#clientes #listaClientesGeneral .client-card:hover { border-color:#647fbd; box-shadow:0 4px 14px rgba(30,58,138,.08); }
+#clientes #listaClientesGeneral .client-card:focus-visible { outline:2px solid #3b82f6; outline-offset:2px; }
+/* Lista principal: exclusivamente avatar, nombre/apodo y flecha. */
+#clientes #listaClientesGeneral .client-card > :not(.client-avatar):not(.client-info):not(.client-card-arrow) { display:none !important; }
+#clientes #listaClientesGeneral .client-info > :not(.client-header) { display:none !important; }
+#clientes #listaClientesGeneral .client-avatar { display:flex; align-items:center; justify-content:center; flex:0 0 49px; width:49px; height:49px; min-width:49px; margin:0; border:1px solid var(--border,#e2e8f0); border-radius:50%; object-fit:cover; background:var(--bg,#f1f5f9); font-size:1.25rem; }
+#clientes #listaClientesGeneral .client-avatar-fallback { color:#64748b; }
+#clientes #listaClientesGeneral .client-info { flex:1; min-width:0; margin:0; }
+#clientes #listaClientesGeneral .client-header { color:var(--text-main,#1e293b); font-size:.94rem; font-weight:750; line-height:1.4; overflow-wrap:anywhere; }
+#clientes #listaClientesGeneral .client-apodo { display:block; margin-top:2px; color:var(--text-muted,#64748b); font-size:.77rem; font-weight:500; }
+#clientes #listaClientesGeneral .client-card-arrow { flex:0 0 auto; padding-left:5px; color:var(--text-muted,#94a3b8); font-size:1.55rem; line-height:1; font-weight:400; }
+#clientes #listaClientesGeneral .client-card.client-selected { border:2px solid #1e3a8a; background:rgba(30,58,138,.055); padding:10px 13px; }
+#clientes #listaClientesGeneral .cli-check { display:none !important; }
+@media (min-width:768px) {
+ #clientes #seccionListaClientes { padding:7px 12px; }
+ #clientes #cardContenedorClientes { padding:22px; }
+ #clientes #listaClientesGeneral .client-card { min-height:80px; padding:13px 17px; }
+ #clientes #listaClientesGeneral .client-avatar { flex-basis:53px; width:53px; height:53px; }
+}
+@media (max-width:480px) {
+ #clientes .clientes-actions-bar { align-items:center; }
+ #clientes .btn-client-actions { min-height:43px; padding:0 14px; }
+ #clientes .client-subtab-btn { padding:9px 14px; font-size:.75rem; }
+ #clientes #listaClientesGeneral .client-card { min-height:69px; padding:10px 12px; }
+ #clientes #listaClientesGeneral .client-avatar { flex-basis:46px; width:46px; height:46px; min-width:46px; }
+}
+</style>
 
 
 
@@ -8906,57 +8960,6 @@ document.getElementById('formPrestamo').reset();
           var ventana = window.open('', '_blank');
           if (ventana) {
             ventana.document.write('<!doctype html><html><head><meta name="viewport" content="width=device-width, initial-scale=1"><title>Recibo de pago</title><style>body{margin:0;padding:16px;background:#222;color:white;font-family:Arial;text-align:center}img{max-width:100%;height:auto;background:white}a{display:inline-block;margin:12px;padding:12px 18px;background:#d4af37;color:#111;text-decoration:none;border-radius:8px;font-weight:bold}
-/* ===== PERDOMO SOVEREIGN CAPITAL · VISTA CLIENTES ===== */
-#clientes #seccionListaClientes { width:100%; max-width:1180px; margin:0 auto; }
-#clientes .filter-zone-bar select,
-#clientes .search-box { border-radius:13px; }
-#clientes .filter-zone-bar select { min-height:48px; padding:11px 15px; }
-#clientes .search-box { min-height:49px; }
-#clientes .clientes-actions-bar { display:flex; align-items:center; justify-content:space-between; gap:12px; margin:13px 0 15px; position:relative; z-index:35; }
-#clientes .clientes-actions-wrapper { position:relative; }
-#clientes .btn-client-actions { display:inline-flex; align-items:center; justify-content:center; gap:9px; min-height:44px; padding:0 17px; border:0; border-radius:11px; background:#1e3a8a; color:#fff; font-size:.88rem; font-weight:700; cursor:pointer; box-shadow:0 4px 12px rgba(30,58,138,.17); }
-#clientes .btn-client-actions span { color:inherit; }
-#clientes .btn-client-actions:active { transform:scale(.98); }
-#clientes .client-actions-icon { font-size:1.1rem; }
-#clientes .action-chevron { font-size:1.05rem; opacity:.85; }
-#clientes .client-actions-dropdown { display:none; position:absolute; top:calc(100% + 9px); left:0; width:260px; max-width:calc(100vw - 36px); padding:7px; background:var(--card,#fff); border:1px solid var(--border,#e2e8f0); border-radius:14px; box-shadow:0 14px 36px rgba(15,23,42,.18); z-index:1000; }
-#clientes .client-actions-dropdown.show { display:block; animation:pscClientMenuIn .16s ease-out; }
-@keyframes pscClientMenuIn { from {opacity:0;transform:translateY(-5px)} to {opacity:1;transform:translateY(0)} }
-#clientes .client-actions-dropdown button { display:flex; align-items:center; gap:11px; width:100%; padding:13px 12px; border:0; border-radius:9px; background:transparent; color:var(--text-main,#1e293b); font-size:.85rem; font-weight:600; text-align:left; cursor:pointer; }
-#clientes .client-actions-dropdown button:hover { background:var(--bg,#f1f5f9); }
-#clientes .client-actions-dropdown button > span:first-child { width:18px; text-align:center; font-size:1rem; }
-#clientes .client-actions-dropdown button.action-danger { color:#dc2626; }
-#clientes .clientes-total-label { color:var(--text-muted,#64748b); font-size:.76rem; font-weight:600; text-align:right; }
-#clientes .client-subtabs { display:flex; gap:8px; margin:14px 0; padding:2px 1px 8px; overflow-x:auto; scrollbar-width:thin; }
-#clientes .client-subtab-btn { flex:0 0 auto; padding:10px 16px; border-radius:24px; }
-#clientes #cardContenedorClientes { padding:17px; border-radius:16px; }
-#clientes #cardContenedorClientes > h3 { margin-bottom:15px; font-size:1rem; }
-#clientes #listaClientesGeneral { display:flex; flex-direction:column; gap:9px; }
-#clientes .client-card { display:flex; align-items:center; gap:13px; width:100%; min-height:74px; padding:11px 14px; margin:0; border:1px solid var(--border,#e2e8f0); border-radius:13px; background:var(--card,#fff); cursor:pointer; transition:border-color .18s ease,box-shadow .18s ease,background .18s ease; -webkit-tap-highlight-color:transparent; }
-#clientes .client-card:hover { border-color:#647fbd; box-shadow:0 4px 14px rgba(30,58,138,.08); }
-#clientes .client-card:focus-visible { outline:2px solid #3b82f6; outline-offset:2px; }
-#clientes .client-avatar { display:flex; align-items:center; justify-content:center; flex:0 0 49px; width:49px; height:49px; min-width:49px; margin:0; border:1px solid var(--border,#e2e8f0); border-radius:50%; object-fit:cover; background:var(--bg,#f1f5f9); font-size:1.25rem; }
-#clientes .client-avatar-fallback { color:#64748b; }
-#clientes .client-info { flex:1; min-width:0; margin:0; }
-#clientes .client-header { color:var(--text-main,#1e293b); font-size:.94rem; font-weight:750; line-height:1.4; overflow-wrap:anywhere; }
-#clientes .client-apodo { display:block; margin-top:2px; color:var(--text-muted,#64748b); font-size:.77rem; font-weight:500; }
-#clientes .client-card-arrow { flex:0 0 auto; padding-left:5px; color:var(--text-muted,#94a3b8); font-size:1.55rem; line-height:1; font-weight:400; }
-#clientes .client-card.client-selected { border:2px solid #1e3a8a; background:rgba(30,58,138,.055); padding:10px 13px; }
-#clientes .cli-check { position:absolute; width:1px; height:1px; opacity:0; pointer-events:none; }
-@media (min-width:768px) {
-  #clientes #seccionListaClientes { padding:7px 12px; }
-  #clientes #cardContenedorClientes { padding:22px; }
-  #clientes .client-card { min-height:80px; padding:13px 17px; }
-  #clientes .client-avatar { flex-basis:53px; width:53px; height:53px; }
-}
-@media (max-width:480px) {
-  #clientes .clientes-actions-bar { align-items:center; }
-  #clientes .btn-client-actions { min-height:43px; padding:0 14px; }
-  #clientes .client-subtab-btn { padding:9px 14px; font-size:.75rem; }
-  #clientes .client-card { min-height:69px; padding:10px 12px; }
-  #clientes .client-avatar { flex-basis:46px; width:46px; height:46px; min-width:46px; }
-}
-
 </style></head><body><h3>Recibo listo</h3><img id="recibo" src="' + ev.target.result + '"><br><a href="' + ev.target.result + '" download="' + nombreArchivo + '">Guardar imagen</a><p>Mantén presionada la imagen para guardarla o compartirla.</p></body></html>');
             ventana.document.close();
           } else {
