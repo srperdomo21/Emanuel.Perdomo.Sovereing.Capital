@@ -2289,11 +2289,11 @@ img { max-width:100%; }
                 <button type="button" onclick="cerrarMenuAccionesClientes(); exportarExcelClientes()">
                   <span>▤</span> Exportar Excel
                 </button>
-                <button type="button" id="accionBorrarSeleccionados" class="action-danger solo-admin-emp"
+                <button type="button" id="accionBorrarSeleccionados" class="action-danger solo-admin-emp" style="display:none;"
                   onclick="accionBorrarSeleccionadosClientes()">
                   <span>▧</span> Borrar seleccionados
                 </button>
-                <button type="button" class="action-danger solo-admin-emp"
+                <button type="button" class="action-danger solo-admin-emp" style="display:none;"
                   onclick="cerrarMenuAccionesClientes(); limpiarRegistrosViejos()">
                   <span>⌫</span> Limpiar registros viejos
                 </button>
@@ -7029,9 +7029,9 @@ function iniciarPadFirma() {
         }
         if (clientesSeleccionadosUI.has(clave)) clientesSeleccionadosUI.delete(clave);
         else clientesSeleccionadosUI.add(clave);
-        var check = document.querySelector('#listaClientesGeneral .cli-check[data-id="' + CSS.escape(clave) + '"]');
+        var check = Array.from(document.querySelectorAll('#listaClientesGeneral .cli-check')).find(function(el) { return String(el.getAttribute('data-id')) === clave; });
         if (check) check.checked = clientesSeleccionadosUI.has(clave);
-        var tarjeta = document.querySelector('#listaClientesGeneral .client-card[data-cliente-id="' + CSS.escape(clave) + '"]');
+        var tarjeta = Array.from(document.querySelectorAll('#listaClientesGeneral .client-card')).find(function(el) { return String(el.getAttribute('data-cliente-id')) === clave; });
         if (tarjeta) tarjeta.classList.toggle('client-selected', clientesSeleccionadosUI.has(clave));
         actualizarInterfazSeleccionClientes();
         return;
@@ -8904,7 +8904,6 @@ document.getElementById('formPrestamo').reset();
 #clientes .client-actions-dropdown button:hover { background:var(--bg,#f1f5f9); }
 #clientes .client-actions-dropdown button > span:first-child { width:18px; text-align:center; font-size:1rem; }
 #clientes .client-actions-dropdown button.action-danger { color:#dc2626; }
-#clientes .client-actions-dropdown button.solo-admin-emp { display:flex; }
 #clientes .clientes-total-label { color:var(--text-muted,#64748b); font-size:.76rem; font-weight:600; text-align:right; }
 #clientes .client-subtabs { display:flex; gap:8px; margin:14px 0; padding:2px 1px 8px; overflow-x:auto; scrollbar-width:thin; }
 #clientes .client-subtab-btn { flex:0 0 auto; padding:10px 16px; border-radius:24px; }
