@@ -10946,9 +10946,15 @@ try {
         }, 300);
         
     } else {
-        // Si NO hay sesión activa (el usuario cerró sesión o entró por primera vez)
-        // Solo cargamos las empresas para que aparezcan en el login
-        if (typeof sincronizarConNube === 'function') {
+        // Sin sesión: cargar SOLO el directorio público de empresas para el selector.
+        // No depender de la sincronización completa de cartera para mostrar el login.
+        if (typeof pscCargarEmpresasLogin === 'function') {
+            pscCargarEmpresasLogin().catch(function(err) {
+                console.error("Error inicializando empresas del login:", err);
+                var selector = document.getElementById('loginEmpresaSelect');
+                if (selector) selector.innerHTML = '<option value="">No se pudieron cargar las empresas. Recarga la página.</option>';
+            });
+        } else if (typeof sincronizarConNube === 'function') {
             sincronizarConNube().catch(function(err) {
                 console.error("Error en la sincronización inicial:", err);
             });
