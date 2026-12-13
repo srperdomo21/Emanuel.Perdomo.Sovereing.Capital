@@ -1228,6 +1228,34 @@ img { max-width:100%; }
  <body>
 <!-- Estructura HTML recomendada para el Dashboard y Módulos (Fase 4) -->
 <div id="appContainer" class="dashboard-layout" style="display: none;">
+  <div style="position:sticky;top:0;z-index:900;display:flex;justify-content:flex-end;gap:8px;padding:8px;background:#0f172a;">
+    <button type="button" onclick="pscAbrirAccesoOficina()" style="border:1px solid #d4af37;background:#10243f;color:#fff;padding:9px 13px;border-radius:9px;font-weight:700;">🔐 Portal / Aprobaciones</button>
+  </div>
+  <div id="pscOficinaModal" class="modal-overlay" style="display:none;z-index:10070;align-items:center;justify-content:center;padding:12px;">
+    <div class="modal-box" style="width:100%;max-width:900px;max-height:92vh;overflow:auto;background:#fff;color:#10243f;border-radius:16px;padding:18px;box-sizing:border-box;">
+      <div style="display:flex;justify-content:space-between;align-items:center;"><h3 style="margin:0;">Panel de oficina · Cuentas y renovaciones</h3><button onclick="pscCerrarOficina()" type="button">✕</button></div>
+      <div id="pscOficinaLogin">
+        <p>Acceso de personal mediante Supabase Auth. Tu cuenta debe estar vinculada al usuario de oficina autorizado.</p>
+        <label>Correo de oficina</label><input id="pscOficinaEmail" type="email" autocomplete="username" style="display:block;width:100%;box-sizing:border-box;padding:11px;margin:5px 0 10px;border:1px solid #cbd5e1;border-radius:9px;">
+        <label>Contraseña</label><input id="pscOficinaPassword" type="password" autocomplete="current-password" style="display:block;width:100%;box-sizing:border-box;padding:11px;margin:5px 0 10px;border:1px solid #cbd5e1;border-radius:9px;">
+        <button onclick="pscIngresarOficina()" type="button" style="padding:11px 18px;background:#10243f;color:white;border:0;border-radius:9px;font-weight:700;">Entrar al panel</button>
+      </div>
+      <div id="pscOficinaContenido" style="display:none;">
+        <div style="display:flex;gap:8px;flex-wrap:wrap;margin:12px 0;"><button type="button" onclick="pscCargarSolicitudesCuenta()">Actualizar cuentas</button><button type="button" onclick="pscCargarRenovaciones()">Actualizar renovaciones</button><button type="button" onclick="pscSalirOficina()">Cerrar sesión oficina</button></div>
+        <h4>Solicitudes de cuentas de clientes</h4><div id="pscOficinaSolicitudes">Cargando…</div>
+        <h4 style="margin-top:22px;">Solicitudes de renovación</h4><div id="pscOficinaRenovaciones">Pulsa actualizar renovaciones.</div>
+      </div>
+      <div id="pscOficinaMensaje" role="status" style="margin-top:12px;color:#334155;"></div>
+    </div>
+  </div>
+  <div id="pscPortalDatosModal" class="modal-overlay" style="display:none;z-index:10065;align-items:center;justify-content:center;padding:12px;">
+    <div class="modal-box" style="width:100%;max-width:760px;max-height:92vh;overflow:auto;background:#fff;color:#10243f;border-radius:16px;padding:18px;box-sizing:border-box;">
+      <div style="display:flex;justify-content:space-between;align-items:center;"><h3 style="margin:0;">Mi información financiera</h3><button type="button" onclick="pscCerrarDatosCliente()">✕</button></div>
+      <p style="color:#64748b;">Préstamos, balances, cuotas y movimientos asociados a tu cuenta verificada.</p>
+      <div id="pscPortalPrestamos">Cargando tu información…</div>
+      <button type="button" onclick="pscSalirPortalCliente()" style="margin-top:16px;padding:10px 14px;">Cerrar sesión de cliente</button>
+    </div>
+  </div>
   
   <!-- Barra Superior / Header -->
  
@@ -13137,7 +13165,11 @@ window.abrirModalAuditoriaLocal = abrirModalAuditoriaLocal;
         pscPortalMsg('Tu correo ya fue autenticado, pero tu cuenta todavía no está aprobada o vinculada por la oficina. Por seguridad no mostraremos datos de ningún cliente. Contacta con la oficina para completar la verificación.');
         return;
       }
-      pscPortalMsg('Tu cuenta está vinculada. La consulta de préstamos, cuotas y pagos se habilitará cuando las políticas privadas de lectura de esas tablas estén activadas. No se consultarán tablas sin protección.');
+      var datos=await sb.rpc('psc_portal_mis_datos');
+      if(datos.error)throw datos.error;
+      pscPortalMsg('Acceso verificado. Cargando tus préstamos y movimientos.');
+      pscCerrarPortalCliente();
+      pscMostrarDatosCliente(datos.data||{prestamos:[]});
     }catch(e){console.error('Acceso portal PSC:',e);pscPortalMsg(e.message||'No fue posible iniciar sesión.',true);}
     finally{if(btn)btn.disabled=false;}
   };
@@ -13150,6 +13182,101 @@ window.abrirModalAuditoriaLocal = abrirModalAuditoriaLocal;
       if(r.error)throw r.error;
       pscPortalMsg('Si el correo está registrado, recibirás un enlace para restablecer tu contraseña. Revisa también la carpeta de spam.');
     }catch(e){pscPortalMsg(e.message||'No se pudo solicitar la recuperación.',true);}
+  };
+})();
+
+
+(function(){
+  const $=id=>document.getElementById(id);
+  function msg(id,t){if($(id))$(id).textContent=t;}
+  function node(tag,txt,cls){const e=document.createElement(tag);if(txt!==undefined)e.textContent=txt;if(cls)e.className=cls;return e;}
+  window.pscMostrarDatosCliente=function(data){
+    const modal=$('pscPortalDatosModal'),box=$('pscPortalPrestamos'); if(!modal||!box)return;
+    box.replaceChildren();
+    const loans=Array.isArray(data.prestamos)?data.prestamos:[];
+    if(!loans.length){box.appendChild(node('p','Todavía no hay préstamos vinculados a tu cuenta.'));modal.style.display='flex';return;}
+    loans.forEach(p=>{
+      const card=node('section');card.style.cssText='border:1px solid #dbe3ef;border-radius:12px;padding:14px;margin:12px 0;background:#f8fafc;';
+      card.appendChild(node('h4','Préstamo #'+p.id));
+      card.appendChild(node('p','Monto: RD$ '+Number(p.monto||0).toLocaleString('es-DO')+' · Balance pendiente: RD$ '+Number(p.balancePendiente||0).toLocaleString('es-DO')));
+      card.appendChild(node('p','Cuota: RD$ '+Number(p.valorCuota||0).toLocaleString('es-DO')+' · Plazo: '+(p.plazo||'—')+' · Estado: '+(p.estado||'—')));
+      card.appendChild(node('p','Inicio: '+(p.fechaInicio||'—')+' · Término: '+(p.fechaTermino||'—')));
+      const hist=node('details');hist.appendChild(node('summary','Ver historial de pagos ('+(p.pagos||[]).length+' pagos)'));
+      (p.pagos||[]).forEach(x=>hist.appendChild(node('p','RD$ '+Number(x.monto||0).toLocaleString('es-DO')+' · '+(x.fecha||'') )));
+      (p.movimientos||[]).forEach(x=>hist.appendChild(node('p','Movimiento: RD$ '+Number(x.monto||0).toLocaleString('es-DO')+' · '+(x.fecha||'')+' · '+(x.tipo||''))));
+      card.appendChild(hist);
+      const form=node('div');form.style.cssText='display:flex;gap:8px;flex-wrap:wrap;margin-top:12px;';
+      const mode=node('select');[['efectivo','Efectivo'],['transferencia','Transferencia']].forEach(([v,l])=>{const o=node('option',l);o.value=v;mode.appendChild(o);});
+      const note=node('input');note.placeholder='Nota opcional';note.maxLength=300;note.style.cssText='flex:1;min-width:120px;padding:9px;border:1px solid #cbd5e1;border-radius:8px;';
+      const btn=node('button','Solicitar renovación');btn.type='button';btn.style.cssText='padding:9px 12px;background:#10243f;color:#fff;border:0;border-radius:8px;';
+      btn.onclick=async()=>{btn.disabled=true;try{
+        const sb=window.supabase;
+        const acc=await sb.from('cliente_portal_cuentas').select('id,cliente_id,empresa_id').eq('auth_user_id',(await sb.auth.getUser()).data.user.id).eq('activo',true).single();
+        if(acc.error)throw acc.error;
+        const ins=await sb.from('solicitudes_renovacion_cliente').insert({cuenta_id:acc.data.id,cliente_id:acc.data.cliente_id,empresa_id:acc.data.empresa_id,prestamo_id:p.id,modalidad_solicitada:mode.value,nota_cliente:note.value||null});
+        if(ins.error)throw ins.error;btn.textContent='Solicitud enviada';msg('pscPortalPrestamos','Solicitud de renovación enviada a la oficina.');
+      }catch(e){alert(e.message||'No se pudo enviar la solicitud.');btn.disabled=false;}};
+      form.append(mode,note,btn);card.appendChild(form);box.appendChild(card);
+    });
+    modal.style.display='flex';
+  };
+  window.pscCerrarDatosCliente=()=>{if($('pscPortalDatosModal'))$('pscPortalDatosModal').style.display='none';};
+  window.pscSalirPortalCliente=async()=>{try{await window.supabase.auth.signOut();}catch(e){}window.pscCerrarDatosCliente();};
+  window.pscAbrirAccesoOficina=()=>{if($('pscOficinaModal'))$('pscOficinaModal').style.display='flex';};
+  window.pscCerrarOficina=()=>{if($('pscOficinaModal'))$('pscOficinaModal').style.display='none';};
+  window.pscIngresarOficina=async()=>{
+    try{
+      const r=await window.supabase.auth.signInWithPassword({email:$('pscOficinaEmail').value.trim().toLowerCase(),password:$('pscOficinaPassword').value});
+      if(r.error)throw r.error;
+      const chk=await window.supabase.from('psc_personal_auth').select('auth_user_id').eq('auth_user_id',r.data.user.id).eq('activo',true).maybeSingle();
+      if(chk.error)throw chk.error;
+      if(!chk.data)throw new Error('Este usuario Auth aún no está autorizado como personal de oficina. Debe vincularlo un administrador.');
+      $('pscOficinaLogin').style.display='none';$('pscOficinaContenido').style.display='block';msg('pscOficinaMensaje','Sesión de oficina autorizada.');
+      await window.pscCargarSolicitudesCuenta();await window.pscCargarRenovaciones();
+    }catch(e){msg('pscOficinaMensaje',e.message||'No se pudo iniciar sesión.');}
+  };
+  window.pscSalirOficina=async()=>{await window.supabase.auth.signOut();$('pscOficinaLogin').style.display='block';$('pscOficinaContenido').style.display='none';msg('pscOficinaMensaje','Sesión cerrada.');};
+  window.pscCargarSolicitudesCuenta=async()=>{
+    const box=$('pscOficinaSolicitudes');box.textContent='Cargando solicitudes…';
+    try{
+      const sb=window.supabase, r=await sb.from('psc_solicitudes_cuenta_cliente').select('id,email,usuario_login,cedula_solicitada,creado_en').eq('estado','pendiente').order('creado_en',{ascending:true});
+      if(r.error)throw r.error;box.replaceChildren();
+      if(!r.data.length){box.textContent='No hay solicitudes pendientes.';return;}
+      for(const req of r.data){
+        const card=node('article');card.style.cssText='border:1px solid #dbe3ef;border-radius:10px;padding:12px;margin:10px 0;';
+        card.appendChild(node('strong',req.usuario_login+' · '+req.email));
+        card.appendChild(node('p','Cédula declarada: '+req.cedula_solicitada));
+        const candidates=await sb.rpc('psc_oficina_buscar_clientes',{p_solicitud_id:req.id});
+        if(candidates.error){card.appendChild(node('p',candidates.error.message));}
+        else if(!candidates.data.length){card.appendChild(node('p','No se encontró una ficha con esa cédula en tus empresas autorizadas. No se puede aprobar automáticamente.'));}
+        else candidates.data.forEach(c=>{
+          const row=node('div');row.style.cssText='display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:8px;';
+          row.appendChild(node('span',(c.nombre||'')+' '+(c.apodo||'')+' · ficha #'+c.cliente_id+' · empresa '+c.empresa_id));
+          const approve=node('button','Aprobar y vincular');approve.type='button';approve.onclick=async()=>{approve.disabled=true;const x=await sb.rpc('psc_aprobar_cuenta_cliente',{p_solicitud_id:req.id,p_cliente_id:c.cliente_id,p_nota:'Identidad verificada por oficina'});if(x.error){alert(x.error.message);approve.disabled=false;}else{alert('Cuenta aprobada y vinculada.');await window.pscCargarSolicitudesCuenta();}};
+          row.appendChild(approve);card.appendChild(row);
+        });
+        const reject=node('button','Rechazar solicitud');reject.type='button';reject.style.marginTop='8px';reject.onclick=async()=>{const note=prompt('Motivo del rechazo (opcional):')||'';const x=await sb.rpc('psc_rechazar_cuenta_cliente',{p_solicitud_id:req.id,p_nota:note});if(x.error)alert(x.error.message);else await window.pscCargarSolicitudesCuenta();};
+        card.appendChild(reject);box.appendChild(card);
+      }
+    }catch(e){box.textContent=e.message||'No se pudieron cargar las solicitudes.';}
+  };
+  window.pscCargarRenovaciones=async()=>{
+    const box=$('pscOficinaRenovaciones');box.textContent='Cargando renovaciones…';
+    try{
+      const sb=window.supabase,r=await sb.from('solicitudes_renovacion_cliente').select('id,cliente_id,empresa_id,prestamo_id,modalidad_solicitada,nota_cliente,creado_en').eq('estado','pendiente').order('creado_en',{ascending:true});
+      if(r.error)throw r.error;box.replaceChildren();
+      if(!r.data.length){box.textContent='No hay renovaciones pendientes.';return;}
+      r.data.forEach(req=>{
+        const card=node('article');card.style.cssText='border:1px solid #dbe3ef;border-radius:10px;padding:12px;margin:10px 0;';
+        card.appendChild(node('p','Cliente #'+req.cliente_id+' · Préstamo #'+req.prestamo_id+' · Empresa '+req.empresa_id));
+        card.appendChild(node('p','Modalidad solicitada: '+req.modalidad_solicitada+' · '+(req.nota_cliente||'')));
+        const mode=node('select');[['efectivo','Aprobar: efectivo'],['transferencia','Aprobar: transferencia']].forEach(([v,l])=>{const o=node('option',l);o.value=v;mode.appendChild(o);});
+        const note=node('input');note.placeholder='Nota de resolución';note.maxLength=500;
+        const ok=node('button','Aprobar');ok.type='button';ok.onclick=async()=>{ok.disabled=true;const x=await sb.rpc('psc_resolver_renovacion_cliente',{p_solicitud_id:req.id,p_aprobar:true,p_modalidad:mode.value,p_nota:note.value});if(x.error){alert(x.error.message);ok.disabled=false;}else await window.pscCargarRenovaciones();};
+        const no=node('button','Rechazar');no.type='button';no.onclick=async()=>{no.disabled=true;const x=await sb.rpc('psc_resolver_renovacion_cliente',{p_solicitud_id:req.id,p_aprobar:false,p_modalidad:null,p_nota:note.value});if(x.error){alert(x.error.message);no.disabled=false;}else await window.pscCargarRenovaciones();};
+        card.append(mode,note,ok,no);box.appendChild(card);
+      });
+    }catch(e){box.textContent=e.message||'No se pudieron cargar renovaciones.';}
   };
 })();
 
