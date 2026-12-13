@@ -1239,6 +1239,13 @@ img { max-width:100%; }
         <label>Correo de oficina</label><input id="pscOficinaEmail" type="email" autocomplete="username" style="display:block;width:100%;box-sizing:border-box;padding:11px;margin:5px 0 10px;border:1px solid #cbd5e1;border-radius:9px;">
         <label>Contraseña</label><input id="pscOficinaPassword" type="password" autocomplete="current-password" style="display:block;width:100%;box-sizing:border-box;padding:11px;margin:5px 0 10px;border:1px solid #cbd5e1;border-radius:9px;">
         <button onclick="pscIngresarOficina()" type="button" style="padding:11px 18px;background:#10243f;color:white;border:0;border-radius:9px;font-weight:700;">Entrar al panel</button>
+        <button type="button" onclick="document.getElementById('pscOficinaRegistro').style.display='block'" style="margin-left:8px;padding:10px;border:1px solid #cbd5e1;border-radius:9px;background:#fff;color:#10243f;">Crear acceso Auth de oficina</button>
+        <form id="pscOficinaRegistro" onsubmit="pscRegistrarAccesoOficina(event)" style="display:none;margin-top:14px;padding:12px;background:#f8fafc;border-radius:10px;">
+          <p style="font-size:.88rem;">Crea tu usuario de autenticación. La cuenta no tendrá permisos de oficina hasta que se vincule con un usuario autorizado existente.</p>
+          <label>Correo de oficina</label><input id="pscOficinaNuevoEmail" type="email" required style="display:block;width:100%;box-sizing:border-box;padding:10px;margin:5px 0 10px;">
+          <label>Contraseña (mínimo 8 caracteres)</label><input id="pscOficinaNuevaClave" type="password" minlength="8" required style="display:block;width:100%;box-sizing:border-box;padding:10px;margin:5px 0 10px;">
+          <button type="submit" style="padding:10px 14px;background:#a17c2b;color:#fff;border:0;border-radius:8px;font-weight:700;">Crear cuenta Auth</button>
+        </form>
       </div>
       <div id="pscOficinaContenido" style="display:none;">
         <div style="display:flex;gap:8px;flex-wrap:wrap;margin:12px 0;"><button type="button" onclick="pscCargarSolicitudesCuenta()">Actualizar cuentas</button><button type="button" onclick="pscCargarRenovaciones()">Actualizar renovaciones</button><button type="button" onclick="pscSalirOficina()">Cerrar sesión oficina</button></div>
@@ -13224,6 +13231,18 @@ window.abrirModalAuditoriaLocal = abrirModalAuditoriaLocal;
   window.pscSalirPortalCliente=async()=>{try{await window.supabase.auth.signOut();}catch(e){}window.pscCerrarDatosCliente();};
   window.pscAbrirAccesoOficina=()=>{if($('pscOficinaModal'))$('pscOficinaModal').style.display='flex';};
   window.pscCerrarOficina=()=>{if($('pscOficinaModal'))$('pscOficinaModal').style.display='none';};
+  window.pscRegistrarAccesoOficina=async(ev)=>{
+    ev.preventDefault();
+    try{
+      const email=$('pscOficinaNuevoEmail').value.trim().toLowerCase();
+      const password=$('pscOficinaNuevaClave').value;
+      if(password.length<8)throw new Error('La contraseña debe tener al menos 8 caracteres.');
+      const r=await window.supabase.auth.signUp({email,password,options:{emailRedirectTo:window.location.origin+window.location.pathname,data:{portal_tipo:'oficina'}}});
+      if(r.error)throw r.error;
+      msg('pscOficinaMensaje','Cuenta Auth creada. Confirma el correo. Después debe vincularse con el usuario Super Admin o Administrador ya existente; todavía no tiene permisos para ver datos de oficina.');
+      $('pscOficinaRegistro').reset();
+    }catch(e){msg('pscOficinaMensaje',e.message||'No se pudo crear la cuenta de oficina.');}
+  };
   window.pscIngresarOficina=async()=>{
     try{
       const r=await window.supabase.auth.signInWithPassword({email:$('pscOficinaEmail').value.trim().toLowerCase(),password:$('pscOficinaPassword').value});
