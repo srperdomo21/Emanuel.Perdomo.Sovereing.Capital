@@ -9882,40 +9882,58 @@ function cambiarEmpresaActiva(nombreEmpresa) {
 async function pscCargarEmpresasLogin() {
   var select = document.getElementById('loginEmpresaSelect');
   if (!select) return;
-  select.innerHTML = '<option value="">Conectando con la base de datos…</option>';
-  try {
-    if (!supabase || typeof supabase.from !== 'function') {
-      throw new Error('El cliente de Supabase no está disponible.');
-    }
-    var resultado = await supabase.from('empresas')
-      .select('id,nombre')
-      .order('id', { ascending: true });
-    if (resultado.error) throw resultado.error;
-    var empresas = Array.isArray(resultado.data) ? resultado.data : [];
-    if (!empresas.length) {
-      select.innerHTML = '<option value="">No hay empresas disponibles. Contacta al administrador.</option>';
-      return;
-    }
-    empresasGlobalesDB = empresas.map(function(emp) {
-      return { id: emp.id, nombre: emp.nombre };
-    });
-    actualizarSelectsLoginEmpresa();
-    if (select.options.length) {
-      select.selectedIndex = 0;
-      if (typeof actualizarListasLoginEmpresa === 'function') actualizarListasLoginEmpresa(select.value);
-    }
-  } catch (error) {
-    console.error('Error cargando empresas para el login:', error);
-    var locales = [];
-    try { locales = JSON.parse(localStorage.getItem('psc_empresas_globales') || '[]'); } catch (e) {}
-    if (Array.isArray(locales) && locales.length) {
-      empresasGlobalesDB = locales;
+  // Evita que los dos inicializadores de la página lancen consultas simultáneas.
+  if (window.__pscEmpresasLoading) return window.__pscEmpresasLoading;
+
+  window.__pscEmpresasLoading = (async function() {
+    select.innerHTML = '<option value="">Conectando con la base de datos…</option>';
+    var controlador = null;
+    var temporizador = null;
+    try {
+      if (!SUPABASE_URL || !SUPABASE_ANON_KEY || typeof fetch !== 'function') {
+        throw new Error('No está disponible la configuración de conexión.');
+      }
+      controlador = typeof AbortController !== 'undefined' ? new AbortController() : null;
+      if (controlador) temporizador = setTimeout(function(){ controlador.abort(); }, 12000);
+
+      // Consulta REST directa: evita depender de que el SDK de Supabase haya terminado de cargar.
+      var endpoint = SUPABASE_URL.replace(/\\/$/, '') + '/rest/v1/empresas?select=id%2Cnombre&order=id.asc';
+      var respuesta = await fetch(endpoint, {
+        method: 'GET',
+        headers: { 'apikey': SUPABASE_ANON_KEY, 'Accept': 'application/json' },
+        signal: controlador ? controlador.signal : undefined,
+        cache: 'no-store'
+      });
+      if (!respuesta.ok) {
+        var detalle = await respuesta.text().catch(function(){ return ''; });
+        throw new Error('Supabase respondió HTTP ' + respuesta.status + (detalle ? ': ' + detalle.slice(0, 180) : ''));
+      }
+      var empresas = await respuesta.json();
+      if (!Array.isArray(empresas) || !empresas.length) {
+        throw new Error('La conexión respondió, pero no devolvió empresas.');
+      }
+      empresasGlobalesDB = empresas.map(function(emp) {
+        return { id: emp.id, nombre: emp.nombre };
+      });
       actualizarSelectsLoginEmpresa();
-      if (select.options.length && typeof actualizarListasLoginEmpresa === 'function') actualizarListasLoginEmpresa(select.value);
-    } else {
-      select.innerHTML = '<option value="">No se pudieron cargar las empresas. Revisa tu conexión e inténtalo de nuevo.</option>';
+      if (select.options.length) {
+        select.selectedIndex = 0;
+        if (typeof actualizarListasLoginEmpresa === 'function') actualizarListasLoginEmpresa(select.value);
+      }
+    } catch (error) {
+      console.error('Error cargando empresas para el login:', error);
+      var mensaje = error && error.name === 'AbortError'
+        ? 'Tiempo de espera agotado al conectar con Supabase. Revisa internet e inténtalo de nuevo.'
+        : (error && error.message ? error.message : 'Error desconocido al conectar con Supabase.');
+      select.innerHTML = '<option value="">No se pudieron cargar las empresas: ' +
+        String(mensaje).replace(/[&<>"]/g, function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]; }) +
+        '</option>';
+    } finally {
+      if (temporizador) clearTimeout(temporizador);
+      window.__pscEmpresasLoading = null;
     }
-  }
+  })();
+  return window.__pscEmpresasLoading;
 }
 window.pscCargarEmpresasLogin = pscCargarEmpresasLogin;
 
