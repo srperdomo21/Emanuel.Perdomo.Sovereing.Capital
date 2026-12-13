@@ -5244,7 +5244,7 @@ async function clavesGuardadasParaRol(empresa, rol) {
   } catch(e) {}
 })();
 
-async async function pscResolverUsuarioLogin() {
+async function pscResolverUsuarioLogin() {
   var input = document.getElementById('loginUsuarioInput');
   var usuario = String(input && input.value || '').trim();
   if (!usuario) throw new Error('Escribe tu usuario.');
