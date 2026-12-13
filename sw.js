@@ -1,4 +1,4 @@
-const CACHE_NAME = 'perdomo-app-v15';   // ← súbelo de v13 a v14
+const CACHE_NAME = 'perdomo-app-v16';   // ← súbelo de v13 a v14
 const urlsToCache = [
   './',
   './index.html',
