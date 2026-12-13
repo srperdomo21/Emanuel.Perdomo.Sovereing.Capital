@@ -9,6 +9,17 @@ begin
   end if;
 end $$;
 
+-- Retirar las políticas permisivas heredadas antes de habilitar RLS.
+drop policy if exists "Permitir todo a anon" on public.cuadres;
+drop policy if exists "Acceso total anon pagos_cobros" on public.pagos_cobros;
+drop policy if exists "Oficina lee codigos" on public.codigos_jornada;
+drop policy if exists "Sistema actualiza" on public.codigos_jornada;
+drop policy if exists "Sistema inserta" on public.codigos_jornada;
+drop policy if exists "Lectura publica para login" on public.usuarios;
+drop policy if exists usuarios_all on public.usuarios;
+drop policy if exists "Permitir lectura publica para login" on public.usuarios_empresas;
+drop policy if exists "Permitir todo en solicitudes" on public.solicitudes_prestamos;
+
 -- Tablas de cartera: se protege el acceso público y se conserva el acceso autorizado por empresa.
 revoke all on public.clientes, public.prestamos, public.cobros, public.pagos_cobros,
   public.usuarios, public.usuarios_empresas, public.empresas, public.cobradores,
@@ -18,7 +29,7 @@ revoke all on public.clientes, public.prestamos, public.cobros, public.pagos_cob
   public.cuadres, public.gastos, public.auditoria, public.auditoria_logs,
   public.codigos_jornada, public.sesiones_app, public.solicitudes_prestamos,
   public.app_clientes, public.app_prestamos, public.login_rate_limit
-from anon;
+from anon, public;
 
 -- RLS para todas las tablas antiguas con empresa_id: el predicado valida empresa y usuario Auth.
 do $$
@@ -75,6 +86,7 @@ using(exists(select 1 from public.cliente_portal_cuentas cpc join public.prestam
 -- Solicitudes de crédito: cualquiera puede enviar una solicitud, nadie anónimo puede leerlas.
 alter table public.solicitudes_prestamos enable row level security;
 drop policy if exists "Permitir todo en solicitudes" on public.solicitudes_prestamos;
+grant insert on public.solicitudes_prestamos to anon;
 create policy psc_publica_crea_solicitud on public.solicitudes_prestamos for insert to anon,authenticated
 with check(estado is null or estado='pendiente');
 create policy psc_superadmin_revisa_solicitudes on public.solicitudes_prestamos for select to authenticated
