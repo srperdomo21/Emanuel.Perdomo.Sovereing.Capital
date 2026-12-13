@@ -1164,6 +1164,23 @@ img { max-width:100%; }
 }
 </style>
 
+
+<style id="psc-private-login-v1">
+#loginScreen{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:24px 16px;background:radial-gradient(circle at 12% 8%,#244b82 0,transparent 34%),linear-gradient(145deg,#07152c,#102b4d 58%,#0b1b33);}
+#loginScreen .login-shell{width:100%;max-width:440px;margin:auto}
+#loginScreen .login-brand-strip{display:none}
+#loginScreen .login-card{border:1px solid rgba(255,255,255,.16);border-radius:22px;padding:30px 24px;background:rgba(255,255,255,.98);box-shadow:0 24px 70px rgba(0,0,0,.28)}
+#loginScreen .login-logo-wrap{margin-bottom:14px}
+#loginScreen .login-logo{max-width:180px;max-height:90px;object-fit:contain}
+#loginScreen .login-secure-badge{display:inline-flex;padding:7px 11px;border-radius:999px;background:#e8eef8;color:#1e3a8a;font-size:.75rem;font-weight:700}
+#loginScreen .login-card h2{color:#10243f;font-size:1.35rem;letter-spacing:.02em;margin:16px 0 7px}
+#loginScreen .login-subtitle{color:#64748b;font-size:.92rem;line-height:1.45;margin:0 0 24px}
+#loginScreen .form-group>label{display:block;margin-bottom:8px;color:#26364c;font-weight:700;font-size:.88rem}
+#loginScreen input#loginPassword{min-height:52px;border:1.5px solid #dbe3ef!important;border-radius:12px!important;background:#f8fafc!important;color:#0f172a!important;font-size:1rem!important}
+#loginScreen #btnEntrarLogin{min-height:54px;border-radius:12px!important;background:linear-gradient(135deg,#1e3a8a,#10243f)!important;box-shadow:0 9px 22px rgba(16,36,63,.22)!important;font-size:1rem!important}
+#loginScreen .login-footer-note{font-size:.72rem;color:#94a3b8;line-height:1.4;margin-top:16px}
+@media(max-width:480px){#loginScreen .login-card{padding:26px 20px;border-radius:18px}#loginScreen .login-card h2{font-size:1.18rem}}
+</style>
 </head> -->
 <style>
 /* ========== ESTILOS PARA EL TICKET DE CUADRE (IMPRESORA TÉRMICA) ========== */
@@ -1327,40 +1344,26 @@ img { max-width:100%; }
         <div class="login-logo-wrap">
           <img src="Logosv.png" id="imgLoginLogo" class="login-logo" alt="Logo" onerror="this.style.display='none'; this.parentElement.innerHTML='<span style=color:#e8d3a2;font-weight:800;font-size:1.4rem;>PC</span>';">
         </div>
-        <div class="login-secure-badge">Acceso cifrado · Roles por empresa</div>
+        <div class="login-secure-badge">Acceso privado · Cuenta individual</div>
         <h2>PERDOMO SOVEREIGN CAPITAL</h2>
-        <p class="login-subtitle">Sistema Maestro Empresarial · Inicia sesión con tu empresa y rol</p>
+        <p class="login-subtitle">Ingresa con tu usuario y contraseña personales</p>
         <form onsubmit="realizarLogin(event)" style="text-align:left;">
           <div class="form-group">
-            <label>Financiera / Empresa</label>
-            <select id="loginEmpresaSelect" required onchange="actualizarListasLoginEmpresa(this.value)">
-              <option value="">Cargando empresas…</option>
-            </select>
+            <label for="loginUsuarioInput">Usuario</label>
+            <input id="loginUsuarioInput" type="text" required autocomplete="username" autocapitalize="none" spellcheck="false" placeholder="Escribe tu usuario" style="width:100%;box-sizing:border-box;padding:15px 16px;border:1.5px solid #dbe3ef;border-radius:12px;background:#f8fafc;color:#0f172a;font-size:1rem;">
           </div>
-
+          <div class="form-group" style="display:flex;align-items:center;gap:9px;margin:0 0 12px;">
+            <input type="checkbox" id="pscRecordarUsuario" style="width:18px;height:18px;margin:0;">
+            <label for="pscRecordarUsuario" style="margin:0;font-size:.85rem;font-weight:500;text-transform:none;letter-spacing:0;color:#475569;">Recordar mi usuario en este dispositivo</label>
+          </div>
+          <div id="pscLoginLegacyFields" style="display:none!important" aria-hidden="true">
+            <select id="loginEmpresaSelect"><option value=""></option></select>
+            <select id="loginRolSelect"><option value=""></option><option value="SuperAdmin">SuperAdmin</option><option value="Administrador">Administrador</option><option value="empleado">empleado</option><option value="cobrador">cobrador</option></select>
+            <div id="divNombrePersona"><select id="loginNombreSelect"></select></div>
+            <div id="divZonaLogin"><select id="loginZonaSelect"></select></div>
+          </div>
           <div class="form-group">
-            <label>Tipo de usuario</label>
-            <select id="loginRolSelect" required onchange="cambiarTipoLogin(this.value)">
-              <option value="">Seleccionar rol</option>
-              <option value="SuperAdmin">Super Admin (dueño del sistema)</option>
-              <option value="Administrador">Administrador (dueño de empresa)</option>
-              <option value="empleado">Empleado (oficina)</option>
-              <option value="cobrador">Cobrador de calle</option>
-            </select>
-          </div>
-
-          <div class="form-group" id="divNombrePersona" style="display:none;">
-            <label id="lblNombrePersona">Nombre</label>
-            <select id="loginNombreSelect" onchange="actualizarZonasLogin(this.value)"></select>
-          </div>
-
-          <div class="form-group" id="divZonaLogin" style="display:none;">
-            <label>Zona / ruta de hoy</label>
-            <select id="loginZonaSelect"></select>
-          </div>
-
-          <div class="form-group">
-            <label>Contraseña / PIN</label>
+            <label for="loginPassword">Contraseña</label>
             <div style="display:flex; gap:8px; align-items:center;">
               <input type="password" id="loginPassword" required placeholder="Tu clave segura" autocomplete="current-password" style="flex:1; margin:0; padding:12px 14px; border:1.5px solid #e2e8f0; border-radius:12px; font-size:0.95rem; background:#f8fafc; color:#0f172a;">
               <button type="button" id="btnTogglePassword" onclick="toggleLoginPassword(event)" style="margin:0; padding:0; width:48px; height:48px; font-size:1.15rem; background:#10243f; color:#fff; border:none; border-radius:12px; cursor:pointer; flex-shrink:0; display:flex; align-items:center; justify-content:center;" title="Ver / ocultar">👁</button>
@@ -5230,6 +5233,85 @@ async function clavesGuardadasParaRol(empresa, rol) {
   return claves;
 }
 
+
+// Resuelve la identidad a partir del usuario escrito; no muestra directorios de cuentas.
+(function pscRestaurarUsuarioRecordado(){
+  try {
+    var guardado=localStorage.getItem('psc_usuario_recordado') || '';
+    var campo=document.getElementById('loginUsuarioInput');
+    var check=document.getElementById('pscRecordarUsuario');
+    if(campo && guardado){campo.value=guardado;if(check)check.checked=true;}
+  } catch(e) {}
+})();
+
+async function pscResolverUsuarioLogin() {
+  var input = document.getElementById('loginUsuarioInput');
+  var usuario = String(input && input.value || '').trim();
+  if (!usuario) throw new Error('Escribe tu usuario.');
+  var coincidencias = [];
+  var normal = usuario.toLowerCase();
+
+  // Cuentas de personal ya registradas en la tabla central.
+  var ures = await supabase.from('usuarios')
+    .select('id,usuario,nombre,rol,empresa_id,zonas,activo')
+    .ilike('usuario', usuario);
+  if (ures.error) throw ures.error;
+  (ures.data || []).forEach(function(u) {
+    if (u.activo !== false && u.empresa_id) coincidencias.push({
+      empresaId:u.empresa_id, rol:u.rol, nombre:u.nombre || u.usuario,
+      login:u.usuario, zonas:u.zonas || [], usuarioId:u.id
+    });
+  });
+
+  // Administradores y SuperAdmin mantienen las credenciales de empresa existentes.
+  var [adminRes, superRes] = await Promise.all([
+    supabase.from('empresas').select('id,nombre,usuarioAdmin').ilike('usuarioAdmin', usuario),
+    supabase.from('empresas').select('id,nombre,usuarioSuperAdmin').ilike('usuarioSuperAdmin', usuario)
+  ]);
+  if (adminRes.error) throw adminRes.error;
+  if (superRes.error) throw superRes.error;
+  (adminRes.data || []).forEach(function(emp) {
+    if (String(emp.usuarioAdmin || '').toLowerCase() === normal) coincidencias.push({empresaId:emp.id,rol:'Administrador',nombre:emp.usuarioAdmin,login:emp.usuarioAdmin});
+  });
+  (superRes.data || []).forEach(function(emp) {
+    if (String(emp.usuarioSuperAdmin || '').toLowerCase() === normal) coincidencias.push({empresaId:emp.id,rol:'SuperAdmin',nombre:'Super Administrador',login:emp.usuarioSuperAdmin});
+  });
+
+  // Compatibilidad temporal: empleados/cobradores aún identificados por su nombre.
+  var [cres, eres2] = await Promise.all([
+    supabase.from('cobradores').select('id,empresa_id,nombre,zonas').ilike('nombre', usuario),
+    supabase.from('empleados').select('id,empresa_id,nombre,zonas').ilike('nombre', usuario)
+  ]);
+  if (!cres.error) (cres.data || []).forEach(function(x){coincidencias.push({empresaId:x.empresa_id,rol:'cobrador',nombre:x.nombre,login:x.nombre,zonas:x.zonas||[],usuarioId:x.id});});
+  if (!eres2.error) (eres2.data || []).forEach(function(x){coincidencias.push({empresaId:x.empresa_id,rol:'empleado',nombre:x.nombre,login:x.nombre,zonas:x.zonas||[],usuarioId:x.id});});
+
+  var unicas = [];
+  coincidencias.forEach(function(x){
+    var k=[x.empresaId,x.rol,String(x.login||'').toLowerCase()].join('|');
+    if(!unicas.some(function(y){return y._k===k;})){x._k=k;unicas.push(x);}
+  });
+  if (!unicas.length) throw new Error('No encontramos esa cuenta. Verifica tu usuario o contacta a la oficina.');
+  if (unicas.length > 1) throw new Error('Ese usuario coincide con más de una cuenta. La oficina debe asignarte un nombre de usuario único antes de continuar.');
+  var cuenta=unicas[0];
+  var empresaRes=await supabase.from('empresas').select('*').eq('id',cuenta.empresaId).single();
+  if(empresaRes.error || !empresaRes.data) throw new Error('No fue posible identificar la empresa de esta cuenta.');
+  var emp=normalizarClavesEmpresa(empresaRes.data);
+  document.getElementById('loginEmpresaSelect').innerHTML='';
+  var opt=document.createElement('option');opt.value=emp.nombre;opt.textContent=emp.nombre;opt.selected=true;
+  document.getElementById('loginEmpresaSelect').appendChild(opt);
+  var rolSel=document.getElementById('loginRolSelect');rolSel.value=cuenta.rol;
+  var nombreSel=document.getElementById('loginNombreSelect');
+  nombreSel.innerHTML='';
+  if(cuenta.nombre){var no=document.createElement('option');no.value=cuenta.nombre;no.textContent=cuenta.nombre;no.selected=true;nombreSel.appendChild(no);}
+  var zonaSel=document.getElementById('loginZonaSelect');zonaSel.innerHTML='';
+  var zonas=Array.isArray(cuenta.zonas)?cuenta.zonas:(typeof cuenta.zonas==='string'?[cuenta.zonas]:[]);
+  if(zonas.length){zonas.forEach(function(z){var zo=document.createElement('option');zo.value=z;zo.textContent=z;zonaSel.appendChild(zo);});}
+  else {var zo=document.createElement('option');zo.value='Zona Principal';zo.textContent='Zona Principal';zonaSel.appendChild(zo);}
+  if(cuenta.rol==='cobrador') zonaSel.value=zonas[0]||'Zona Principal';
+  window.pscCuentaLoginResuelta=cuenta;
+  return cuenta;
+}
+
 // ========== LOGIN REAL CONTRA SUPABASE (ESTRICTO Y SEGURO) ==========
 async function realizarLogin(e) {
   if (e) {
@@ -5243,9 +5325,25 @@ async function realizarLogin(e) {
     return;
   }
 
+  var usuarioEscrito = document.getElementById('loginUsuarioInput').value.trim();
+  var password = document.getElementById('loginPassword').value;
+  if (!usuarioEscrito || !password) {
+    alert('Escribe tu usuario y contraseña.');
+    return;
+  }
+  try {
+    await pscResolverUsuarioLogin();
+  } catch (resolverError) {
+    alert(resolverError.message || 'No fue posible validar el usuario.');
+    return;
+  }
   var empresaNombre = document.getElementById('loginEmpresaSelect').value;
   var rol = document.getElementById('loginRolSelect').value;
-  var password = document.getElementById('loginPassword').value;
+  var recordar = document.getElementById('pscRecordarUsuario');
+  try {
+    if (recordar && recordar.checked) localStorage.setItem('psc_usuario_recordado', usuarioEscrito);
+    else localStorage.removeItem('psc_usuario_recordado');
+  } catch(e) {}
 
   if (!rol || !password) {
     alert('Por favor completa los campos obligatorios.');
