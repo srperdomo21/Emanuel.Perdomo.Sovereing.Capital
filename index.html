@@ -260,7 +260,7 @@ async function realizarCierreCaja() {
 
   var supabase = (window.supabase && window.supabase.createClient)
     ? window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
-        auth: { persistSession: false, autoRefreshToken: false },
+        auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true },
         global: { headers: { 'x-client-info': 'perdomo-trebedit-comercial' } }
       })
     : null;
@@ -13228,9 +13228,9 @@ window.abrirModalAuditoriaLocal = abrirModalAuditoriaLocal;
     try{
       const r=await window.supabase.auth.signInWithPassword({email:$('pscOficinaEmail').value.trim().toLowerCase(),password:$('pscOficinaPassword').value});
       if(r.error)throw r.error;
-      const chk=await window.supabase.from('psc_personal_auth').select('auth_user_id').eq('auth_user_id',r.data.user.id).eq('activo',true).maybeSingle();
+      const chk=await window.supabase.rpc('psc_personal_es_autorizado');
       if(chk.error)throw chk.error;
-      if(!chk.data)throw new Error('Este usuario Auth aún no está autorizado como personal de oficina. Debe vincularlo un administrador.');
+      if(chk.data!==true)throw new Error('Este usuario Auth aún no está autorizado como personal de oficina. Debe vincularlo un administrador.');
       $('pscOficinaLogin').style.display='none';$('pscOficinaContenido').style.display='block';msg('pscOficinaMensaje','Sesión de oficina autorizada.');
       await window.pscCargarSolicitudesCuenta();await window.pscCargarRenovaciones();
     }catch(e){msg('pscOficinaMensaje',e.message||'No se pudo iniciar sesión.');}
