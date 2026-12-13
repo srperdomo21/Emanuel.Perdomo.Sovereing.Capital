@@ -5235,6 +5235,15 @@ async function clavesGuardadasParaRol(empresa, rol) {
 
 
 // Resuelve la identidad a partir del usuario escrito; no muestra directorios de cuentas.
+(function pscRestaurarUsuarioRecordado(){
+  try {
+    var guardado=localStorage.getItem('psc_usuario_recordado') || '';
+    var campo=document.getElementById('loginUsuarioInput');
+    var check=document.getElementById('pscRecordarUsuario');
+    if(campo && guardado){campo.value=guardado;if(check)check.checked=true;}
+  } catch(e) {}
+})();
+
 async function pscResolverUsuarioLogin() {
   var input = document.getElementById('loginUsuarioInput');
   var usuario = String(input && input.value || '').trim();
@@ -5255,12 +5264,16 @@ async function pscResolverUsuarioLogin() {
   });
 
   // Administradores y SuperAdmin mantienen las credenciales de empresa existentes.
-  var eres = await supabase.from('empresas')
-    .select('id,nombre,usuarioAdmin,usuarioSuperAdmin')
-    .or('usuarioAdmin.ilike.' + usuario.replace(/[(),.]/g,'') + ',usuarioSuperAdmin.ilike.' + usuario.replace(/[(),.]/g,''));
-  if (eres.error) throw eres.error;
-  (eres.data || []).forEach(function(emp) {
+  var [adminRes, superRes] = await Promise.all([
+    supabase.from('empresas').select('id,nombre,usuarioAdmin').ilike('usuarioAdmin', usuario),
+    supabase.from('empresas').select('id,nombre,usuarioSuperAdmin').ilike('usuarioSuperAdmin', usuario)
+  ]);
+  if (adminRes.error) throw adminRes.error;
+  if (superRes.error) throw superRes.error;
+  (adminRes.data || []).forEach(function(emp) {
     if (String(emp.usuarioAdmin || '').toLowerCase() === normal) coincidencias.push({empresaId:emp.id,rol:'Administrador',nombre:emp.usuarioAdmin,login:emp.usuarioAdmin});
+  });
+  (superRes.data || []).forEach(function(emp) {
     if (String(emp.usuarioSuperAdmin || '').toLowerCase() === normal) coincidencias.push({empresaId:emp.id,rol:'SuperAdmin',nombre:'Super Administrador',login:emp.usuarioSuperAdmin});
   });
 
