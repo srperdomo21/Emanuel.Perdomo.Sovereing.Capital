@@ -9897,7 +9897,7 @@ async function pscCargarEmpresasLogin() {
       if (controlador) temporizador = setTimeout(function(){ controlador.abort(); }, 12000);
 
       // Consulta REST directa: evita depender de que el SDK de Supabase haya terminado de cargar.
-      var endpoint = SUPABASE_URL.replace(/\\/$/, '') + '/rest/v1/empresas?select=id%2Cnombre&order=id.asc';
+      var baseUrl = SUPABASE_URL;\n      while (baseUrl.charAt(baseUrl.length - 1) === '/') baseUrl = baseUrl.slice(0, -1);\n      var endpoint = baseUrl + '/rest/v1/empresas?select=id%2Cnombre&order=id.asc';
       var respuesta = await fetch(endpoint, {
         method: 'GET',
         headers: { 'apikey': SUPABASE_ANON_KEY, 'Accept': 'application/json' },
