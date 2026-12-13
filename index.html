@@ -9876,6 +9876,49 @@ function cambiarEmpresaActiva(nombreEmpresa) {
   }
 }
 
+
+// Carga únicamente el directorio mínimo de empresas para mostrar el login.
+// No descarga préstamos ni clientes antes de autenticar al personal.
+async function pscCargarEmpresasLogin() {
+  var select = document.getElementById('loginEmpresaSelect');
+  if (!select) return;
+  select.innerHTML = '<option value="">Conectando con la base de datos…</option>';
+  try {
+    if (!supabase || typeof supabase.from !== 'function') {
+      throw new Error('El cliente de Supabase no está disponible.');
+    }
+    var resultado = await supabase.from('empresas')
+      .select('id,nombre')
+      .order('id', { ascending: true });
+    if (resultado.error) throw resultado.error;
+    var empresas = Array.isArray(resultado.data) ? resultado.data : [];
+    if (!empresas.length) {
+      select.innerHTML = '<option value="">No hay empresas disponibles. Contacta al administrador.</option>';
+      return;
+    }
+    empresasGlobalesDB = empresas.map(function(emp) {
+      return { id: emp.id, nombre: emp.nombre };
+    });
+    actualizarSelectsLoginEmpresa();
+    if (select.options.length) {
+      select.selectedIndex = 0;
+      if (typeof actualizarListasLoginEmpresa === 'function') actualizarListasLoginEmpresa(select.value);
+    }
+  } catch (error) {
+    console.error('Error cargando empresas para el login:', error);
+    var locales = [];
+    try { locales = JSON.parse(localStorage.getItem('psc_empresas_globales') || '[]'); } catch (e) {}
+    if (Array.isArray(locales) && locales.length) {
+      empresasGlobalesDB = locales;
+      actualizarSelectsLoginEmpresa();
+      if (select.options.length && typeof actualizarListasLoginEmpresa === 'function') actualizarListasLoginEmpresa(select.value);
+    } else {
+      select.innerHTML = '<option value="">No se pudieron cargar las empresas. Revisa tu conexión e inténtalo de nuevo.</option>';
+    }
+  }
+}
+window.pscCargarEmpresasLogin = pscCargarEmpresasLogin;
+
     // ========== PWA: REGISTRO Y SOPORTE DE INSTALACIÓN ==========
     var deferredInstallPrompt = null;
 
@@ -12943,5 +12986,10 @@ function abrirModalAuditoriaLocal() {
 window.abrirModalAuditoriaLocal = abrirModalAuditoriaLocal;
 </script>
 
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+  if (typeof pscCargarEmpresasLogin === 'function') pscCargarEmpresasLogin();
+});
+</script>
 </body>
 </html>
