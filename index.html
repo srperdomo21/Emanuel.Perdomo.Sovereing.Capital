@@ -13218,60 +13218,57 @@ document.addEventListener('DOMContentLoaded', function() {
     const modal=$('pscPortalDatosModal'),box=$('pscPortalPrestamos');
     if(!modal||!box)return;
     if(modal.parentElement!==document.body)document.body.appendChild(modal);
-    Object.assign(modal.style,{position:'fixed',inset:'0',width:'100vw',height:'100dvh',boxSizing:'border-box',display:'flex',alignItems:'center',justifyContent:'center',overflowY:'auto',zIndex:'2147483000',visibility:'visible',opacity:'1'});
+    Object.assign(modal.style,{position:'fixed',inset:'0',width:'100vw',height:'100dvh',boxSizing:'border-box',display:'flex',alignItems:'flex-start',justifyContent:'center',overflowY:'auto',zIndex:'2147483000',visibility:'visible',opacity:'1',padding:'12px',background:'rgba(2,6,23,.96)'});
     const cliente=data&&data.cliente?data.cliente:{};
     const loans=Array.isArray(data&&data.prestamos)?data.prestamos:[];
     box.replaceChildren();
-    const section=(title)=>{const w=node('section');w.style.cssText='border:1px solid #dbe3ef;border-radius:14px;padding:14px;margin:12px 0;background:#fff;color:#10243f;';w.appendChild(node('h4',title));return w;};
-    const line=(parent,label,value)=>{const p=node('p');p.style.cssText='margin:6px 0;font-size:14px;color:#334155;';const b=node('strong',label+': ');p.append(b,document.createTextNode(value===null||value===undefined||value===''?'—':String(value)));parent.appendChild(p);};
-    const profile=section('Mi ficha de cliente');
+    const gold='#D4AF37',panel='#111827',lineColor='#334155',muted='#94a3b8',white='#f8fafc';
+    const panelStyle='background:'+panel+';color:'+white+';border:1px solid '+lineColor+';border-radius:14px;padding:15px;margin:12px 0;box-shadow:0 8px 22px rgba(0,0,0,.18);';
+    const section=(title,sub)=>{const w=node('section');w.style.cssText=panelStyle;const h=node('h3',title);h.style.cssText='margin:0 0 5px;color:'+gold+';font-size:16px;font-weight:800;';w.appendChild(h);if(sub){const p=node('p',sub);p.style.cssText='margin:0 0 12px;color:'+muted+';font-size:12px;';w.appendChild(p);}return w;};
+    const money=v=>'RD$ '+Number(v||0).toLocaleString('es-DO',{minimumFractionDigits:2,maximumFractionDigits:2});
+    const table=(parent,rows)=>{const wrap=node('div');wrap.style.cssText='width:100%;overflow-x:auto;border:1px solid '+lineColor+';border-radius:10px;margin-top:10px;';const t=node('table');t.style.cssText='width:100%;min-width:290px;border-collapse:collapse;font-size:13px;background:#0f172a;color:'+white+';';rows.forEach((r,i)=>{const tr=node('tr');tr.style.cssText='border-bottom:1px solid '+lineColor+';';const a=node('th',r[0]);a.style.cssText='padding:10px;text-align:left;color:'+gold+';font-weight:700;white-space:nowrap;width:42%;';const b=node('td',r[1]===null||r[1]===undefined||r[1]===''?'—':String(r[1]));b.style.cssText='padding:10px;text-align:left;color:'+white+';';tr.append(a,b);t.appendChild(tr);});wrap.appendChild(t);parent.appendChild(wrap);};
+    const dataTable=(parent,headers,rows)=>{const wrap=node('div');wrap.style.cssText='width:100%;overflow-x:auto;border:1px solid '+lineColor+';border-radius:10px;margin-top:10px;';const t=node('table');t.style.cssText='width:100%;min-width:520px;border-collapse:collapse;font-size:12px;color:'+white+';';const thead=node('thead'),hr=node('tr');headers.forEach(x=>{const th=node('th',x);th.style.cssText='background:#1f2937;color:'+gold+';padding:11px 9px;text-align:left;white-space:nowrap;text-transform:uppercase;';hr.appendChild(th);});thead.appendChild(hr);t.appendChild(thead);const tb=node('tbody');rows.forEach((row,i)=>{const tr=node('tr');tr.style.cssText='background:'+(i%2?'#111827':'#0f172a')+';border-top:1px solid '+lineColor+';';row.forEach(x=>{const td=node('td',x===null||x===undefined||x===''?'—':String(x));td.style.cssText='padding:10px 9px;white-space:nowrap;';tr.appendChild(td);});tb.appendChild(tr);});t.appendChild(tb);wrap.appendChild(t);parent.appendChild(wrap);};
+    const header=node('div');header.style.cssText='display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;padding:14px 16px;background:#0f172a;border:1px solid #475569;border-radius:14px;margin-bottom:14px;';
+    const brand=node('div');brand.appendChild(node('div','PERDOMO SOVEREIGN CAPITAL'));brand.firstChild.style.cssText='color:'+gold+';font-weight:900;letter-spacing:.5px;font-size:15px;';const caption=node('div','PORTAL PRIVADO DEL CLIENTE');caption.style.cssText='color:'+muted+';font-size:10px;letter-spacing:1px;margin-top:4px;';brand.appendChild(caption);header.appendChild(brand);
+    const close=node('button','Cerrar ✕');close.type='button';close.onclick=()=>window.pscCerrarDatosCliente();close.style.cssText='background:'+gold+';color:#111827;border:0;border-radius:8px;padding:9px 13px;font-weight:800;';header.appendChild(close);box.appendChild(header);
+    const profile=section('Mi ficha de cliente','Información registrada en la oficina · Solo consulta');
     const head=node('div');head.style.cssText='display:flex;gap:14px;align-items:center;flex-wrap:wrap;';
-    if(cliente.foto){const img=node('img');img.src=cliente.foto;img.alt='Mi fotografía';img.style.cssText='width:82px;height:82px;object-fit:cover;border-radius:50%;border:2px solid #dbe3ef;';head.appendChild(img);}
-    const title=node('div');title.appendChild(node('h3',cliente.nombre||'Mi perfil'));if(cliente.apodo)title.appendChild(node('p','Apodo: '+cliente.apodo));head.appendChild(title);profile.appendChild(head);
-    const grid=node('div');grid.style.cssText='display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:2px 16px;margin-top:12px;';
-    [['Cédula',cliente.cedula],['Teléfono',cliente.telefono],['Provincia',cliente.provincia],['Ciudad',cliente.ciudad],['Sector',cliente.sector],['Calle',cliente.calle],['Número de casa',cliente.numCasa],['Dirección',cliente.direccion],['Zona',cliente.zona],['Trabajo',cliente.trabajo],['Ingresos',cliente.ingresos],['Estado',cliente.estado],['Número de ficha',cliente.id]].forEach(([k,v])=>line(grid,k,v));
-    profile.appendChild(grid);
-    if(cliente.firma){const sig=node('div');sig.style.cssText='margin-top:12px;';sig.appendChild(node('strong','Mi firma registrada'));const img=node('img');img.src=cliente.firma;img.alt='Mi firma';img.style.cssText='display:block;max-width:240px;max-height:100px;object-fit:contain;border:1px solid #e2e8f0;margin-top:6px;';sig.appendChild(img);profile.appendChild(sig);}
+    if(cliente.foto){const img=node('img');img.src=cliente.foto;img.alt='Mi fotografía';img.style.cssText='width:76px;height:76px;object-fit:cover;border-radius:50%;border:3px solid '+gold+';';head.appendChild(img);}
+    const title=node('div');title.appendChild(node('h2',cliente.nombre||'Mi perfil'));title.firstChild.style.cssText='margin:0;color:'+white+';font-size:20px;';if(cliente.apodo){const ap=node('p','Apodo: '+cliente.apodo);ap.style.cssText='margin:4px 0;color:'+gold+';';title.appendChild(ap);}head.appendChild(title);profile.appendChild(head);
+    table(profile,[['Cédula',cliente.cedula],['Teléfono',cliente.telefono],['Provincia',cliente.provincia],['Ciudad',cliente.ciudad],['Sector',cliente.sector],['Calle',cliente.calle],['Número de casa',cliente.numCasa],['Dirección',cliente.direccion],['Zona',cliente.zona],['Trabajo',cliente.trabajo],['Ingresos',cliente.ingresos?money(cliente.ingresos):'—'],['Estado',cliente.estado],['Número de ficha',cliente.id]]);
+    if(cliente.firma){const sig=node('div');sig.style.cssText='margin-top:12px;';const label=node('p','Firma registrada');label.style.cssText='color:'+gold+';font-weight:700;';sig.appendChild(label);const img=node('img');img.src=cliente.firma;img.alt='Mi firma';img.style.cssText='display:block;max-width:240px;max-height:100px;object-fit:contain;background:#fff;border-radius:8px;padding:6px;';sig.appendChild(img);profile.appendChild(sig);}
     box.appendChild(profile);
-    box.appendChild(node('h3','Mis préstamos'));
-    if(!loans.length){box.appendChild(node('p','No tienes préstamos vinculados actualmente.'));}
+    const loansTitle=node('h2','Mis préstamos');loansTitle.style.cssText='color:'+gold+';font-size:18px;margin:18px 2px 8px;';box.appendChild(loansTitle);
+    if(!loans.length){const empty=section('Sin préstamos vinculados','La oficina todavía no ha vinculado préstamos a tu ficha.');box.appendChild(empty);}
     loans.forEach(p=>{
-      const card=section('Préstamo #'+p.id);
-      const summary=node('div');summary.style.cssText='display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:2px 16px;';
-      [['Monto aprobado','RD$ '+Number(p.monto||0).toLocaleString('es-DO')],['Monto neto','RD$ '+Number(p.montoNeto||0).toLocaleString('es-DO')],['Gastos de cierre','RD$ '+Number(p.gastoCierre||0).toLocaleString('es-DO')],['Tasa',p.tasa],['Total a pagar','RD$ '+Number(p.totalPagar||0).toLocaleString('es-DO')],['Balance pendiente','RD$ '+Number(p.balancePendiente||0).toLocaleString('es-DO')],['Valor de cuota','RD$ '+Number(p.valorCuota||0).toLocaleString('es-DO')],['Número de cuotas',p.numCuotas],['Plazo',p.plazo],['Estado',p.estado],['Fecha de inicio',p.fechaInicio],['Fecha de término',p.fechaTermino]].forEach(([k,v])=>line(summary,k,v));
-      card.appendChild(summary);
+      const card=section('Préstamo #'+p.id,'Resumen financiero · Datos de solo lectura');
+      const status=node('span',String(p.estado||'ESTADO NO DISPONIBLE').toUpperCase());status.style.cssText='display:inline-block;margin:4px 0 10px;padding:5px 10px;border-radius:20px;background:#854d0e;color:#fef3c7;font-size:11px;font-weight:800;';card.appendChild(status);
+      table(card,[['Monto aprobado',money(p.monto)],['Monto neto',money(p.montoNeto)],['Gastos de cierre',money(p.gastoCierre)],['Tasa',p.tasa],['Total a pagar',money(p.totalPagar)],['Balance pendiente',money(p.balancePendiente)],['Valor de cuota',money(p.valorCuota)],['Número de cuotas',p.numCuotas],['Plazo',p.plazo],['Fecha de inicio',p.fechaInicio],['Fecha de término',p.fechaTermino]]);
       const notes=Array.isArray(p.notas)?p.notas:[];
-      const noteBox=node('details');noteBox.style.cssText='margin-top:12px;padding:10px;background:#f8fafc;border-radius:9px;';
-      noteBox.appendChild(node('summary','Notas de este préstamo ('+notes.length+')'));
-      if(!notes.length)noteBox.appendChild(node('p','No hay notas registradas para este préstamo.'));
-      notes.forEach(n=>{const item=node('article');item.style.cssText='padding:8px 0;border-bottom:1px solid #e2e8f0;';line(item,'Fecha',n.fecha);item.appendChild(node('p',n.texto||'—'));noteBox.appendChild(item);});
-      card.appendChild(noteBox);
-      const hist=node('details');hist.style.cssText='margin-top:10px;padding:10px;background:#f8fafc;border-radius:9px;';
-      const payments=Array.isArray(p.pagos)?p.pagos:[];
-      const moves=Array.isArray(p.movimientos)?p.movimientos:[];
-      hist.appendChild(node('summary','Historial de pagos y movimientos ('+(payments.length+moves.length)+')'));
-      hist.appendChild(node('h5','Pagos registrados'));
-      if(!payments.length)hist.appendChild(node('p','No hay pagos registrados.'));
-      payments.forEach(x=>line(hist,'RD$ '+Number(x.monto||0).toLocaleString('es-DO'),(x.fecha||'')+(x.registradoPor?' · Registrado por: '+x.registradoPor:'')));
-      hist.appendChild(node('h5','Movimientos y cobros'));
-      if(!moves.length)hist.appendChild(node('p','No hay movimientos registrados.'));
-      moves.forEach(x=>{const item=node('article');item.style.cssText='padding:7px 0;border-bottom:1px solid #e2e8f0;';line(item,'Tipo',x.tipo);line(item,'Monto','RD$ '+Number(x.monto||0).toLocaleString('es-DO'));line(item,'Mora','RD$ '+Number(x.mora||0).toLocaleString('es-DO'));line(item,'Balance','RD$ '+Number(x.balance||0).toLocaleString('es-DO'));line(item,'Fecha',x.fecha);if(x.nota)line(item,'Nota',x.nota);hist.appendChild(item);});
-      card.appendChild(hist);
-      const form=node('div');form.style.cssText='display:flex;gap:8px;flex-wrap:wrap;margin-top:12px;';
-      const mode=node('select');[['efectivo','Efectivo'],['transferencia','Transferencia']].forEach(([v,l])=>{const o=node('option',l);o.value=v;mode.appendChild(o);});
-      const note=node('input');note.placeholder='Nota opcional para la oficina';note.maxLength=300;note.style.cssText='flex:1;min-width:120px;padding:9px;border:1px solid #cbd5e1;border-radius:8px;';
-      const btn=node('button','Solicitar renovación');btn.type='button';btn.style.cssText='padding:9px 12px;background:#10243f;color:#fff;border:0;border-radius:8px;';
+      const noteBox=section('Notas de la oficina ('+notes.length+')','Observaciones registradas sobre este préstamo');
+      if(!notes.length){const no=node('p','No hay notas registradas para este préstamo.');no.style.cssText='color:'+muted+';font-size:13px;';noteBox.appendChild(no);}
+      notes.forEach(n=>{const item=node('div');item.style.cssText='padding:10px 0;border-top:1px solid '+lineColor+';';const date=node('small','Fecha: '+(n.fecha||'—'));date.style.cssText='color:'+gold+';';item.appendChild(date);const txt=node('p',n.texto||'—');txt.style.cssText='margin:5px 0 0;color:'+white+';';item.appendChild(txt);noteBox.appendChild(item);});card.appendChild(noteBox);
+      const payments=Array.isArray(p.pagos)?p.pagos:[],moves=Array.isArray(p.movimientos)?p.movimientos:[];
+      const history=section('Historial de pagos y movimientos ('+(payments.length+moves.length)+')','Registro cronológico de actividad de la cuenta');
+      history.appendChild(node('h4','Pagos registrados'));dataTable(history,['Fecha','Monto','Registrado por'],payments.map(x=>[x.fecha||'—',money(x.monto),x.registradoPor||'—']));
+      if(!payments.length){const no=node('p','No hay pagos registrados.');no.style.cssText='color:'+muted+';';history.appendChild(no);}
+      history.appendChild(node('h4','Movimientos y cobros'));dataTable(history,['Fecha','Tipo','Monto','Mora','Balance','Nota'],moves.map(x=>[x.fecha||'—',x.tipo||'—',money(x.monto),money(x.mora),money(x.balance),x.nota||'—']));
+      if(!moves.length){const no=node('p','No hay movimientos registrados.');no.style.cssText='color:'+muted+';';history.appendChild(no);}
+      card.appendChild(history);
+      const form=node('div');form.style.cssText='display:flex;gap:8px;flex-wrap:wrap;margin-top:14px;padding-top:12px;border-top:1px solid '+lineColor+';';
+      const mode=node('select');[['efectivo','Efectivo'],['transferencia','Transferencia']].forEach(([v,l])=>{const o=node('option',l);o.value=v;mode.appendChild(o);});mode.style.cssText='padding:10px;border:1px solid '+lineColor+';border-radius:8px;background:#0f172a;color:'+white+';';
+      const note=node('input');note.placeholder='Nota opcional para la oficina';note.maxLength=300;note.style.cssText='flex:1;min-width:140px;padding:10px;border:1px solid '+lineColor+';border-radius:8px;background:#0f172a;color:'+white+';';
+      const btn=node('button','Solicitar renovación');btn.type='button';btn.style.cssText='padding:10px 14px;background:'+gold+';color:#111827;border:0;border-radius:8px;font-weight:800;';
       btn.onclick=async()=>{btn.disabled=true;try{
-        const sb=window.supabase;
-        const auth=await sb.auth.getUser();if(auth.error||!auth.data.user)throw new Error('La sesión expiró. Inicia sesión nuevamente.');
-        const acc=await sb.from('cliente_portal_cuentas').select('id,cliente_id,empresa_id').eq('auth_user_id',auth.data.user.id).eq('activo',true).single();
-        if(acc.error)throw acc.error;
+        const sb=window.supabase;const auth=await sb.auth.getUser();if(auth.error||!auth.data.user)throw new Error('La sesión expiró. Inicia sesión nuevamente.');
+        const acc=await sb.from('cliente_portal_cuentas').select('id,cliente_id,empresa_id').eq('auth_user_id',auth.data.user.id).eq('activo',true).single();if(acc.error)throw acc.error;
         if(Number(acc.data.cliente_id)!==Number(cliente.id))throw new Error('La cuenta no coincide con esta ficha.');
         const ins=await sb.from('solicitudes_renovacion_cliente').insert({cuenta_id:acc.data.id,cliente_id:acc.data.cliente_id,empresa_id:acc.data.empresa_id,prestamo_id:p.id,modalidad_solicitada:mode.value,nota_cliente:note.value||null});
         if(ins.error)throw ins.error;btn.textContent='Solicitud enviada';btn.disabled=true;
       }catch(e){alert(e.message||'No se pudo enviar la solicitud.');btn.disabled=false;}};
       form.append(mode,note,btn);card.appendChild(form);box.appendChild(card);
     });
+    const footer=node('p','Acceso de consulta: no puedes modificar tu ficha, registrar pagos ni cambiar balances.');footer.style.cssText='color:'+muted+';font-size:11px;text-align:center;padding:10px;';box.appendChild(footer);
     modal.style.display='flex';
   };
   window.pscCerrarDatosCliente=()=>{if($('pscPortalDatosModal'))$('pscPortalDatosModal').style.display='none';};
