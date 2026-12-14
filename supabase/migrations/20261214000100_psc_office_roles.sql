@@ -1,4 +1,5 @@
 -- PSC: limitar paneles de oficina y vincular solicitudes al único negocio activo.
+ALTER TABLE public.psc_personal_auth ADD COLUMN IF NOT EXISTS auth_password_synced_at timestamptz;
 -- No modifica datos históricos ni activa RLS en las tablas legacy.
 
 CREATE OR REPLACE FUNCTION public.psc_es_personal_oficina(p_empresa_id bigint)
