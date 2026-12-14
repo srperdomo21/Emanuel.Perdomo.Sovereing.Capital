@@ -5324,6 +5324,7 @@ async function realizarLogin(e) {
     e.stopPropagation();
   }
 
+  var pscLoginStartedAt = performance.now();
   var aceptaLegal = document.getElementById('loginAceptaLegal');
   if (aceptaLegal && !aceptaLegal.checked) {
     alert('Debes aceptar los Términos de Uso y el Aviso de Privacidad para continuar.');
@@ -5364,7 +5365,9 @@ async function realizarLogin(e) {
     return;
   }
   if (typeof pscServerCheckLogin === 'function') {
+    var pscRateStartedAt = performance.now();
     var srv = await pscServerCheckLogin(rateKey);
+    console.info('psc_login_stage', JSON.stringify({ stage: 'server_rate_limit', duration_ms: Math.round(performance.now() - pscRateStartedAt) }));
     if (srv && srv.ok === false) {
       alert('Acceso temporalmente bloqueado por intentos fallidos (servidor). Espera unos minutos.');
       return;
@@ -5373,11 +5376,13 @@ async function realizarLogin(e) {
 
   try {
     // 1. PRIMERO DESCARGAMOS LA EMPRESA DE SUPABASE
+    var pscCompanyStartedAt = performance.now();
     var { data: empresa, error: errEmp } = await supabase
       .from('empresas')
       .select('*')
       .eq('nombre', empresaNombre)
       .single();
+    console.info('psc_login_stage', JSON.stringify({ stage: 'company_lookup', duration_ms: Math.round(performance.now() - pscCompanyStartedAt) }));
 
     if (errEmp || !empresa) {
       if (typeof registerFailedLogin === 'function') registerFailedLogin(rateKey);
