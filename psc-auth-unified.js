@@ -198,9 +198,32 @@
     }
   };
 
+  const originalOpenOffice = window.pscAbrirAccesoOficina;
+  window.pscAbrirAccesoOficina = function () {
+    if (typeof originalOpenOffice === 'function') originalOpenOffice();
+    window.pscIngresarOficina();
+  };
+
   function boot() {
     installUnifiedLogin();
     addOfficeShortcut();
+    const officeLogin = $('pscOficinaLogin');
+    if (officeLogin) {
+      const intro = officeLogin.querySelector('p');
+      if (intro) intro.textContent = 'Este panel utiliza la sesión segura que abriste en el inicio principal. Cierra este panel si necesitas cambiar de usuario.';
+      ['pscOficinaEmail', 'pscOficinaPassword'].forEach((id) => {
+        const input = $(id);
+        if (input) {
+          const label = input.previousElementSibling;
+          if (label && label.tagName === 'LABEL') label.style.display = 'none';
+          input.style.display = 'none';
+        }
+      });
+      const buttons = officeLogin.querySelectorAll('button');
+      if (buttons[1]) buttons[1].style.display = 'none';
+      const register = $('pscOficinaRegistro');
+      if (register) register.style.display = 'none';
+    }
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
   else boot();
