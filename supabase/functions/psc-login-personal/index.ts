@@ -143,7 +143,7 @@ Deno.serve(async (req: Request) => {
     }
 
     const { data: mapping, error: mappingErr } = await admin.from("psc_personal_auth")
-      .select("auth_user_id,legacy_usuario_id,empresa_id,rol,activo")
+      .select("auth_user_id,legacy_usuario_id,empresa_id,rol,activo,auth_password_synced_at")
       .eq("legacy_usuario_id", legacy.id).maybeSingle();
     if (mappingErr) throw mappingErr;
     if (!mapping && !legacyPasswordOk) {
@@ -169,7 +169,7 @@ Deno.serve(async (req: Request) => {
       authUserId = created.user.id;
       const { error: linkErr } = await admin.from("psc_personal_auth").insert({
         auth_user_id: authUserId, legacy_usuario_id: legacy.id,
-        empresa_id: legacy.empresa_id, rol: role, activo: true,
+        empresa_id: legacy.empresa_id, rol: role, activo: true, auth_password_synced_at: new Date().toISOString(),
       });
       if (linkErr) {
         await admin.auth.admin.deleteUser(authUserId);
@@ -178,9 +178,15 @@ Deno.serve(async (req: Request) => {
     }
 
     let signed = await publicAuth.auth.signInWithPassword({ email: authEmail, password });
-    if (signed.error && mapping && legacyPasswordOk) {
+    const needsOneTimePasswordSync = Boolean(mapping && !mapping.auth_password_synced_at);
+    if (signed.error && needsOneTimePasswordSync && legacyPasswordOk) {
       const { error: resetErr } = await admin.auth.admin.updateUserById(authUserId, { password });
-      if (!resetErr) signed = await publicAuth.auth.signInWithPassword({ email: authEmail, password });
+      if (!resetErr) {
+        await admin.from("psc_personal_auth").update({ auth_password_synced_at: new Date().toISOString() }).eq("auth_user_id", authUserId);
+        signed = await publicAuth.auth.signInWithPassword({ email: authEmail, password });
+      }
+    } else if (!signed.error && needsOneTimePasswordSync) {
+      await admin.from("psc_personal_auth").update({ auth_password_synced_at: new Date().toISOString() }).eq("auth_user_id", authUserId);
     }
     if (signed.error || !signed.data.session) {
       await admin.rpc("psc_register_failed_login", { p_key: rateKey });
