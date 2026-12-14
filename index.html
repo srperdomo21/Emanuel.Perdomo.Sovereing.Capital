@@ -13216,6 +13216,20 @@ document.addEventListener('DOMContentLoaded', function() {
   function node(tag,txt,cls){const e=document.createElement(tag);if(txt!==undefined)e.textContent=txt;if(cls)e.className=cls;return e;}
   window.pscMostrarDatosCliente=function(data){
     const modal=$('pscPortalDatosModal'),box=$('pscPortalPrestamos'); if(!modal||!box)return;
+    // El portal estaba dentro de #appContainer, oculto durante el acceso publico de clientes.
+    if(modal.parentElement!==document.body)document.body.appendChild(modal);
+    modal.style.setProperty('position','fixed','important');
+    modal.style.setProperty('inset','0','important');
+    modal.style.setProperty('width','100vw','important');
+    modal.style.setProperty('height','100dvh','important');
+    modal.style.setProperty('box-sizing','border-box','important');
+    modal.style.setProperty('display','flex','important');
+    modal.style.setProperty('align-items','center','important');
+    modal.style.setProperty('justify-content','center','important');
+    modal.style.setProperty('overflow-y','auto','important');
+    modal.style.setProperty('z-index','2147483000','important');
+    modal.style.setProperty('visibility','visible','important');
+    modal.style.setProperty('opacity','1','important');
     box.replaceChildren();
     const loans=Array.isArray(data.prestamos)?data.prestamos:[];
     if(!loans.length){box.appendChild(node('p','Todavía no hay préstamos vinculados a tu cuenta.'));modal.style.display='flex';return;}
