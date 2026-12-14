@@ -13213,61 +13213,52 @@ document.addEventListener('DOMContentLoaded', function() {
   function msg(id,t){if($(id))$(id).textContent=t;}
   function node(tag,txt,cls){const e=document.createElement(tag);if(txt!==undefined)e.textContent=txt;if(cls)e.className=cls;return e;}
   window.pscMostrarDatosCliente=function(data){
-    const modal=$('pscPortalDatosModal'),box=$('pscPortalPrestamos');
-    if(!modal||!box)return;
+    const modal=$('pscPortalDatosModal'),box=$('pscPortalPrestamos');if(!modal||!box)return;
     if(modal.parentElement!==document.body)document.body.appendChild(modal);
-    Object.assign(modal.style,{position:'fixed',inset:'0',width:'100vw',height:'100dvh',boxSizing:'border-box',display:'flex',alignItems:'flex-start',justifyContent:'center',overflowY:'auto',zIndex:'2147483000',visibility:'visible',opacity:'1',padding:'12px',background:'rgba(2,6,23,.96)'});
-    const cliente=data&&data.cliente?data.cliente:{};
-    const loans=Array.isArray(data&&data.prestamos)?data.prestamos:[];
-    box.replaceChildren();
-    const gold='#B8860B',panel='#FFFFFF',lineColor='#DCE3EC',muted='#64748B',white='#172033';
-    const panelStyle='background:'+panel+';color:#172033+';border:1px solid '+lineColor+';border-radius:14px;padding:15px;margin:12px 0;box-shadow:0 8px 22px rgba(0,0,0,.18);';
-    const section=(title,sub)=>{const w=node('section');w.style.cssText=panelStyle;const h=node('h3',title);h.style.cssText='margin:0 0 5px;color:'+gold+';font-size:16px;font-weight:800;';w.appendChild(h);if(sub){const p=node('p',sub);p.style.cssText='margin:0 0 12px;color:'+muted+';font-size:12px;';w.appendChild(p);}return w;};
-    const money=v=>'RD$ '+Number(v||0).toLocaleString('es-DO',{minimumFractionDigits:2,maximumFractionDigits:2});
-    const table=(parent,rows)=>{const wrap=node('div');wrap.style.cssText='width:100%;overflow-x:auto;border:1px solid '+lineColor+';border-radius:10px;margin-top:10px;';const t=node('table');t.style.cssText='width:100%;min-width:290px;border-collapse:collapse;font-size:13px;background:#FFFFFF;color:#172033+';';rows.forEach((r,i)=>{const tr=node('tr');tr.style.cssText='border-bottom:1px solid '+lineColor+';';const a=node('th',r[0]);a.style.cssText='padding:10px;text-align:left;color:'+gold+';font-weight:700;white-space:nowrap;width:42%;';const b=node('td',r[1]===null||r[1]===undefined||r[1]===''?'—':String(r[1]));b.style.cssText='padding:10px;text-align:left;color:#172033+';';tr.append(a,b);t.appendChild(tr);});wrap.appendChild(t);parent.appendChild(wrap);};
-    const dataTable=(parent,headers,rows)=>{const wrap=node('div');wrap.style.cssText='width:100%;overflow-x:auto;border:1px solid '+lineColor+';border-radius:10px;margin-top:10px;';const t=node('table');t.style.cssText='width:100%;min-width:520px;border-collapse:collapse;font-size:12px;color:#172033+';';const thead=node('thead'),hr=node('tr');headers.forEach(x=>{const th=node('th',x);th.style.cssText='background:#F1F5F9;color:'+gold+';padding:11px 9px;text-align:left;white-space:nowrap;text-transform:uppercase;';hr.appendChild(th);});thead.appendChild(hr);t.appendChild(thead);const tb=node('tbody');rows.forEach((row,i)=>{const tr=node('tr');tr.style.cssText='background:'+(i%2?'#F8FAFC':'#FFFFFF')+';border-top:1px solid '+lineColor+';';row.forEach(x=>{const td=node('td',x===null||x===undefined||x===''?'—':String(x));td.style.cssText='padding:10px 9px;white-space:nowrap;';tr.appendChild(td);});tb.appendChild(tr);});t.appendChild(tb);wrap.appendChild(t);parent.appendChild(wrap);};
-    const header=node('div');header.style.cssText='display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;padding:14px 16px;background:#FFFFFF;border:1px solid #DCE3EC;border-radius:14px;margin-bottom:14px;';
-    const brand=node('div');brand.appendChild(node('div','PERDOMO SOVEREIGN CAPITAL'));brand.firstChild.style.cssText='color:'+gold+';font-weight:900;letter-spacing:.5px;font-size:15px;';const caption=node('div','PORTAL PRIVADO DEL CLIENTE');caption.style.cssText='color:'+muted+';font-size:10px;letter-spacing:1px;margin-top:4px;';brand.appendChild(caption);header.appendChild(brand);
-    const close=node('button','Cerrar ✕');close.type='button';close.onclick=()=>window.pscCerrarDatosCliente();close.style.cssText='background:'+gold+';color:#111827;border:0;border-radius:8px;padding:9px 13px;font-weight:800;';header.appendChild(close);box.appendChild(header);
-    const profile=section('Mi ficha de cliente','Información registrada en la oficina · Solo consulta');
-    const head=node('div');head.style.cssText='display:flex;gap:14px;align-items:center;flex-wrap:wrap;';
-    if(cliente.foto){const img=node('img');img.src=cliente.foto;img.alt='Mi fotografía';img.style.cssText='width:76px;height:76px;object-fit:cover;border-radius:50%;border:3px solid '+gold+';';head.appendChild(img);}
-    const title=node('div');title.appendChild(node('h2',cliente.nombre||'Mi perfil'));title.firstChild.style.cssText='margin:0;color:#172033+';font-size:20px;';if(cliente.apodo){const ap=node('p','Apodo: '+cliente.apodo);ap.style.cssText='margin:4px 0;color:'+gold+';';title.appendChild(ap);}head.appendChild(title);profile.appendChild(head);
-    table(profile,[['Cédula',cliente.cedula],['Teléfono',cliente.telefono],['Provincia',cliente.provincia],['Ciudad',cliente.ciudad],['Sector',cliente.sector],['Calle',cliente.calle],['Número de casa',cliente.numCasa],['Dirección',cliente.direccion],['Zona',cliente.zona],['Trabajo',cliente.trabajo],['Ingresos',cliente.ingresos?money(cliente.ingresos):'—'],['Estado',cliente.estado],['Número de ficha',cliente.id]]);
-    if(cliente.firma){const sig=node('div');sig.style.cssText='margin-top:12px;';const label=node('p','Firma registrada');label.style.cssText='color:'+gold+';font-weight:700;';sig.appendChild(label);const img=node('img');img.src=cliente.firma;img.alt='Mi firma';img.style.cssText='display:block;max-width:240px;max-height:100px;object-fit:contain;background:#fff;border-radius:8px;padding:6px;';sig.appendChild(img);profile.appendChild(sig);}
-    box.appendChild(profile);
-    const loansTitle=node('h2','Mis préstamos');loansTitle.style.cssText='color:'+gold+';font-size:18px;margin:18px 2px 8px;';box.appendChild(loansTitle);
-    if(!loans.length){const empty=section('Sin préstamos vinculados','La oficina todavía no ha vinculado préstamos a tu ficha.');box.appendChild(empty);}
+    Object.assign(modal.style,{position:'fixed',inset:'0',width:'100vw',height:'100dvh',boxSizing:'border-box',display:'flex',alignItems:'flex-start',justifyContent:'center',overflowY:'auto',zIndex:'2147483000',padding:'12px',background:'rgba(15,23,42,.78)'});
+    const c=data&&data.cliente?data.cliente:{},loans=Array.isArray(data&&data.prestamos)?data.prestamos:[];
+    const e=v=>String(v==null?'':v).replace(/[&<>"']/g,x=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[x]));
+    const m=v=>(Number(v)||0).toLocaleString('es-DO',{minimumFractionDigits:2,maximumFractionDigits:2});
+    const d=v=>{if(!v)return null;let x=String(v),z;if(x.includes('/')){z=x.split('/');return z.length===3?new Date(+z[2],+z[1]-1,+z[0],12):null;}let q=new Date(x.length===10?x+'T12:00:00':x);return isNaN(q)?null:new Date(q.getFullYear(),q.getMonth(),q.getDate(),12);};
+    const av=c.foto?'<img src="'+e(c.foto)+'" class="profile-header-avatar" alt="Foto">':'<div class="profile-header-avatar">👤</div>';
+    let h='<div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:12px;"><h3 style="color:var(--primary);margin:0;">Historial e Información del Cliente</h3><button class="btn btn-secondary btn-sm" onclick="pscCerrarDatosCliente()">← Cerrar ficha</button></div>'+
+    '<div class="loan-detail-header-card">'+av+'<div class="profile-header-details"><div class="profile-header-name">'+e(c.nombre||'Cliente')+(c.apodo?' <span style="font-size:.85rem;color:var(--primary);">('+e(c.apodo)+')</span>':'')+' <span style="font-size:.8rem;color:var(--accent);">['+e(c.zona||'General')+']</span></div><div class="profile-header-info">🪪 <span>Cédula:</span> '+e(c.cedula||'N/A')+'</div><div class="profile-header-info" style="color:var(--accent);">📞 <span>Teléfono:</span> '+e(c.telefono||'N/A')+'</div><div class="profile-header-info">📍 <span>Dirección:</span> '+e(c.direccion||'N/A')+'</div>'+(c.provincia?'<div class="profile-header-info">Provincia: '+e(c.provincia)+'</div>':'')+(c.ciudad?'<div class="profile-header-info">Ciudad: '+e(c.ciudad)+'</div>':'')+'</div></div>';
+    if(c.trabajo||c.ingresos||c.firma)h+='<div class="card"><h3>Información adicional</h3><div class="loan-grid-table">'+(c.trabajo?'<div class="loan-grid-row"><div class="loan-grid-label">TRABAJO</div><div class="loan-grid-val">'+e(c.trabajo)+'</div></div>':'')+(c.ingresos?'<div class="loan-grid-row"><div class="loan-grid-label">INGRESOS</div><div class="loan-grid-val">RD$ '+m(c.ingresos)+'</div></div>':'')+(c.firma?'<div class="loan-grid-row"><div class="loan-grid-label">FIRMA</div><div class="loan-grid-val"><img src="'+e(c.firma)+'" style="max-width:180px;max-height:75px;background:white;"></div></div>':'')+'</div></div>';
+    if(!loans.length)h+='<div class="card" style="text-align:center;padding:25px;">No hay préstamos vinculados.</div>';
     loans.forEach(p=>{
-      const card=section('Préstamo #'+p.id,'Resumen financiero · Datos de solo lectura');
-      const status=node('span',String(p.estado||'ESTADO NO DISPONIBLE').toUpperCase());status.style.cssText='display:inline-block;margin:4px 0 10px;padding:5px 10px;border-radius:20px;background:#FEF3C7;color:#92400E;font-size:11px;font-weight:800;';card.appendChild(status);
-      table(card,[['Monto aprobado',money(p.monto)],['Monto neto',money(p.montoNeto)],['Gastos de cierre',money(p.gastoCierre)],['Tasa',p.tasa],['Total a pagar',money(p.totalPagar)],['Balance pendiente',money(p.balancePendiente)],['Valor de cuota',money(p.valorCuota)],['Número de cuotas',p.numCuotas],['Plazo',p.plazo],['Fecha de inicio',p.fechaInicio],['Fecha de término',p.fechaTermino]]);
+      const mov=Array.isArray(p.movimientos)?p.movimientos:[],extra=Array.isArray(p.pagos)?p.pagos:[];
+      const pays=mov.filter(x=>Number(x.monto)>0).slice().sort((a,b)=>(d(a.fecha)||new Date(0))-(d(b.fecha)||new Date(0)));
+      const paid=pays.reduce((a,x)=>a+(Number(x.monto)||0),0),capital=Number(p.monto)||0,n=Math.max(1,parseInt(p.numCuotas)||13),rate=Number(p.tasa)||0;
+      const fee=Number(p.valorCuota)||0,total=Number(p.totalPagar)||(fee?fee*n:capital+capital*rate/100),balance=Math.max(0,p.balancePendiente==null?total-paid:Number(p.balancePendiente));
+      const feeReal=fee||total/n,paidWeeks=Math.min(n,feeReal?Math.floor(paid/feeReal):0),today=new Date();today.setHours(12,0,0,0);
+      const start=d(p.fechaInicio),due=start?Math.min(n,Math.max(0,Math.floor((today-start)/604800000)+1)):0,late=Math.max(0,due-paidWeeks);
+      const lateAmount=typeof window.calcularMontoAtrasoPrestamo==='function'?Number(window.calcularMontoAtrasoPrestamo(p,today))||0:late*feeReal;
+      const last=pays.length?pays[pays.length-1].fecha:'Sin pagos',pct=total?Math.min(100,Math.round(paid/total*100)):0,bar=pct>=70?'#16a34a':pct>=30?'#d97706':'#dc2626';
+      const state=balance<=0?'SALDADO / FINALIZADO':late?'ACTIVO · CON ATRASO':'ACTIVO',stateColor=balance<=0?'var(--success)':late?'var(--danger)':'var(--success)';
+      h+='<div class="loan-title-bar"><span>Préstamo #'+e(String(p.id||'').slice(-6)||'S/N')+'</span><span class="days-badge" style="background:'+stateColor+';">'+state+'</span></div><div class="loan-grid-table">'+
+      [['MODALIDAD',e(String(p.plazo||'').replace(/_/g,' ').toUpperCase())],['CAPITAL $',m(capital)],['MONTO CUOTA $',m(feeReal)],['SEM. PAGADAS',paidWeeks+' / '+n+' sem.'],['CUOTA ACTUAL','#'+Math.min(n,paidWeeks+1)+' de '+n],['TOTAL PAGADO $',m(paid)],['BALANCE PEND. $',m(balance)],['MORA $',m(p.moraManualFija)],['MONTO EN ATRASO $',m(lateAmount)],['SEMANAS ATRASO',late+' sem.'],['ÚLTIMO PAGO',e(last)],['FECHA INICIO',e(p.fechaInicio||'N/A')],['FECHA TÉRMINO',e(p.fechaTermino||'N/A')]].map(r=>'<div class="loan-grid-row"><div class="loan-grid-label">'+r[0]+'</div><div class="loan-grid-val">'+r[1]+'</div></div>').join('')+
+      '</div><div style="margin:14px 0 8px;"><div style="display:flex;justify-content:space-between;font-size:.75rem;color:var(--text-muted);margin-bottom:4px;"><span>Progreso del préstamo</span><b style="color:'+bar+';">'+pct+'%</b></div><div style="height:10px;background:#fee2e2;border-radius:999px;overflow:hidden;"><div style="height:100%;width:'+pct+'%;background:'+bar+';"></div></div></div><div class="card" style="margin-top:15px;"><h3>Historial de Abonos</h3>';
+      if(!pays.length&&!extra.length)h+='<p style="font-size:.8rem;color:#475569;">No hay pagos registrados.</p>';
+      pays.forEach(x=>{h+='<div style="font-size:.85rem;background:#fff;padding:12px;border-radius:8px;margin-top:8px;border:1px solid var(--border);border-left:4px solid var(--success);"><strong style="color:var(--success);">Abono: RD$ '+m(x.monto)+' ('+e(x.tipo||'Efectivo')+')</strong><br><span style="color:var(--text-muted);font-size:.75rem;">📅 '+e(x.fecha||'')+' | Cuota: '+e(x.cuotaInfo||'N/A')+' | Atraso: RD$ '+m(x.mora)+'</span>'+(x.nota?'<br><span>'+e(x.nota)+'</span>':'')+'</div>';});
+      extra.forEach(x=>{h+='<div style="font-size:.85rem;background:#fff;padding:10px;border-radius:8px;margin-top:8px;border-left:4px solid var(--success);">Abono adicional: RD$ '+m(x.monto)+' · '+e(x.fecha||'')+' · '+e(x.registradoPor||'')+'</div>';});
+      h+='<h3 style="margin-top:14px;">Notas de Seguimiento</h3>';
       const notes=Array.isArray(p.notas)?p.notas:[];
-      const noteBox=section('Notas de la oficina ('+notes.length+')','Observaciones registradas sobre este préstamo');
-      if(!notes.length){const no=node('p','No hay notas registradas para este préstamo.');no.style.cssText='color:'+muted+';font-size:13px;';noteBox.appendChild(no);}
-      notes.forEach(n=>{const item=node('div');item.style.cssText='padding:10px 0;border-top:1px solid '+lineColor+';';const date=node('small','Fecha: '+(n.fecha||'—'));date.style.cssText='color:'+gold+';';item.appendChild(date);const txt=node('p',n.texto||'—');txt.style.cssText='margin:5px 0 0;color:#172033+';';item.appendChild(txt);noteBox.appendChild(item);});card.appendChild(noteBox);
-      const payments=Array.isArray(p.pagos)?p.pagos:[],moves=Array.isArray(p.movimientos)?p.movimientos:[];
-      const history=section('Historial de pagos y movimientos ('+(payments.length+moves.length)+')','Registro cronológico de actividad de la cuenta');
-      history.appendChild(node('h4','Pagos registrados'));dataTable(history,['Fecha','Monto','Registrado por'],payments.map(x=>[x.fecha||'—',money(x.monto),x.registradoPor||'—']));
-      if(!payments.length){const no=node('p','No hay pagos registrados.');no.style.cssText='color:'+muted+';';history.appendChild(no);}
-      history.appendChild(node('h4','Movimientos y cobros'));dataTable(history,['Fecha','Tipo','Monto','Mora','Balance','Nota'],moves.map(x=>[x.fecha||'—',x.tipo||'—',money(x.monto),money(x.mora),money(x.balance),x.nota||'—']));
-      if(!moves.length){const no=node('p','No hay movimientos registrados.');no.style.cssText='color:'+muted+';';history.appendChild(no);}
-      card.appendChild(history);
-      const form=node('div');form.style.cssText='display:flex;gap:8px;flex-wrap:wrap;margin-top:14px;padding-top:12px;border-top:1px solid '+lineColor+';';
-      const mode=node('select');[['efectivo','Efectivo'],['transferencia','Transferencia']].forEach(([v,l])=>{const o=node('option',l);o.value=v;mode.appendChild(o);});mode.style.cssText='padding:10px;border:1px solid '+lineColor+';border-radius:8px;background:#FFFFFF;color:#172033+';';
-      const note=node('input');note.placeholder='Nota opcional para la oficina';note.maxLength=300;note.style.cssText='flex:1;min-width:140px;padding:10px;border:1px solid '+lineColor+';border-radius:8px;background:#FFFFFF;color:#172033+';';
-      const btn=node('button','Solicitar renovación');btn.type='button';btn.style.cssText='padding:10px 14px;background:'+gold+';color:#111827;border:0;border-radius:8px;font-weight:800;';
-      btn.onclick=async()=>{btn.disabled=true;try{
-        const sb=window.supabase;const auth=await sb.auth.getUser();if(auth.error||!auth.data.user)throw new Error('La sesión expiró. Inicia sesión nuevamente.');
-        const acc=await sb.from('cliente_portal_cuentas').select('id,cliente_id,empresa_id').eq('auth_user_id',auth.data.user.id).eq('activo',true).single();if(acc.error)throw acc.error;
-        if(Number(acc.data.cliente_id)!==Number(cliente.id))throw new Error('La cuenta no coincide con esta ficha.');
-        const ins=await sb.from('solicitudes_renovacion_cliente').insert({cuenta_id:acc.data.id,cliente_id:acc.data.cliente_id,empresa_id:acc.data.empresa_id,prestamo_id:p.id,modalidad_solicitada:mode.value,nota_cliente:note.value||null});
-        if(ins.error)throw ins.error;btn.textContent='Solicitud enviada';btn.disabled=true;
-      }catch(e){alert(e.message||'No se pudo enviar la solicitud.');btn.disabled=false;}};
-      form.append(mode,note,btn);card.appendChild(form);box.appendChild(card);
+      if(!notes.length)h+='<p style="font-size:.8rem;color:#475569;">No hay notas registradas.</p>';
+      notes.forEach(x=>{h+='<div style="font-size:.8rem;background:#fef3c7;padding:10px;border-radius:6px;margin-top:8px;border-left:3px solid var(--warning);">📅 '+e(x.fecha||'')+' — <em>'+e(x.texto||'')+'</em></div>';});
+      h+='</div>';
+      if(balance>0)h+='<div class="card" style="margin-top:10px;"><h3>Solicitud de renovación</h3><p style="font-size:.8rem;color:var(--text-muted);">La oficina debe revisar y aprobar esta solicitud.</p><div style="display:flex;gap:8px;flex-wrap:wrap;"><select id="pscRenewMode_'+e(p.id)+'" class="form-control"><option value="efectivo">Efectivo</option><option value="transferencia">Transferencia</option></select><input id="pscRenewNote_'+e(p.id)+'" class="form-control" maxlength="300" placeholder="Nota para la oficina"><button class="btn btn-primary btn-sm" onclick="pscEnviarRenovacionPortal('+Number(p.id)+')">Solicitar renovación</button></div></div>';
     });
-    const footer=node('p','Acceso de consulta: no puedes modificar tu ficha, registrar pagos ni cambiar balances.');footer.style.cssText='color:'+muted+';font-size:11px;text-align:center;padding:10px;';box.appendChild(footer);
-    modal.style.display='flex';
+    box.innerHTML=h+'<p style="font-size:.72rem;color:var(--text-muted);text-align:center;margin:14px 0;">Ficha privada · Solo lectura · Sin permisos para cobrar, editar o borrar.</p>';
+    window._pscPortalClienteId=c.id;modal.style.display='flex';
+  };
+  window.pscEnviarRenovacionPortal=async function(id){
+    try{const sb=window.supabase,u=await sb.auth.getUser();if(u.error||!u.data.user)throw new Error('La sesión expiró.');
+      const a=await sb.from('cliente_portal_cuentas').select('id,cliente_id,empresa_id').eq('auth_user_id',u.data.user.id).eq('activo',true).single();if(a.error)throw a.error;
+      if(Number(a.data.cliente_id)!==Number(window._pscPortalClienteId))throw new Error('La cuenta no coincide con esta ficha.');
+      const mode=document.getElementById('pscRenewMode_'+id),note=document.getElementById('pscRenewNote_'+id);
+      const r=await sb.from('solicitudes_renovacion_cliente').insert({cuenta_id:a.data.id,cliente_id:a.data.cliente_id,empresa_id:a.data.empresa_id,prestamo_id:id,modalidad_solicitada:mode?mode.value:'efectivo',nota_cliente:note&&note.value?note.value:null});
+      if(r.error)throw r.error;alert('Solicitud enviada a la oficina para revisión.');
+    }catch(err){alert(err.message||'No se pudo enviar la solicitud.');}
   };
   window.pscCerrarDatosCliente=()=>{if($('pscPortalDatosModal'))$('pscPortalDatosModal').style.display='none';};
   window.pscSalirPortalCliente=async()=>{try{await window.supabase.auth.signOut();}catch(e){}window.pscCerrarDatosCliente();};
