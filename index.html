@@ -13054,8 +13054,8 @@ document.addEventListener('DOMContentLoaded', function() {
       if(r.error)throw r.error;alert('Solicitud enviada a la oficina para revisión.');
     }catch(err){alert(err.message||'No se pudo enviar la solicitud.');}
   };
-  window.pscCerrarDatosCliente=()=>{if($('pscPortalDatosModal'))$('pscPortalDatosModal').style.display='none';};
-  window.pscSalirPortalCliente=async()=>{try{await window.supabase.auth.signOut();}catch(e){}window.pscCerrarDatosCliente();};
+  window.pscCerrarDatosCliente=async()=>{try{if(window.supabase&&window.supabase.auth)await window.supabase.auth.signOut();}catch(e){console.warn('No se pudo cerrar la sesión del portal:',e);}const m=$('pscPortalDatosModal');if(m)m.style.display='none';window.location.reload();};
+  window.pscSalirPortalCliente=async()=>{await window.pscCerrarDatosCliente();};
   window.pscAbrirAccesoOficina=()=>{if($('pscOficinaModal'))$('pscOficinaModal').style.display='flex';};
   window.pscCerrarOficina=()=>{if($('pscOficinaModal'))$('pscOficinaModal').style.display='none';};
   window.pscRegistrarAccesoOficina=async(ev)=>{
