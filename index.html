@@ -9026,9 +9026,7 @@ document.getElementById('formPrestamo').reset();
         lector.onload = function(ev) {
           var ventana = window.open('', '_blank');
           if (ventana) {
-            ventana.document.write('<!doctype html><html><head><meta name="viewport" content="width=device-width, initial-scale=1"><title>Recibo de pago</title><style>body{margin:0;padding:16px;background:#222;color:white;font-family:Arial;text-align:center}img{max-width:100%;height:auto;background:white}a{display:inline-block;margin:12px;padding:12px 18px;background:#d4af37;color:#111;text-decoration:none;border-radius:8px;font-weight:bold}
-</style></head><body><h3>Recibo listo</h3><img id="recibo" src="' + ev.target.result + '"><br><a href="' + ev.target.result + '" download="' + nombreArchivo + '">Guardar imagen</a><p>Mantén presionada la imagen para guardarla o compartirla.</p>
-</body></html>');
+            ventana.document.write(`<!doctype html><html><head><meta name="viewport" content="width=device-width, initial-scale=1"><title>Recibo de pago</title><style>body{margin:0;padding:16px;background:#222;color:white;font-family:Arial;text-align:center}img{max-width:100%;height:auto;background:white}a{display:inline-block;margin:12px;padding:12px 18px;background:#d4af37;color:#111;text-decoration:none;border-radius:8px;font-weight:bold}</style></head><body><h3>Recibo listo</h3><img id="recibo" src="${ev.target.result}"><br><a href="${ev.target.result}" download="${nombreArchivo}">Guardar imagen</a><p>Mantén presionada la imagen para guardarla o compartirla.</p></body></html>`);
             ventana.document.close();
           } else {
             alert('Android bloqueó la ventana de la imagen. Permite ventanas emergentes o abre la app en Chrome para guardar el recibo.');
