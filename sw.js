@@ -1,4 +1,4 @@
-const CACHE_NAME = 'perdomo-app-v17';   // ← súbelo de v13 a v14
+const CACHE_NAME = 'perdomo-app-v17';   // versión de caché actual
 const urlsToCache = [
   './',
   './index.html',
@@ -22,7 +22,7 @@ self.addEventListener('fetch', event => {
   const request = event.request;
   const isAppDocument = request.mode === 'navigate' ||
     (new URL(request.url).origin === self.location.origin &&
-     /\\/(?:index\\.html)?$/.test(new URL(request.url).pathname));
+     /\/(?:index\.html)?$/.test(new URL(request.url).pathname));
 
   if (isAppDocument) {
     // Network-first for HTML: prevent a stale login screen from surviving deployments.
