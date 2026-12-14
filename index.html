@@ -264,6 +264,8 @@ async function realizarCierreCaja() {
         global: { headers: { 'x-client-info': 'perdomo-trebedit-comercial' } }
       })
     : null;
+  // Compartir el cliente autenticado con los módulos del portal (no el namespace UMD).
+  if (supabase) { window.pscSupabaseClient = supabase; window.supabase = supabase; }
 
   // Auditoría local de acciones sensibles (complementa, no sustituye, logs de servidor)
   function pscAudit(accion, detalle) {
@@ -4128,6 +4130,7 @@ if (headerSpanNombre) {
     function toggleSidebar() {
       var sidebar = document.getElementById('sidebarMenu');
       var overlay = document.getElementById('sidebarOverlay');
+      if (!sidebar || !overlay) return;
       if (sidebar.classList.contains('open')) {
         sidebar.classList.remove('open');
         overlay.style.display = 'none';
@@ -4136,6 +4139,7 @@ if (headerSpanNombre) {
         overlay.style.display = 'block';
       }
     }
+    window.toggleSidebar = toggleSidebar;
 
     function showTabFromMenu(tabId) {
       toggleSidebar();
@@ -5212,6 +5216,7 @@ function actualizarZonasLogin(nombreCobrador) {
     if (btn) { btn.textContent = '👁️'; btn.title = 'Ver contraseña'; }
   }
 }
+window.toggleLoginPassword = toggleLoginPassword;
                                                  
 function colorCssEmpresa(raw) {
   var c = String(raw || '').trim();
@@ -6851,6 +6856,7 @@ function iniciarPadFirma() {
   canvasFirma._pscInit = true;
   _firmaPadIniciado = true;
 }
+window.iniciarPadFirma = iniciarPadFirma;
     
     
     
@@ -13113,8 +13119,9 @@ document.addEventListener('DOMContentLoaded', function() {
   };
   window.pscCerrarPortalCliente=function(){var m=document.getElementById('pscPortalClienteModal');if(m)m.style.display='none';};
   function authClient(){
-    if(!window.supabase || !window.supabase.auth) throw new Error('La conexión con Supabase no está disponible. Recarga e inténtalo de nuevo.');
-    return window.supabase;
+    var client = window.pscSupabaseClient || window.supabase;
+    if(!client || !client.auth || typeof client.auth.signUp !== 'function') throw new Error('La conexión con Supabase no está disponible. Recarga e inténtalo de nuevo.');
+    return client;
   }
   window.pscRegistrarClienteAuth=async function(ev){
     ev.preventDefault();
