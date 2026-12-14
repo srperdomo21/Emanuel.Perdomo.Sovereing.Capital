@@ -1374,38 +1374,15 @@ img { max-width:100%; }
         </div>
         <div class="login-secure-badge">Acceso cifrado · Roles por empresa</div>
         <h2>PERDOMO SOVEREIGN CAPITAL</h2>
-        <p class="login-subtitle">Sistema Maestro Empresarial · Inicia sesión con tu empresa y rol</p>
+        <p class="login-subtitle">Acceso seguro · Escribe tu usuario o cédula y contraseña</p>
         <form onsubmit="realizarLogin(event)" style="text-align:left;">
           <div class="form-group">
-            <label>Financiera / Empresa</label>
-            <select id="loginEmpresaSelect" required onchange="actualizarListasLoginEmpresa(this.value)">
-              <option value="">Preparando conexión segura…</option>
-            </select>
+            <label>Usuario o cédula</label>
+            <input type="text" id="loginUsuario" required maxlength="80" autocomplete="username" placeholder="Usuario del personal o cédula del cliente" style="width:100%;box-sizing:border-box;margin:0;padding:12px 14px;border:1.5px solid #e2e8f0;border-radius:12px;font-size:.95rem;background:#f8fafc;color:#0f172a;">
           </div>
 
           <div class="form-group">
-            <label>Tipo de usuario</label>
-            <select id="loginRolSelect" required onchange="cambiarTipoLogin(this.value)">
-              <option value="">Seleccionar rol</option>
-              <option value="SuperAdmin">Super Admin (dueño del sistema)</option>
-              <option value="Administrador">Administrador (dueño de empresa)</option>
-              <option value="empleado">Empleado (oficina)</option>
-              <option value="cobrador">Cobrador de calle</option>
-            </select>
-          </div>
-
-          <div class="form-group" id="divNombrePersona" style="display:none;">
-            <label id="lblNombrePersona">Nombre</label>
-            <select id="loginNombreSelect" onchange="actualizarZonasLogin(this.value)"></select>
-          </div>
-
-          <div class="form-group" id="divZonaLogin" style="display:none;">
-            <label>Zona / ruta de hoy</label>
-            <select id="loginZonaSelect"></select>
-          </div>
-
-          <div class="form-group">
-            <label>Contraseña / PIN</label>
+            <label>Contraseña</label>
             <div style="display:flex; gap:8px; align-items:center;">
               <input type="password" id="loginPassword" required placeholder="Tu clave segura" autocomplete="current-password" style="flex:1; margin:0; padding:12px 14px; border:1.5px solid #e2e8f0; border-radius:12px; font-size:0.95rem; background:#f8fafc; color:#0f172a;">
               <button type="button" id="btnTogglePassword" onclick="toggleLoginPassword(event)" style="margin:0; padding:0; width:48px; height:48px; font-size:1.15rem; background:#10243f; color:#fff; border:none; border-radius:12px; cursor:pointer; flex-shrink:0; display:flex; align-items:center; justify-content:center;" title="Ver / ocultar">👁</button>
@@ -1424,7 +1401,6 @@ img { max-width:100%; }
         </form>
         <div class="psc-login-client-actions" style="margin-top:14px;padding-top:14px;border-top:1px solid #e2e8f0;text-align:center;">
           <button type="button" onclick="pscAbrirPortalCliente('registro')" style="width:100%;padding:12px;border:1px solid #c9a84c;border-radius:10px;background:#fff;color:#10243f;font-weight:700;cursor:pointer;">¿No tienes cuenta? Crear mi cuenta</button>
-          <button type="button" onclick="pscAbrirPortalCliente('login')" style="margin-top:8px;background:transparent;border:0;color:#1e3a8a;font-weight:700;text-decoration:underline;cursor:pointer;">Acceso de clientes</button>
         </div>
       </div>
     </div>
@@ -5326,293 +5302,97 @@ async function clavesGuardadasParaRol(empresa, rol) {
 
 // ========== LOGIN REAL CONTRA SUPABASE (ESTRICTO Y SEGURO) ==========
 async function realizarLogin(e) {
-  if (e) {
-    e.preventDefault();
-    e.stopPropagation();
-  }
-
-  var pscLoginStartedAt = performance.now();
-  var aceptaLegal = document.getElementById('loginAceptaLegal');
-  if (aceptaLegal && !aceptaLegal.checked) {
-    alert('Debes aceptar los Términos de Uso y el Aviso de Privacidad para continuar.');
-    return;
-  }
-
-  var empresaNombre = document.getElementById('loginEmpresaSelect').value;
-  var rol = document.getElementById('loginRolSelect').value;
-  var password = document.getElementById('loginPassword').value;
-
-  if (!rol || !password) {
-    alert('Por favor completa los campos obligatorios.');
-    return;
-  }
-
-  var nombrePersona = '';
-  var zonaPersona = '';
-  if (rol === 'cobrador' || rol === 'empleado') {
-    var selectPersona = document.getElementById('loginNombreSelect');
-    nombrePersona = selectPersona ? selectPersona.value : '';
-    if (!nombrePersona) {
-      alert('Por favor selecciona el nombre.');
-      return;
-    }
-  }
-  if (rol === 'cobrador') {
-    var selectZona = document.getElementById('loginZonaSelect');
-    zonaPersona = selectZona ? selectZona.value : '';
-    if (!zonaPersona) {
-      alert('Por favor selecciona la zona / ruta.');
-      return;
-    }
-  }
-
-  var rateKey = (empresaNombre + '|' + rol + '|' + nombrePersona).toLowerCase();
-  if (typeof checkLoginRateLimit === 'function' && !checkLoginRateLimit(rateKey)) {
-    alert('Demasiados intentos fallidos. Espera 15 minutos.');
-    return;
-  }
-  if (typeof pscServerCheckLogin === 'function') {
-    var pscRateStartedAt = performance.now();
-    var srv = await pscServerCheckLogin(rateKey);
-    console.info('psc_login_stage', JSON.stringify({ stage: 'server_rate_limit', duration_ms: Math.round(performance.now() - pscRateStartedAt) }));
-    if (srv && srv.ok === false) {
-      alert('Acceso temporalmente bloqueado por intentos fallidos (servidor). Espera unos minutos.');
-      return;
-    }
-  }
-
+  if (e) { e.preventDefault(); e.stopPropagation(); }
+  var userInput = document.getElementById('loginUsuario');
+  var passwordInput = document.getElementById('loginPassword');
+  var legal = document.getElementById('loginAceptaLegal');
+  var button = document.getElementById('btnEntrarLogin');
+  var username = userInput ? userInput.value.trim() : '';
+  var password = passwordInput ? passwordInput.value : '';
+  if (legal && !legal.checked) { alert('Debes aceptar los Términos de Uso y el Aviso de Privacidad para continuar.'); return; }
+  if (!username || !password) { alert('Escribe tu usuario o cédula y tu contraseña.'); return; }
+  if (!window.supabase || typeof window.pscInvokeEdge !== 'function') { alert('La conexión segura no está disponible. Recarga e inténtalo nuevamente.'); return; }
+  if (button) { button.disabled = true; button.textContent = 'Verificando acceso…'; }
   try {
-    // 1. PRIMERO DESCARGAMOS LA EMPRESA DE SUPABASE
-    var pscCompanyStartedAt = performance.now();
-    var { data: empresa, error: errEmp } = await supabase
-      .from('empresas')
-      .select('*')
-      .eq('nombre', empresaNombre)
-      .single();
-    console.info('psc_login_stage', JSON.stringify({ stage: 'company_lookup', duration_ms: Math.round(performance.now() - pscCompanyStartedAt) }));
-
-    if (errEmp || !empresa) {
-      if (typeof registerFailedLogin === 'function') registerFailedLogin(rateKey);
-      if (typeof pscServerFailLogin === 'function') await pscServerFailLogin(rateKey);
-      alert('Empresa no encontrada en la base de datos.');
-      return;
-    }
-
-    empresa = normalizarClavesEmpresa(empresa);
-
-    if (empresa.estado === 'bloqueada') {
-      alert('Esta empresa está bloqueada por impago. Contacta al administrador.');
-      return;
-    }
-
-    // 2. VALIDAR SUPERADMIN (usuarios.rol puede venir como SuperAdmin o superadmin)
-    if (rol === 'SuperAdmin') {
-      var clavesSuper = await clavesGuardadasParaRol(empresa, 'SuperAdmin');
-
-      if (!clavesSuper.length) {
-        alert('Error: No hay contraseña configurada para el Super Admin.');
-        return;
+    var digits = username.replace(/[^0-9]/g,'');
+    var isCedula = /^[0-9.\- ]+$/.test(username) && digits.length >= 9 && digits.length <= 11;
+    if (isCedula) {
+      var clientLogin = await window.pscInvokeEdge('psc-login-cliente-cedula',{cedula:digits,password:password});
+      if (!clientLogin || !clientLogin.ok || !clientLogin.access_token || !clientLogin.refresh_token) {
+        var clientError = clientLogin && clientLogin.data && clientLogin.data.error;
+        throw new Error(clientError || 'No fue posible validar la cédula y contraseña.');
       }
-
-      if (passwordCoincideConAlguna(password, clavesSuper)) {
-        console.info('psc_login_stage', JSON.stringify({ stage: 'superadmin_credentials_verified', total_ms: Math.round(performance.now() - pscLoginStartedAt) }));
-        if (typeof clearLoginAttempts === 'function') clearLoginAttempts(rateKey);
-        empresaActual = empresaNombre;
-        var empObjSuper = empresasGlobalesDB.find(function(e) { return e.nombre === empresaNombre; });
-        empresaIdActual = empObjSuper ? empObjSuper.id : empresa.id;
-
-        rolUsuarioActual = 'SuperAdmin';
-        nombreUsuarioActual = 'Super Administrador';
-        zonaUsuarioActual = 'Todas las Zonas (Global)';
-
-        localStorage.setItem('psc_empresa_activa', empresaActual);
-        localStorage.setItem('psc_sesion_activa', 'true');
-
-        if (typeof guardarSesionLocal === 'function') guardarSesionLocal();
-        else {
-          var lsSuper = document.getElementById('loginScreen');
-          if (lsSuper) lsSuper.style.display = 'none';
-        }
-        return;
-      }
-      if (typeof registerFailedLogin === 'function') registerFailedLogin(rateKey);
-      alert('Contraseña de Super Admin incorrecta.');
+      var clientSession = await window.supabase.auth.setSession({access_token:clientLogin.access_token,refresh_token:clientLogin.refresh_token});
+      if (clientSession.error) throw clientSession.error;
+      var currentUser = clientSession.data.user;
+      var account = await window.supabase.from('cliente_portal_cuentas')
+        .select('id,cliente_id,empresa_id,activo')
+        .eq('auth_user_id',currentUser.id).eq('activo',true).maybeSingle();
+      if (account.error) throw account.error;
+      if (!account.data) throw new Error('La cuenta todavía no está aprobada y vinculada por la oficina.');
+      var ownData = await window.supabase.rpc('psc_portal_mis_datos');
+      if (ownData.error) throw ownData.error;
+      var screen = document.getElementById('loginScreen');
+      if (screen) screen.style.display = 'none';
+      if (typeof pscMostrarDatosCliente !== 'function') throw new Error('No se pudo abrir el portal privado. Recarga la aplicación.');
+      pscMostrarDatosCliente(ownData.data || {prestamos:[]});
       return;
     }
 
-    // 3. VALIDAR ADMINISTRADOR
-    // Acepta la clave de la tabla usuarios (rol Administrador), passwordAdmin y password_hash.
-    // Antes solo se miraba password_hash y, aunque coincidiera, la pantalla de login no se cerraba.
-    if (rol === 'Administrador' || rol === 'admin') {
-      var clavesAdmin = await clavesGuardadasParaRol(empresa, 'Administrador');
-
-      if (!clavesAdmin.length) {
-         alert('Error: No hay contraseña configurada para el Administrador.');
-         return;
-      }
-
-      if (passwordCoincideConAlguna(password, clavesAdmin)) {
-        console.info('psc_login_stage', JSON.stringify({ stage: 'admin_credentials_verified', total_ms: Math.round(performance.now() - pscLoginStartedAt) }));
-        if (typeof clearLoginAttempts === 'function') clearLoginAttempts(rateKey);
-
-        var sesion = {
-          empresa_id: empresa.id,
-          empresa_nombre: empresa.nombre,
-          usuario: empresa.usuarioAdmin || 'admin',
-          rol: 'admin',
-          color: empresa.colorPrimario || empresa.color_primario || '#1e3a8a',
-          plan: empresa.plan || 'premium'
-        };
-        localStorage.setItem('psc_sesion', JSON.stringify(sesion));
-        localStorage.setItem('psc_empresa_activa', empresa.nombre);
-        localStorage.setItem('psc_sesion_activa', 'true');
-
-        empresaActual = empresa.nombre;
-        empresaIdActual = empresa.id;
-        rolUsuarioActual = 'admin';
-        nombreUsuarioActual = 'Administrador de ' + empresa.nombre;
-        zonaUsuarioActual = 'Todas las Zonas (Oficina)';
-
-        if (!empresasGlobalesDB.some(function(e) { return e.id == empresa.id; })) {
-            empresasGlobalesDB.push(empresa);
-        }
-        if (typeof aplicarTemaEmpresa === 'function') aplicarTemaEmpresa(empresa);
-
-        if (typeof guardarSesionLocal === 'function') {
-          guardarSesionLocal();
-        } else {
-          var lsAdmin = document.getElementById('loginScreen');
-          if (lsAdmin) lsAdmin.style.display = 'none';
-          if (typeof actualizarInterfazPorRol === 'function') actualizarInterfazPorRol();
-          if (typeof sincronizarConNube === 'function') sincronizarConNube();
-        }
-        return;
-      }
-      if (typeof registerFailedLogin === 'function') registerFailedLogin(rateKey);
-      alert('Contraseña de Administrador incorrecta.');
-      return;
+    var staffLogin = await window.pscInvokeEdge('psc-login-personal',{username:username,password:password});
+    if (!staffLogin || !staffLogin.ok || !staffLogin.access_token || !staffLogin.refresh_token || !staffLogin.profile) {
+      var staffError = staffLogin && staffLogin.data && staffLogin.data.error;
+      throw new Error(staffError || 'Usuario o contraseña incorrectos.');
     }
-
-    // 4. VALIDAR EMPLEADOS Y COBRADORES
-    var usuarioDB = null;
-    try {
-      if (rol === 'cobrador' && supabase) {
-        var { data: cobCloud } = await supabase.from('cobradores').select('*').eq('empresa_id', empresa.id).eq('nombre', nombrePersona).single();
-        if (cobCloud) usuarioDB = cobCloud;
-      } else if (rol === 'empleado' && supabase) {
-        var { data: empCloud } = await supabase.from('empleados').select('*').eq('empresa_id', empresa.id).eq('nombre', nombrePersona).single();
-        if (empCloud) usuarioDB = empCloud;
-      }
-    } catch (e) {
-      console.log("Buscando en local...");
+    var signed = await window.supabase.auth.setSession({access_token:staffLogin.access_token,refresh_token:staffLogin.refresh_token});
+    if (signed.error) throw signed.error;
+    var profile = staffLogin.profile;
+    var roleRaw = String(profile.rol || '').toLowerCase();
+    var role = roleRaw === 'superadmin' ? 'SuperAdmin' :
+      (roleRaw === 'administrador' || roleRaw === 'admin' ? 'admin' :
+      (roleRaw === 'empleado' ? 'empleado' : (roleRaw === 'cobrador' ? 'cobrador' : '')));
+    if (!role) throw new Error('La cuenta no tiene un rol autorizado.');
+    empresaActual = profile.empresa_nombre || '';
+    empresaIdActual = profile.empresa_id;
+    rolUsuarioActual = role;
+    nombreUsuarioActual = profile.nombre || profile.username || username;
+    zonaUsuarioActual = Array.isArray(profile.zonas) && profile.zonas.length ? profile.zonas[0] :
+      (role === 'SuperAdmin' ? 'Todas las Zonas (Global)' : 'Todas las Zonas (Oficina)');
+    var company = await window.supabase.from('empresas').select('*').eq('id',profile.empresa_id).maybeSingle();
+    if (company.error) throw company.error;
+    if (!company.data) throw new Error('No se pudo cargar la empresa autorizada para esta cuenta.');
+    var normalizedCompany = typeof normalizarClavesEmpresa === 'function' ? normalizarClavesEmpresa(company.data) : company.data;
+    if (typeof empresasGlobalesDB !== 'undefined' && Array.isArray(empresasGlobalesDB) &&
+        !empresasGlobalesDB.some(function(x){return String(x.id)===String(normalizedCompany.id);})) {
+      empresasGlobalesDB.push(normalizedCompany);
     }
-
-    if (!usuarioDB) {
-      if (rol === 'cobrador') usuarioDB = cobradoresDB.find(function(c) { return c.nombre === nombrePersona; });
-      else if (rol === 'empleado') usuarioDB = empleadosDB.find(function(e) { return e.nombre === nombrePersona; });
+    localStorage.setItem('psc_sesion',JSON.stringify({
+      empresa_id:profile.empresa_id,empresa_nombre:profile.empresa_nombre,
+      usuario:profile.username || username,rol:role,color:profile.color || '#1e3a8a',plan:profile.plan || 'premium'
+    }));
+    localStorage.setItem('psc_empresa_activa',empresaActual);
+    localStorage.setItem('psc_sesion_activa','true');
+    if (typeof pscSaveSession === 'function') pscSaveSession({
+      auth_user_id:profile.auth_user_id,usuario_id:profile.usuario_id,empresa_id:profile.empresa_id,
+      empresa_nombre:profile.empresa_nombre,rol:role,username:profile.username || username
+    });
+    if (typeof aplicarTemaEmpresa === 'function') aplicarTemaEmpresa(normalizedCompany);
+    if (typeof guardarSesionLocal === 'function') guardarSesionLocal();
+    else {
+      var login = document.getElementById('loginScreen');
+      if (login) login.style.display = 'none';
+      if (typeof actualizarInterfazPorRol === 'function') actualizarInterfazPorRol();
+      if (typeof sincronizarConNube === 'function') await sincronizarConNube();
     }
-
-    if (!usuarioDB) {
-      if (typeof registerFailedLogin === 'function') registerFailedLogin(rateKey);
-      alert('Usuario no encontrado en el sistema.');
-      return;
-    }
-
-    var hashGuardado = usuarioDB.password_hash; 
-    var passValidado = false;
-
-    if (hashGuardado) {
-      passValidado = typeof verifyPassword === 'function' ? verifyPassword(password, hashGuardado) : (password === hashGuardado);
-    } else {
-      passValidado = (password === usuarioDB.password);
-    }
-
-    if (!passValidado) {
-      if (typeof registerFailedLogin === 'function') registerFailedLogin(rateKey);
-      alert('Usuario o contraseña incorrectos.');
-      return;
-    }
-    console.info('psc_login_stage', JSON.stringify({ stage: 'employee_credentials_verified', total_ms: Math.round(performance.now() - pscLoginStartedAt) }));
-
-    if (typeof clearLoginAttempts === 'function') clearLoginAttempts(rateKey);
-    if (typeof pscServerClearLogin === 'function') await pscServerClearLogin(rateKey);
-    if (typeof pscAudit === 'function') pscAudit('login_ok', 'Rol ' + rol + ' · ' + (nombrePersona || empresaNombre || ''));
-    if (typeof pscSaveSession === 'function') {
-      pscSaveSession({
-        empresa: empresaNombre,
-        empresa_id: empresa.id,
-        rol: rol,
-        nombre: nombrePersona || (rol === 'SuperAdmin' ? 'SuperAdmin' : (rol === 'Administrador' ? 'Administrador' : nombrePersona))
-      });
-    }
-
-    // FLUJO 2FA PARA COBRADOR
-    if (rol === 'cobrador') {
-      loginPendiente2FA = { empresa: empresa, rol: rol, nombre: nombrePersona, zona: zonaPersona || '' };
-      
-      var elCobrador = document.getElementById('lbl2FACobrador');
-      if (elCobrador) elCobrador.innerText = nombrePersona;
-
-      var elZona = document.getElementById('lbl2FAZona');
-      if (elZona) elZona.innerText = loginPendiente2FA.zona || '';
-
-      await solicitarCodigoJornada(nombrePersona, loginPendiente2FA.zona || '');
-
-      var loginScreen = document.getElementById('loginScreen');
-      if (loginScreen) loginScreen.style.display = 'none';
-
-      var modal2FA = document.getElementById('modal2FAJornada');
-      if (modal2FA) {
-          modal2FA.style.display = 'flex';
-          var input2FA = document.getElementById('input2FAJornada');
-          if (input2FA) input2FA.focus();
-      } else {
-          alert("Aviso: El modal visual de 2FA no se encontró, pero el login continuará.");
-          if (typeof confirmar2FAJornada === 'function') confirmar2FAJornada(); 
-      }
-      return;
-    }
-
-    // LOGIN EXITOSO EMPLEADO
-    var sesionUsuario = {
-      empresa_id: empresa.id,
-      empresa_nombre: empresa.nombre,
-      usuario: nombrePersona,
-      rol: rol,
-      usuario_id: usuarioDB.id,
-      zonas: usuarioDB.zonas || [zonaPersona],
-      color: empresa.color_primario || '#1e3a8a',
-      plan: empresa.plan || 'premium'
-    };
-    localStorage.setItem('psc_sesion', JSON.stringify(sesionUsuario));
-    localStorage.setItem('psc_empresa_activa', empresa.nombre);
-    localStorage.setItem('psc_sesion_activa', 'true');
-
-    empresaActual = empresa.nombre;
-    empresaIdActual = empresa.id;
-    rolUsuarioActual = rol;
-    nombreUsuarioActual = nombrePersona;
-    zonaUsuarioActual = zonaPersona || (usuarioDB.zonas ? usuarioDB.zonas[0] : '');
-
-    if (typeof aplicarTemaEmpresa === 'function') aplicarTemaEmpresa();
-    document.getElementById('loginScreen').style.display = 'none';
-    alert('¡Bienvenido ' + nombreUsuarioActual + ' (' + rol + ')!');
-
-    if (typeof sincronizarConNube === 'function') sincronizarConNube();
-
   } catch (error) {
-    console.error('Error crítico en login:', error);
-    alert('Error de conexión. Revisa la consola.');
+    console.error('Inicio de sesión unificado PSC:',error);
+    alert(error && error.message ? error.message : 'No se pudo completar el inicio de sesión.');
+  } finally {
+    if (button) { button.disabled = false; button.textContent = 'Entrar al sistema'; }
   }
 }
 
-
-
-
-
-
-  
-    function guardarSesionLocal() {
+function guardarSesionLocal() {
       try {
         localStorage.setItem('psc_sesion_activa', 'true');
         localStorage.setItem('psc_rol_activo', rolUsuarioActual);
