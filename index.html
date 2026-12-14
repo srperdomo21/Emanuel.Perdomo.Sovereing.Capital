@@ -260,7 +260,7 @@ async function realizarCierreCaja() {
 
   var supabase = (window.supabase && window.supabase.createClient)
     ? window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
-        auth: { persistSession: false, autoRefreshToken: false },
+        auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true },
         global: { headers: { 'x-client-info': 'perdomo-trebedit-comercial' } }
       })
     : null;
@@ -1211,6 +1211,43 @@ img { max-width:100%; }
  <body>
 <!-- Estructura HTML recomendada para el Dashboard y Módulos (Fase 4) -->
 <div id="appContainer" class="dashboard-layout" style="display: none;">
+  <div style="position:sticky;top:0;z-index:900;display:flex;justify-content:flex-end;gap:8px;padding:8px;background:#0f172a;">
+    <button type="button" onclick="pscAbrirAccesoOficina()" style="border:1px solid #d4af37;background:#10243f;color:#fff;padding:9px 13px;border-radius:9px;font-weight:700;">🔐 Portal / Aprobaciones</button>
+  </div>
+  <div id="pscOficinaModal" class="modal-overlay" style="display:none;z-index:10070;align-items:center;justify-content:center;padding:12px;">
+    <div class="modal-box" style="width:100%;max-width:900px;max-height:92vh;overflow:auto;background:#fff;color:#10243f;border-radius:16px;padding:18px;box-sizing:border-box;">
+      <div style="display:flex;justify-content:space-between;align-items:center;"><h3 style="margin:0;">Panel de oficina · Cuentas y renovaciones</h3><button onclick="pscCerrarOficina()" type="button">✕</button></div>
+      <div id="pscOficinaLogin">
+        <p>Acceso de personal mediante Supabase Auth. Tu cuenta debe estar vinculada al usuario de oficina autorizado.</p>
+        <label>Correo de oficina</label><input id="pscOficinaEmail" type="email" autocomplete="username" style="display:block;width:100%;box-sizing:border-box;padding:11px;margin:5px 0 10px;border:1px solid #cbd5e1;border-radius:9px;">
+        <label>Contraseña</label><input id="pscOficinaPassword" type="password" autocomplete="current-password" style="display:block;width:100%;box-sizing:border-box;padding:11px;margin:5px 0 10px;border:1px solid #cbd5e1;border-radius:9px;">
+        <button onclick="pscIngresarOficina()" type="button" style="padding:11px 18px;background:#10243f;color:white;border:0;border-radius:9px;font-weight:700;">Entrar al panel</button>
+        <button type="button" onclick="document.getElementById('pscOficinaRegistro').style.display='block'" style="margin-left:8px;padding:10px;border:1px solid #cbd5e1;border-radius:9px;background:#fff;color:#10243f;">Crear acceso Auth de oficina</button>
+        <form id="pscOficinaRegistro" onsubmit="pscRegistrarAccesoOficina(event)" style="display:none;margin-top:14px;padding:12px;background:#f8fafc;border-radius:10px;">
+          <p style="font-size:.88rem;">Crea tu usuario de autenticación. La cuenta no tendrá permisos de oficina hasta que se vincule con un usuario autorizado existente.</p>
+          <label>Correo de oficina</label><input id="pscOficinaNuevoEmail" type="email" required style="display:block;width:100%;box-sizing:border-box;padding:10px;margin:5px 0 10px;">
+          <label>Contraseña (mínimo 8 caracteres)</label><input id="pscOficinaNuevaClave" type="password" minlength="8" required style="display:block;width:100%;box-sizing:border-box;padding:10px;margin:5px 0 10px;">
+          <button type="submit" style="padding:10px 14px;background:#a17c2b;color:#fff;border:0;border-radius:8px;font-weight:700;">Crear cuenta Auth</button>
+        </form>
+      </div>
+      <div id="pscOficinaContenido" style="display:none;">
+        <div style="display:flex;gap:8px;flex-wrap:wrap;margin:12px 0;"><button type="button" onclick="pscCargarSolicitudesCuenta()">Actualizar cuentas</button><button type="button" onclick="pscCargarRenovaciones()">Actualizar renovaciones</button><button type="button" onclick="pscSalirOficina()">Cerrar sesión oficina</button></div>
+        <h4>Solicitudes de cuentas de clientes</h4><div id="pscOficinaSolicitudes">Cargando…</div>
+        <h4 style="margin-top:22px;">Solicitudes de renovación</h4><div id="pscOficinaRenovaciones">Pulsa actualizar renovaciones.</div>
+      </div>
+      <div id="pscOficinaMensaje" role="status" style="margin-top:12px;color:#334155;"></div>
+    </div>
+  </div>
+  <div id="pscPortalDatosModal" class="modal-overlay" style="display:none;z-index:10065;align-items:center;justify-content:center;padding:12px;">
+    <div class="modal-box" style="width:100%;max-width:760px;max-height:92vh;overflow:auto;background:#fff;color:#10243f;border-radius:16px;padding:18px;box-sizing:border-box;">
+      <div style="display:flex;justify-content:space-between;align-items:center;"><h3 style="margin:0;">Mi información financiera</h3><button type="button" onclick="pscCerrarDatosCliente()">✕</button></div>
+      <p style="color:#64748b;">Préstamos, balances, cuotas y movimientos asociados a tu cuenta verificada.</p>
+      <div id="pscPortalPrestamos">Cargando tu información…</div>
+      <button type="button" onclick="pscSalirPortalCliente()" style="margin-top:16px;padding:10px 14px;">Cerrar sesión de cliente</button>
+    </div>
+  </div>
+  
+
   
   <!-- Barra Superior / Header -->
  
@@ -1334,7 +1371,7 @@ img { max-width:100%; }
           <div class="form-group">
             <label>Financiera / Empresa</label>
             <select id="loginEmpresaSelect" required onchange="actualizarListasLoginEmpresa(this.value)">
-              <option value="">Cargando empresas…</option>
+              <option value="">Preparando conexión segura…</option>
             </select>
           </div>
 
@@ -1377,7 +1414,37 @@ img { max-width:100%; }
           <button type="submit" id="btnEntrarLogin" style="display:block; width:100%; margin-top:10px; padding:14px 16px; border:none; border-radius:12px; font-weight:700; font-size:0.95rem; cursor:pointer; background:linear-gradient(135deg,#1e3a8a,#10243f); color:#ffffff; box-shadow:0 8px 22px rgba(16,36,63,0.35);">Entrar al sistema</button>
           <p class="login-footer-note">Sesión 12 h · auditoría local/servidor · borra solo con empresa_id. Ejecuta supabase-seguridad-rls.sql en Supabase.</p>
         </form>
+        <div class="psc-login-client-actions" style="margin-top:14px;padding-top:14px;border-top:1px solid #e2e8f0;text-align:center;">
+          <button type="button" onclick="pscAbrirPortalCliente('registro')" style="width:100%;padding:12px;border:1px solid #c9a84c;border-radius:10px;background:#fff;color:#10243f;font-weight:700;cursor:pointer;">¿No tienes cuenta? Crear mi cuenta</button>
+          <button type="button" onclick="pscAbrirPortalCliente('login')" style="margin-top:8px;background:transparent;border:0;color:#1e3a8a;font-weight:700;text-decoration:underline;cursor:pointer;">Acceso de clientes</button>
+        </div>
       </div>
+    </div>
+  </div>
+
+  <!-- PORTAL DE CLIENTES: registro, acceso y recuperación -->
+  <div id="pscPortalClienteModal" class="modal-overlay" style="display:none;z-index:10060;align-items:center;justify-content:center;padding:16px;">
+    <div class="modal-box" style="width:100%;max-width:460px;max-height:90vh;overflow:auto;background:#fff;color:#10243f;border-radius:18px;padding:22px;box-sizing:border-box;">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;">
+        <div><div style="font-size:.72rem;letter-spacing:1.5px;color:#9b7b2f;font-weight:800;">PERDOMO SOVEREIGN CAPITAL</div><h3 id="pscPortalTitulo" style="margin:5px 0 0;">Portal de clientes</h3></div>
+        <button type="button" onclick="pscCerrarPortalCliente()" aria-label="Cerrar" style="border:0;background:#eef2f7;border-radius:9px;padding:9px 12px;font-size:18px;">×</button>
+      </div>
+      <p id="pscPortalDescripcion" style="color:#64748b;font-size:.9rem;line-height:1.45;">Accede a tu información financiera de forma privada.</p>
+      <form id="pscPortalRegistroForm" onsubmit="pscRegistrarClienteAuth(event)" style="display:none;">
+        <label style="display:block;font-weight:700;margin:12px 0 5px;">Nombre de usuario</label><input id="pscRegUsuario" required minlength="4" maxlength="40" autocomplete="username" style="width:100%;box-sizing:border-box;padding:12px;border:1px solid #cbd5e1;border-radius:10px;">
+        <label style="display:block;font-weight:700;margin:12px 0 5px;">Correo electrónico</label><input id="pscRegEmail" type="email" required autocomplete="email" style="width:100%;box-sizing:border-box;padding:12px;border:1px solid #cbd5e1;border-radius:10px;">
+        <label style="display:block;font-weight:700;margin:12px 0 5px;">Cédula</label><input id="pscRegCedula" required inputmode="numeric" maxlength="20" autocomplete="off" style="width:100%;box-sizing:border-box;padding:12px;border:1px solid #cbd5e1;border-radius:10px;">
+        <label style="display:block;font-weight:700;margin:12px 0 5px;">Crear contraseña</label><input id="pscRegPassword" type="password" required minlength="8" autocomplete="new-password" style="width:100%;box-sizing:border-box;padding:12px;border:1px solid #cbd5e1;border-radius:10px;">
+        <button type="submit" style="width:100%;margin-top:18px;padding:13px;border:0;border-radius:10px;background:#10243f;color:white;font-weight:800;">Crear cuenta</button>
+      </form>
+      <form id="pscPortalLoginForm" onsubmit="pscIngresarClienteAuth(event)" style="display:none;">
+        <label style="display:block;font-weight:700;margin:12px 0 5px;">Correo electrónico</label><input id="pscAuthEmail" type="email" required autocomplete="email" style="width:100%;box-sizing:border-box;padding:12px;border:1px solid #cbd5e1;border-radius:10px;">
+        <label style="display:block;font-weight:700;margin:12px 0 5px;">Contraseña</label><input id="pscAuthPassword" type="password" required autocomplete="current-password" style="width:100%;box-sizing:border-box;padding:12px;border:1px solid #cbd5e1;border-radius:10px;">
+        <button type="submit" style="width:100%;margin-top:18px;padding:13px;border:0;border-radius:10px;background:#10243f;color:white;font-weight:800;">Entrar a mi cuenta</button>
+        <button type="button" onclick="pscRecuperarClaveCliente()" style="display:block;margin:12px auto 0;border:0;background:transparent;color:#1e3a8a;text-decoration:underline;font-weight:700;">¿Olvidaste tu contraseña?</button>
+      </form>
+      <div id="pscPortalMensaje" role="status" aria-live="polite" style="display:none;margin-top:14px;padding:12px;border-radius:10px;background:#f1f5f9;color:#334155;font-size:.9rem;line-height:1.45;"></div>
+      <div style="margin-top:16px;text-align:center;"><button id="pscPortalCambiarModo" type="button" onclick="pscAbrirPortalCliente('login')" style="border:0;background:transparent;color:#1e3a8a;font-weight:700;text-decoration:underline;">Ya tengo cuenta</button></div>
     </div>
   </div>
 
@@ -8960,7 +9027,267 @@ document.getElementById('formPrestamo').reset();
           var ventana = window.open('', '_blank');
           if (ventana) {
             ventana.document.write('<!doctype html><html><head><meta name="viewport" content="width=device-width, initial-scale=1"><title>Recibo de pago</title><style>body{margin:0;padding:16px;background:#222;color:white;font-family:Arial;text-align:center}img{max-width:100%;height:auto;background:white}a{display:inline-block;margin:12px;padding:12px 18px;background:#d4af37;color:#111;text-decoration:none;border-radius:8px;font-weight:bold}
-</style></head><body><h3>Recibo listo</h3><img id="recibo" src="' + ev.target.result + '"><br><a href="' + ev.target.result + '" download="' + nombreArchivo + '">Guardar imagen</a><p>Mantén presionada la imagen para guardarla o compartirla.</p></body></html>');
+</style></head><body><h3>Recibo listo</h3><img id="recibo" src="' + ev.target.result + '"><br><a href="' + ev.target.result + '" download="' + nombreArchivo + '">Guardar imagen</a><p>Mantén presionada la imagen para guardarla o compartirla.</p>
+<script>
+// === PORTAL DE CLIENTES PSC: autenticación Supabase Auth ===
+(function(){
+  function pscPortalMsg(msg, error){
+    var box=document.getElementById('pscPortalMensaje'); if(!box)return;
+    box.textContent=msg; box.style.display='block';
+    box.style.background=error?'#fef2f2':'#eff6ff';
+    box.style.color=error?'#991b1b':'#1e3a8a';
+  }
+  window.pscAbrirPortalCliente=function(mode){
+    var modal=document.getElementById('pscPortalClienteModal');
+    var reg=document.getElementById('pscPortalRegistroForm');
+    var log=document.getElementById('pscPortalLoginForm');
+    var title=document.getElementById('pscPortalTitulo');
+    var desc=document.getElementById('pscPortalDescripcion');
+    var swap=document.getElementById('pscPortalCambiarModo');
+    var msg=document.getElementById('pscPortalMensaje');
+    if(!modal||!reg||!log)return;
+    reg.style.display=mode==='registro'?'block':'none';
+    log.style.display=mode==='login'?'block':'none';
+    title.textContent=mode==='registro'?'Crear cuenta de cliente':'Acceso de clientes';
+    desc.textContent=mode==='registro'?'Registra tus datos. La oficina debe verificar tu identidad y vincular tu cuenta antes de mostrar información de préstamos.':'Entra con el correo que registraste y tu contraseña.';
+    swap.textContent=mode==='registro'?'Ya tengo cuenta':'Crear una cuenta nueva';
+    swap.onclick=function(){pscAbrirPortalCliente(mode==='registro'?'login':'registro');};
+    msg.style.display='none'; modal.style.display='flex';
+  };
+  window.pscCerrarPortalCliente=function(){var m=document.getElementById('pscPortalClienteModal');if(m)m.style.display='none';};
+  function authClient(){
+    if(!window.supabase || !window.supabase.auth) throw new Error('La conexión con Supabase no está disponible. Recarga e inténtalo de nuevo.');
+    return window.supabase;
+  }
+  window.pscRegistrarClienteAuth=async function(ev){
+    ev.preventDefault();
+    var btn=ev.submitter; if(btn)btn.disabled=true;
+    try{
+      var usuario=document.getElementById('pscRegUsuario').value.trim();
+      var email=document.getElementById('pscRegEmail').value.trim().toLowerCase();
+      var cedula=document.getElementById('pscRegCedula').value.replace(/[^0-9]/g,'');
+      var password=document.getElementById('pscRegPassword').value;
+      if(cedula.length<9)throw new Error('Verifica que la cédula esté completa.');
+      if(password.length<8)throw new Error('La contraseña debe tener al menos 8 caracteres.');
+      var sb=authClient();
+      var result=await sb.auth.signUp({email:email,password:password,options:{emailRedirectTo:window.location.origin+window.location.pathname,data:{usuario_login:usuario,cedula_solicitada:cedula,portal_tipo:'cliente',verificacion_estado:'pendiente'}}});
+      if(result.error)throw result.error;
+      pscPortalMsg(result.data&&result.data.session?'Cuenta creada. La oficina debe verificar tu identidad y vincularla a tu ficha antes de habilitar tus préstamos.':'Te enviamos un correo para confirmar tu dirección. Después, la oficina deberá verificar tu identidad y vincular tu cuenta. No se mostrará ninguna ficha solo por introducir una cédula.');
+      document.getElementById('pscPortalRegistroForm').reset();
+    }catch(e){console.error('Registro portal PSC:',e);pscPortalMsg(e.message||'No se pudo crear la cuenta.',true);}
+    finally{if(btn)btn.disabled=false;}
+  };
+  window.pscIngresarClienteAuth=async function(ev){
+    ev.preventDefault();
+    var btn=ev.submitter;if(btn)btn.disabled=true;
+    try{
+      var sb=authClient();
+      var email=document.getElementById('pscAuthEmail').value.trim().toLowerCase();
+      var password=document.getElementById('pscAuthPassword').value;
+      var result=await sb.auth.signInWithPassword({email:email,password:password});
+      if(result.error)throw result.error;
+      var user=result.data.user;
+      var link=await sb.from('cliente_portal_cuentas').select('id,cliente_id,empresa_id,activo').eq('auth_user_id',user.id).eq('activo',true).maybeSingle();
+      if(link.error)throw new Error('No se pudo verificar la vinculación con la oficina: '+link.error.message);
+      if(!link.data){
+        pscPortalMsg('Tu correo ya fue autenticado, pero tu cuenta todavía no está aprobada o vinculada por la oficina. Por seguridad no mostraremos datos de ningún cliente. Contacta con la oficina para completar la verificación.');
+        return;
+      }
+      var datos=await sb.rpc('psc_portal_mis_datos');
+      if(datos.error)throw datos.error;
+      pscPortalMsg('Acceso verificado. Cargando tus préstamos y movimientos.');
+      pscCerrarPortalCliente();
+      pscMostrarDatosCliente(datos.data||{prestamos:[]});
+    }catch(e){console.error('Acceso portal PSC:',e);pscPortalMsg(e.message||'No fue posible iniciar sesión.',true);}
+    finally{if(btn)btn.disabled=false;}
+  };
+  window.pscRecuperarClaveCliente=async function(){
+    try{
+      var email=document.getElementById('pscAuthEmail').value.trim().toLowerCase();
+      if(!email)throw new Error('Escribe primero tu correo electrónico.');
+      var sb=authClient();
+      var r=await sb.auth.resetPasswordForEmail(email,{redirectTo:window.location.origin+window.location.pathname});
+      if(r.error)throw r.error;
+      pscPortalMsg('Si el correo está registrado, recibirás un enlace para restablecer tu contraseña. Revisa también la carpeta de spam.');
+    }catch(e){pscPortalMsg(e.message||'No se pudo solicitar la recuperación.',true);}
+  };
+})();
+
+
+(function(){
+  const $=id=>document.getElementById(id);
+  function msg(id,t){if($(id))$(id).textContent=t;}
+  function node(tag,txt,cls){const e=document.createElement(tag);if(txt!==undefined)e.textContent=txt;if(cls)e.className=cls;return e;}
+  window.pscMostrarDatosCliente=function(data){
+    const modal=$('pscPortalDatosModal'),box=$('pscPortalPrestamos'); if(!modal||!box)return;
+    box.replaceChildren();
+    const loans=Array.isArray(data.prestamos)?data.prestamos:[];
+    if(!loans.length){box.appendChild(node('p','Todavía no hay préstamos vinculados a tu cuenta.'));modal.style.display='flex';return;}
+    loans.forEach(p=>{
+      const card=node('section');card.style.cssText='border:1px solid #dbe3ef;border-radius:12px;padding:14px;margin:12px 0;background:#f8fafc;';
+      card.appendChild(node('h4','Préstamo #'+p.id));
+      card.appendChild(node('p','Monto: RD$ '+Number(p.monto||0).toLocaleString('es-DO')+' · Balance pendiente: RD$ '+Number(p.balancePendiente||0).toLocaleString('es-DO')));
+      card.appendChild(node('p','Cuota: RD$ '+Number(p.valorCuota||0).toLocaleString('es-DO')+' · Plazo: '+(p.plazo||'—')+' · Estado: '+(p.estado||'—')));
+      card.appendChild(node('p','Inicio: '+(p.fechaInicio||'—')+' · Término: '+(p.fechaTermino||'—')));
+      const hist=node('details');hist.appendChild(node('summary','Ver historial de pagos ('+(p.pagos||[]).length+' pagos)'));
+      (p.pagos||[]).forEach(x=>hist.appendChild(node('p','RD$ '+Number(x.monto||0).toLocaleString('es-DO')+' · '+(x.fecha||'') )));
+      (p.movimientos||[]).forEach(x=>hist.appendChild(node('p','Movimiento: RD$ '+Number(x.monto||0).toLocaleString('es-DO')+' · '+(x.fecha||'')+' · '+(x.tipo||''))));
+      card.appendChild(hist);
+      const form=node('div');form.style.cssText='display:flex;gap:8px;flex-wrap:wrap;margin-top:12px;';
+      const mode=node('select');[['efectivo','Efectivo'],['transferencia','Transferencia']].forEach(([v,l])=>{const o=node('option',l);o.value=v;mode.appendChild(o);});
+      const note=node('input');note.placeholder='Nota opcional';note.maxLength=300;note.style.cssText='flex:1;min-width:120px;padding:9px;border:1px solid #cbd5e1;border-radius:8px;';
+      const btn=node('button','Solicitar renovación');btn.type='button';btn.style.cssText='padding:9px 12px;background:#10243f;color:#fff;border:0;border-radius:8px;';
+      btn.onclick=async()=>{btn.disabled=true;try{
+        const sb=window.supabase;
+        const acc=await sb.from('cliente_portal_cuentas').select('id,cliente_id,empresa_id').eq('auth_user_id',(await sb.auth.getUser()).data.user.id).eq('activo',true).single();
+        if(acc.error)throw acc.error;
+        const ins=await sb.from('solicitudes_renovacion_cliente').insert({cuenta_id:acc.data.id,cliente_id:acc.data.cliente_id,empresa_id:acc.data.empresa_id,prestamo_id:p.id,modalidad_solicitada:mode.value,nota_cliente:note.value||null});
+        if(ins.error)throw ins.error;btn.textContent='Solicitud enviada';msg('pscPortalPrestamos','Solicitud de renovación enviada a la oficina.');
+      }catch(e){alert(e.message||'No se pudo enviar la solicitud.');btn.disabled=false;}};
+      form.append(mode,note,btn);card.appendChild(form);box.appendChild(card);
+    });
+    modal.style.display='flex';
+  };
+  window.pscCerrarDatosCliente=()=>{if($('pscPortalDatosModal'))$('pscPortalDatosModal').style.display='none';};
+  window.pscSalirPortalCliente=async()=>{try{await window.supabase.auth.signOut();}catch(e){}window.pscCerrarDatosCliente();};
+  window.pscAbrirAccesoOficina=()=>{if($('pscOficinaModal'))$('pscOficinaModal').style.display='flex';};
+  window.pscCerrarOficina=()=>{if($('pscOficinaModal'))$('pscOficinaModal').style.display='none';};
+  window.pscRegistrarAccesoOficina=async(ev)=>{
+    ev.preventDefault();
+    try{
+      const email=$('pscOficinaNuevoEmail').value.trim().toLowerCase();
+      const password=$('pscOficinaNuevaClave').value;
+      if(password.length<8)throw new Error('La contraseña debe tener al menos 8 caracteres.');
+      const r=await window.supabase.auth.signUp({email,password,options:{emailRedirectTo:window.location.origin+window.location.pathname,data:{portal_tipo:'oficina'}}});
+      if(r.error)throw r.error;
+      msg('pscOficinaMensaje','Cuenta Auth creada. Confirma el correo. Después debe vincularse con el usuario Super Admin o Administrador ya existente; todavía no tiene permisos para ver datos de oficina.');
+      $('pscOficinaRegistro').reset();
+    }catch(e){msg('pscOficinaMensaje',e.message||'No se pudo crear la cuenta de oficina.');}
+  };
+  window.pscIngresarOficina=async()=>{
+    try{
+      const r=await window.supabase.auth.signInWithPassword({email:$('pscOficinaEmail').value.trim().toLowerCase(),password:$('pscOficinaPassword').value});
+      if(r.error)throw r.error;
+      const chk=await window.supabase.rpc('psc_personal_es_autorizado');
+      if(chk.error)throw chk.error;
+      if(chk.data!==true)throw new Error('Este usuario Auth aún no está autorizado como personal de oficina. Debe vincularlo un administrador.');
+      $('pscOficinaLogin').style.display='none';$('pscOficinaContenido').style.display='block';msg('pscOficinaMensaje','Sesión de oficina autorizada.');
+      await window.pscCargarSolicitudesCuenta();await window.pscCargarRenovaciones();
+    }catch(e){msg('pscOficinaMensaje',e.message||'No se pudo iniciar sesión.');}
+  };
+  window.pscSalirOficina=async()=>{await window.supabase.auth.signOut();$('pscOficinaLogin').style.display='block';$('pscOficinaContenido').style.display='none';msg('pscOficinaMensaje','Sesión cerrada.');};
+  window.pscCargarSolicitudesCuenta=async()=>{
+    const box=$('pscOficinaSolicitudes');box.textContent='Cargando solicitudes…';
+    try{
+      const sb=window.supabase, r=await sb.from('psc_solicitudes_cuenta_cliente').select('id,email,usuario_login,cedula_solicitada,creado_en').eq('estado','pendiente').order('creado_en',{ascending:true});
+      if(r.error)throw r.error;box.replaceChildren();
+      if(!r.data.length){box.textContent='No hay solicitudes pendientes.';return;}
+      for(const req of r.data){
+        const card=node('article');card.style.cssText='border:1px solid #dbe3ef;border-radius:10px;padding:12px;margin:10px 0;';
+        card.appendChild(node('strong',req.usuario_login+' · '+req.email));
+        card.appendChild(node('p','Cédula declarada: '+req.cedula_solicitada));
+        const candidates=await sb.rpc('psc_oficina_buscar_clientes',{p_solicitud_id:req.id});
+        if(candidates.error){card.appendChild(node('p',candidates.error.message));}
+        else if(!candidates.data.length){card.appendChild(node('p','No se encontró una ficha con esa cédula en tus empresas autorizadas. No se puede aprobar automáticamente.'));}
+        else candidates.data.forEach(c=>{
+          const row=node('div');row.style.cssText='display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:8px;';
+          row.appendChild(node('span',(c.nombre||'')+' '+(c.apodo||'')+' · ficha #'+c.cliente_id+' · empresa '+c.empresa_id));
+          const approve=node('button','Aprobar y vincular');approve.type='button';approve.onclick=async()=>{approve.disabled=true;const x=await sb.rpc('psc_aprobar_cuenta_cliente',{p_solicitud_id:req.id,p_cliente_id:c.cliente_id,p_nota:'Identidad verificada por oficina'});if(x.error){alert(x.error.message);approve.disabled=false;}else{alert('Cuenta aprobada y vinculada.');await window.pscCargarSolicitudesCuenta();}};
+          row.appendChild(approve);card.appendChild(row);
+        });
+        const reject=node('button','Rechazar solicitud');reject.type='button';reject.style.marginTop='8px';reject.onclick=async()=>{const note=prompt('Motivo del rechazo (opcional):')||'';const x=await sb.rpc('psc_rechazar_cuenta_cliente',{p_solicitud_id:req.id,p_nota:note});if(x.error)alert(x.error.message);else await window.pscCargarSolicitudesCuenta();};
+        card.appendChild(reject);box.appendChild(card);
+      }
+    }catch(e){box.textContent=e.message||'No se pudieron cargar las solicitudes.';}
+  };
+  window.pscCargarRenovaciones=async()=>{
+    const box=$('pscOficinaRenovaciones');box.textContent='Cargando renovaciones…';
+    try{
+      const sb=window.supabase,r=await sb.from('solicitudes_renovacion_cliente').select('id,cliente_id,empresa_id,prestamo_id,modalidad_solicitada,nota_cliente,creado_en').eq('estado','pendiente').order('creado_en',{ascending:true});
+      if(r.error)throw r.error;box.replaceChildren();
+      if(!r.data.length){box.textContent='No hay renovaciones pendientes.';return;}
+      r.data.forEach(req=>{
+        const card=node('article');card.style.cssText='border:1px solid #dbe3ef;border-radius:10px;padding:12px;margin:10px 0;';
+        card.appendChild(node('p','Cliente #'+req.cliente_id+' · Préstamo #'+req.prestamo_id+' · Empresa '+req.empresa_id));
+        card.appendChild(node('p','Modalidad solicitada: '+req.modalidad_solicitada+' · '+(req.nota_cliente||'')));
+        const mode=node('select');[['efectivo','Aprobar: efectivo'],['transferencia','Aprobar: transferencia']].forEach(([v,l])=>{const o=node('option',l);o.value=v;mode.appendChild(o);});
+        const note=node('input');note.placeholder='Nota de resolución';note.maxLength=500;
+        const ok=node('button','Aprobar');ok.type='button';ok.onclick=async()=>{ok.disabled=true;const x=await sb.rpc('psc_resolver_renovacion_cliente',{p_solicitud_id:req.id,p_aprobar:true,p_modalidad:mode.value,p_nota:note.value});if(x.error){alert(x.error.message);ok.disabled=false;}else await window.pscCargarRenovaciones();};
+        const no=node('button','Rechazar');no.type='button';no.onclick=async()=>{no.disabled=true;const x=await sb.rpc('psc_resolver_renovacion_cliente',{p_solicitud_id:req.id,p_aprobar:false,p_modalidad:null,p_nota:note.value});if(x.error){alert(x.error.message);no.disabled=false;}else await window.pscCargarRenovaciones();};
+        card.append(mode,note,ok,no);box.appendChild(card);
+      });
+    }catch(e){box.textContent=e.message||'No se pudieron cargar renovaciones.';}
+  };
+})();
+</script>
+<script>
+
+/* PSC LOGIN HOTFIX v17: carga independiente del directorio público de empresas. */
+(function(){
+  var URL_API='https://quspjrizkyhowquonyum.supabase.co';
+  var PUBLIC_KEY='sb_publishable_5MaNKrJoOhBCYu8I5cY0qw_ThxCOtAQ';
+  function run(){
+    var select=document.getElementById('loginEmpresaSelect');
+    if(!select || window.__pscLoginCompaniesStarted) return;
+    window.__pscLoginCompaniesStarted=true;
+    var parent=select.parentElement;
+    var status=document.getElementById('pscLoginCompanyStatus');
+    if(!status){
+      status=document.createElement('div');status.id='pscLoginCompanyStatus';
+      status.setAttribute('role','status');status.setAttribute('aria-live','polite');
+      status.style.cssText='font-size:.78rem;line-height:1.4;margin-top:7px;color:#64748b;';
+      select.insertAdjacentElement('afterend',status);
+    }
+    function showError(message){
+      select.innerHTML='<option value="">No se pudieron cargar las empresas</option>';
+      select.disabled=true;
+      status.style.color='#b91c1c';
+      status.textContent=message;
+      var retry=document.getElementById('pscRetryCompanies');
+      if(!retry){
+        retry=document.createElement('button');retry.id='pscRetryCompanies';retry.type='button';
+        retry.textContent='Reintentar conexión';
+        retry.style.cssText='margin-top:8px;padding:8px 12px;border:1px solid #cbd5e1;border-radius:9px;background:#fff;color:#10243f;font-weight:700;';
+        status.insertAdjacentElement('afterend',retry);
+      }
+      retry.onclick=function(){window.__pscLoginCompaniesStarted=false;retry.remove();status.textContent='Conectando con Supabase…';run();};
+    }
+    select.disabled=true;
+    select.innerHTML='<option value="">Conectando con Supabase…</option>';
+    status.style.color='#64748b';status.textContent='Consultando empresas disponibles…';
+    var controller=typeof AbortController!=='undefined'?new AbortController():null;
+    var timeout=controller?setTimeout(function(){controller.abort();},15000):null;
+    var endpoint=URL_API+'/rest/v1/empresas?select=id%2Cnombre&order=id.asc';
+    fetch(endpoint,{method:'GET',headers:{'apikey':PUBLIC_KEY,'Accept':'application/json'},cache:'no-store',signal:controller?controller.signal:undefined})
+      .then(async function(response){
+        if(!response.ok){var body=await response.text().catch(function(){return '';});throw new Error('Supabase HTTP '+response.status+(body?' · '+body.slice(0,140):''));}
+        return response.json();
+      })
+      .then(function(rows){
+        if(!Array.isArray(rows)||!rows.length)throw new Error('La base de datos respondió, pero no devolvió empresas.');
+        var valid=rows.filter(function(x){return x&&x.id!==undefined&&x.nombre;});
+        if(!valid.length)throw new Error('No hay empresas con nombre disponibles para iniciar sesión.');
+        window.empresasGlobalesDB=valid.map(function(x){return {id:x.id,nombre:x.nombre};});
+        select.innerHTML='';
+        valid.forEach(function(emp){var option=document.createElement('option');option.value=emp.nombre;option.textContent='🏢 '+emp.nombre;select.appendChild(option);});
+        select.selectedIndex=0;select.disabled=false;
+        status.style.color='#166534';status.textContent=valid.length+' empresa(s) disponible(s). Selecciona tu empresa y continúa.';
+        var retry=document.getElementById('pscRetryCompanies');if(retry)retry.remove();
+        try{localStorage.setItem('psc_empresas_globales',JSON.stringify(window.empresasGlobalesDB));}catch(e){}
+        if(typeof window.actualizarListasLoginEmpresa==='function')window.actualizarListasLoginEmpresa(select.value);
+      })
+      .catch(function(error){
+        console.error('PSC login: no se pudieron cargar empresas',error);
+        showError(error&&error.name==='AbortError'?'La conexión tardó más de 15 segundos. Comprueba internet y reintenta.':(error.message||'Error de conexión desconocido.'));
+      })
+      .finally(function(){if(timeout)clearTimeout(timeout);});
+  }
+  window.pscCargarEmpresasLogin=run;
+  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',run,{once:true});else run();
+})();
+
+</script>
+</body></html>');
             ventana.document.close();
           } else {
             alert('Android bloqueó la ventana de la imagen. Permite ventanas emergentes o abre la app en Chrome para guardar el recibo.');
