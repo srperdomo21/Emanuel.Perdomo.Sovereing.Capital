@@ -48,6 +48,9 @@ Deno.serve(async (req: Request) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers });
   if (req.method !== "POST") return json({ error: "Método no permitido." }, 405, headers);
 
+  const loginStarted = performance.now();
+  const timings: Record<string, number> = {};
+  const mark = (stage: string, started: number) => { timings[stage] = Math.round(performance.now() - started); };
   try {
     const url = Deno.env.get("SUPABASE_URL")!;
     const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") || Deno.env.get("SUPABASE_SECRET_KEY");
@@ -68,30 +71,47 @@ Deno.serve(async (req: Request) => {
     const rateBytes = new TextEncoder().encode(normalize(username) + "|" + ip);
     const rateDigest = await crypto.subtle.digest("SHA-256", rateBytes);
     const rateKey = "personal:" + Array.from(new Uint8Array(rateDigest)).map(x => x.toString(16).padStart(2, "0")).join("");
+    const rateStarted = performance.now();
     const check = await admin.rpc("psc_check_login_allowed", { p_key: rateKey });
+    mark("rate_limit_check_ms", rateStarted);
     if (check.error) throw check.error;
     if (check.data?.ok === false) return json({ error: "Demasiados intentos. Espera 15 minutos." }, 429, headers);
 
     let legacy: any = null;
     let pendingLegacy: any = null;
 
-    const { data: users, error: usersErr } = await admin.from("usuarios")
-      .select("id,nombre,usuario,password_hash,rol,zonas,cobradores_a_cargo,activo,empresa_id")
-      .eq("activo", true);
-    if (usersErr) throw usersErr;
-    const userMatches = (users || []).filter((x: any) =>
+    // Búsqueda acotada por igualdad: nunca descargar tablas completas de personal.
+    // Se consulta por usuario y nombre en paralelo y se conservan las reglas de prioridad.
+    const lookupStarted = performance.now();
+    const [byUsername, byName] = await Promise.all([
+      admin.from("usuarios")
+        .select("id,nombre,usuario,password_hash,rol,zonas,cobradores_a_cargo,activo,empresa_id")
+        .eq("activo", true).eq("usuario", username).limit(2),
+      admin.from("usuarios")
+        .select("id,nombre,usuario,password_hash,rol,zonas,cobradores_a_cargo,activo,empresa_id")
+        .eq("activo", true).eq("nombre", username).limit(2),
+    ]);
+    if (byUsername.error) throw byUsername.error;
+    if (byName.error) throw byName.error;
+    const usersById = new Map<string, any>();
+    for (const row of [...(byUsername.data || []), ...(byName.data || [])]) usersById.set(String(row.id), row);
+    const userMatches = Array.from(usersById.values()).filter((x: any) =>
       normalize(x.usuario || x.nombre) === normalize(username) ||
       (normalize(x.nombre) === normalize(username) && ["superadmin", "administrador"].includes(normalize(x.rol)))
     );
+    mark("lookup_usuarios_ms", lookupStarted);
 
     if (userMatches.length > 1) return json({ error: "El usuario no es único. Contacta al Super Admin." }, 409, headers);
     if (userMatches.length === 1) legacy = userMatches[0];
 
     if (!legacy) {
+      const collectorsStarted = performance.now();
       const { data: collectors, error: collectorsErr } = await admin.from("cobradores")
-        .select("id,nombre,password_hash,zonas,empresa_id");
+        .select("id,nombre,password_hash,zonas,empresa_id")
+        .eq("nombre", username).limit(2);
       if (collectorsErr) throw collectorsErr;
       const matches = (collectors || []).filter((x: any) => normalize(x.nombre) === normalize(username));
+      mark("lookup_cobradores_ms", collectorsStarted);
       if (matches.length > 1) return json({ error: "El usuario no es único. Contacta al Super Admin." }, 409, headers);
       if (matches.length === 1) {
         const c = matches[0];
@@ -105,10 +125,13 @@ Deno.serve(async (req: Request) => {
     }
 
     if (!legacy) {
+      const employeesStarted = performance.now();
       const { data: employees, error: employeesErr } = await admin.from("empleados")
-        .select("id,nombre,password_hash,cobradoresAsignados,rutasAsignadas,empresa_id");
+        .select("id,nombre,password_hash,cobradoresAsignados,rutasAsignadas,empresa_id")
+        .eq("nombre", username).limit(2);
       if (employeesErr) throw employeesErr;
       const matches = (employees || []).filter((x: any) => normalize(x.nombre) === normalize(username));
+      mark("lookup_empleados_ms", employeesStarted);
       if (matches.length > 1) return json({ error: "El usuario no es único. Contacta al Super Admin." }, 409, headers);
       if (matches.length === 1) {
         const e = matches[0];
@@ -128,9 +151,11 @@ Deno.serve(async (req: Request) => {
       return json({ error: "Usuario o contraseña incorrectos." }, 401, headers);
     }
 
+    const companyStarted = performance.now();
     const { data: company, error: companyErr } = await admin.from("empresas")
       .select("id,nombre,estado,colorPrimario,color_primario,plan,passwordAdmin,passwordSuperAdmin,password_hash")
       .eq("id", legacy.empresa_id).single();
+    mark("company_lookup_ms", companyStarted);
     if (companyErr || !company) throw companyErr || new Error("Empresa no encontrada.");
     if (normalize(company.estado) === "bloqueada") return json({ error: "La empresa está bloqueada. Contacta a la oficina." }, 403, headers);
 
@@ -146,10 +171,12 @@ Deno.serve(async (req: Request) => {
     const candidates = [legacy.password_hash];
     if (isSuper) candidates.push(company.passwordSuperAdmin, company.password_hash);
     if (isAdmin) candidates.push(company.passwordAdmin, company.password_hash);
+    const passwordStarted = performance.now();
     let legacyPasswordOk = false;
     for (const candidate of candidates) {
       if (await matchesPassword(password, candidate)) { legacyPasswordOk = true; break; }
     }
+    mark("password_verify_ms", passwordStarted);
 
     if (pendingLegacy) {
       // Nunca crear/migrar registros de personal antes de comprobar la contraseña legacy.
@@ -165,9 +192,11 @@ Deno.serve(async (req: Request) => {
       legacy = migrated;
     }
 
+    const mappingStarted = performance.now();
     const { data: mapping, error: mappingErr } = await admin.from("psc_personal_auth")
       .select("auth_user_id,legacy_usuario_id,empresa_id,rol,activo,auth_password_synced_at")
       .eq("legacy_usuario_id", legacy.id).maybeSingle();
+    mark("auth_mapping_lookup_ms", mappingStarted);
     if (mappingErr) throw mappingErr;
     if (!mapping && !legacyPasswordOk) {
       await admin.rpc("psc_register_failed_login", { p_key: rateKey });
@@ -203,6 +232,7 @@ Deno.serve(async (req: Request) => {
       }
     }
 
+    const authStarted = performance.now();
     let signed = await publicAuth.auth.signInWithPassword({ email: authEmail, password: authPasswordForSignIn });
     const needsOneTimePasswordSync = Boolean(mapping && !mapping.auth_password_synced_at);
     if (signed.error && needsOneTimePasswordSync && legacyPasswordOk) {
@@ -227,19 +257,26 @@ Deno.serve(async (req: Request) => {
 
     await admin.rpc("psc_clear_login_attempts", { p_key: rateKey });
     const zones = Array.isArray(legacy.zonas) ? legacy.zonas.map((z: unknown) => String(z)) : [];
+    mark("supabase_auth_signin_total_ms", authStarted);
     const profile = {
       auth_user_id: authUserId, usuario_id: legacy.id, username: legacy.usuario || legacy.nombre,
       nombre: legacy.nombre, rol: role, empresa_id: company.id, empresa_nombre: company.nombre,
       estado: company.estado, color: company.colorPrimario || company.color_primario || "#1e3a8a",
       plan: company.plan || "premium", zonas: zones,
     };
+    console.info("psc_login_timing", JSON.stringify({
+      stages_ms: timings, total_ms: Math.round(performance.now() - loginStarted),
+    }));
     return json({
       access_token: signed.data.session.access_token,
       refresh_token: signed.data.session.refresh_token,
       profile,
     }, 200, headers);
   } catch (error) {
-    console.error("psc-login-personal:", error);
+    console.error("psc-login-personal:", JSON.stringify({
+      stages_ms: timings, total_ms: Math.round(performance.now() - loginStarted),
+      message: error instanceof Error ? error.message : "unknown",
+    }));
     return json({ error: "No se pudo completar el inicio de sesión. Intenta nuevamente." }, 500, headers);
   }
 });
