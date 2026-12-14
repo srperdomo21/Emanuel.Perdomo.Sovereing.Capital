@@ -85,14 +85,14 @@ Deno.serve(async (req: Request) => {
     const lookupStarted = performance.now();
     // ilike con comodines escapados conserva la búsqueda sin distinguir mayúsculas,
     // pero obliga a que el valor completo coincida (no permite búsquedas parciales).
-    const exactUsername = username.replace(/[\\%_]/g, "\\    const lookupStarted = performance.now();
+    const exactUsername = username.replace(/[\\%_]/g, "\\$&");
     const [byUsername, byName] = await Promise.all([
       admin.from("usuarios")
         .select("id,nombre,usuario,password_hash,rol,zonas,cobradores_a_cargo,activo,empresa_id")
-        .eq("activo", true).eq("usuario", username).limit(2),
+        .eq("activo", true).ilike("usuario", exactUsername).limit(2),
       admin.from("usuarios")
         .select("id,nombre,usuario,password_hash,rol,zonas,cobradores_a_cargo,activo,empresa_id")
-        .eq("activo", true).eq("nombre", username).limit(2),
+        .eq("activo", true).ilike("nombre", exactUsername).limit(2),
     ]);");
     const [byUsername, byName] = await Promise.all([
       admin.from("usuarios")
