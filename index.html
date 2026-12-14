@@ -9032,7 +9032,166 @@ document.getElementById('formPrestamo').reset();
         lector.onload = function(ev) {
           var ventana = window.open('', '_blank');
           if (ventana) {
-            ventana.document.write(`<!doctype html><html><head><meta name="viewport" content="width=device-width, initial-scale=1"><title>Recibo de pago</title><style>body{margin:0;padding:16px;background:#222;color:white;font-family:Arial;text-align:center}img{max-width:100%;height:auto;background:white}a{display:inline-block;margin:12px;padding:12px 18px;background:#d4af37;color:#111;text-decoration:none;border-radius:8px;font-weight:bold}</style></head><body><h3>Recibo listo</h3><img id="recibo" src="${ev.target.result}"><br><a href="${ev.target.result}" download="${nombreArchivo}">Guardar imagen</a><p>Mantén presionada la imagen para guardarla o compartirla.</p></body></html>`);
+            ventana.document.write(`<!doctype html><html><head><meta name="viewport" content="width=device-width, initial-scale=1"><title>Recibo de pago</title><style>body{margin:0;padding:16px;background:#222;color:white;font-family:Arial;text-align:center}img{max-width:100%;height:auto;background:white}a{display:inline-block;margin:12px;padding:12px 18px;background:#d4af37;color:#111;text-decoration:none;border-radius:8px;font-weight:bold}</style></head><body><h3>Recibo listo</h3><img id="recibo" src="${ev.target.result}"><br><a href="${ev.target.result}" download="${nombreArchivo}">Guardar imagen</a><p>Mantén presionada la imagen para guardarla o compartirla.</p>
+<script id="psc-login-unico-v1">
+/* PSC: inicio de sesión único contra Edge Function. No valida contraseñas en el navegador. */
+(function () {
+  function prepararFormularioPSC() {
+    var form = document.querySelector('#loginScreen form[onsubmit*="realizarLogin"]');
+    if (!form) return;
+    ['loginEmpresaSelect','loginRolSelect','loginNombreSelect','loginZonaSelect'].forEach(function(id) {
+      var el = document.getElementById(id);
+      if (!el) return;
+      el.required = false;
+      el.disabled = true;
+      var group = el.closest('.form-group') || el.parentElement;
+      if (group) group.style.display = 'none';
+    });
+    var password = document.getElementById('loginPassword');
+    if (password) {
+      var groupPass = password.closest('.form-group');
+      if (groupPass && !document.getElementById('pscLoginUsuarioGroup')) {
+        var group = document.createElement('div');
+        group.id = 'pscLoginUsuarioGroup';
+        group.className = 'form-group';
+        group.style.marginBottom = '12px';
+        var label = document.createElement('label');
+        label.htmlFor = 'pscLoginUsuario';
+        label.textContent = 'Usuario';
+        var input = document.createElement('input');
+        input.id = 'pscLoginUsuario';
+        input.name = 'username';
+        input.type = 'text';
+        input.required = true;
+        input.autocomplete = 'username';
+        input.placeholder = 'Escribe tu usuario';
+        input.maxLength = 80;
+        input.style.cssText = 'width:100%;box-sizing:border-box;margin:0;padding:12px 14px;border:1.5px solid #e2e8f0;border-radius:12px;font-size:.95rem;background:#f8fafc;color:#0f172a;';
+        group.append(label, input);
+        form.insertBefore(group, groupPass);
+      }
+      var passLabel = password.closest('.form-group') && password.closest('.form-group').querySelector('label');
+      if (passLabel) passLabel.textContent = 'Contraseña';
+    }
+    var subtitle = document.querySelector('#loginScreen .login-subtitle');
+    if (subtitle) subtitle.textContent = 'Acceso seguro · Escribe tu usuario y contraseña. El sistema reconoce tu empresa y tus permisos.';
+    var btn = document.getElementById('btnEntrarLogin');
+    if (btn) btn.textContent = 'Entrar al sistema';
+  }
+
+  window.realizarLogin = async function (e) {
+    if (e) { e.preventDefault(); e.stopPropagation(); }
+    var usernameEl = document.getElementById('pscLoginUsuario');
+    var passwordEl = document.getElementById('loginPassword');
+    var legal = document.getElementById('loginAceptaLegal');
+    var button = document.getElementById('btnEntrarLogin');
+    if (!usernameEl || !passwordEl) { alert('No se encontró el formulario de acceso. Recarga la aplicación.'); return; }
+    var username = usernameEl.value.trim();
+    var password = passwordEl.value;
+    if (!username || !password) { alert('Escribe tu usuario y contraseña.'); return; }
+    if (legal && !legal.checked) { alert('Debes aceptar los Términos de Uso y el Aviso de Privacidad para continuar.'); return; }
+    if (button) { button.disabled = true; button.textContent = 'Verificando acceso…'; }
+    try {
+      if (typeof window.pscInvokeEdge !== 'function') throw new Error('El servicio seguro de inicio de sesión no está disponible. Recarga e inténtalo de nuevo.');
+      var result = await window.pscInvokeEdge('psc-login-personal', { username: username, password: password });
+      if (!result || result.ok !== true || !result.access_token || !result.refresh_token || !result.profile) {
+        var message = result && result.data && result.data.error ? result.data.error : (result && result.error ? result.error : 'Usuario o contraseña incorrectos.');
+        throw new Error(message);
+      }
+      var sb = window.pscSupabaseClient || window.supabase;
+      if (!sb || !sb.auth || typeof sb.auth.setSession !== 'function') throw new Error('No se pudo inicializar la sesión segura de Supabase.');
+      var sessionResult = await sb.auth.setSession({ access_token: result.access_token, refresh_token: result.refresh_token });
+      if (sessionResult.error) throw sessionResult.error;
+
+      var p = result.profile;
+      var rawRole = String(p.rol || '').toLowerCase();
+      var role = rawRole === 'administrador' || rawRole === 'admin' ? 'admin' : rawRole;
+      if (role !== 'superadmin' && role !== 'admin' && role !== 'empleado' && role !== 'cobrador') throw new Error('El usuario no tiene un rol autorizado.');
+      if (role === 'superadmin') role = 'SuperAdmin';
+      var zones = Array.isArray(p.zonas) ? p.zonas.map(function(z) {
+        if (z && typeof z === 'object') return String(z.nombre || z.name || z.numero || z.id || '');
+        return String(z);
+      }).filter(Boolean) : [];
+      var company = {
+        id: Number(p.empresa_id),
+        nombre: String(p.empresa_nombre || ''),
+        estado: p.estado || 'activa',
+        colorPrimario: p.color || '#1e3a8a',
+        color_primario: p.color || '#1e3a8a',
+        plan: p.plan || 'premium'
+      };
+      if (!company.id || !company.nombre) throw new Error('La cuenta no tiene una empresa válida vinculada.');
+      if (String(company.estado).toLowerCase() === 'bloqueada') throw new Error('La empresa está bloqueada. Contacta al administrador.');
+
+      empresaActual = company.nombre;
+      empresaIdActual = company.id;
+      rolUsuarioActual = role;
+      nombreUsuarioActual = String(p.username || p.nombre || username);
+      zonaUsuarioActual = role === 'cobrador' ? (zones[0] || '') : 'Todas las Zonas (Oficina)';
+      if (typeof empresasGlobalesDB !== 'undefined' && Array.isArray(empresasGlobalesDB) && !empresasGlobalesDB.some(function(x){return Number(x.id) === company.id;})) empresasGlobalesDB.push(company);
+      if (typeof aplicarTemaEmpresa === 'function') aplicarTemaEmpresa(company);
+
+      var session = {
+        empresa_id: company.id,
+        empresa_nombre: company.nombre,
+        usuario: nombreUsuarioActual,
+        rol: role,
+        usuario_id: p.usuario_id || null,
+        zonas: zones,
+        color: company.colorPrimario,
+        plan: company.plan
+      };
+      localStorage.setItem('psc_sesion', JSON.stringify(session));
+      localStorage.setItem('psc_empresa_activa', company.nombre);
+      localStorage.setItem('psc_sesion_activa', 'true');
+      localStorage.setItem('psc_rol_activo', role);
+      localStorage.setItem('psc_nombre_usuario', nombreUsuarioActual);
+      localStorage.setItem('psc_zona_usuario', zonaUsuarioActual);
+      if (typeof window.pscSaveSession === 'function') window.pscSaveSession({
+        empresa: company.nombre, empresa_id: company.id, rol: role,
+        nombre: nombreUsuarioActual, usuario_id: p.usuario_id || null, zonas: zones
+      });
+      if (typeof window.pscAudit === 'function') window.pscAudit('login_ok', 'Inicio de sesión único · ' + role);
+
+      if (role === 'cobrador') {
+        if (!zones.length) throw new Error('Tu cuenta de cobrador todavía no tiene una zona asignada. La oficina debe asignártela antes de entrar.');
+        loginPendiente2FA = { empresa: company, rol: role, nombre: nombreUsuarioActual, zona: zones[0] };
+        if (typeof solicitarCodigoJornada === 'function') await solicitarCodigoJornada(nombreUsuarioActual, zones[0]);
+        var loginScreen = document.getElementById('loginScreen');
+        var modal2FA = document.getElementById('modal2FAJornada');
+        if (loginScreen) loginScreen.style.display = 'none';
+        if (modal2FA) {
+          modal2FA.style.display = 'flex';
+          var codeInput = document.getElementById('input2FAJornada');
+          if (codeInput) codeInput.focus();
+        } else {
+          throw new Error('No se encontró el módulo de verificación de jornada del cobrador.');
+        }
+        return;
+      }
+
+      if (typeof guardarSesionLocal === 'function') guardarSesionLocal();
+      else {
+        var screen = document.getElementById('loginScreen');
+        if (screen) screen.style.display = 'none';
+        if (typeof actualizarInterfazPorRol === 'function') actualizarInterfazPorRol();
+        if (typeof sincronizarConNube === 'function') await sincronizarConNube();
+      }
+      alert('Bienvenido, ' + nombreUsuarioActual + '. Acceso autorizado como ' + role + '.');
+    } catch (err) {
+      console.error('PSC login único:', err);
+      alert(err && err.message ? err.message : 'No fue posible iniciar sesión. Inténtalo nuevamente.');
+    } finally {
+      if (button) { button.disabled = false; button.textContent = 'Entrar al sistema'; }
+    }
+  };
+
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', prepararFormularioPSC);
+  else prepararFormularioPSC();
+})();
+</script>
+
+</body></html>`);
             ventana.document.close();
           } else {
             alert('Android bloqueó la ventana de la imagen. Permite ventanas emergentes o abre la app en Chrome para guardar el recibo.');
