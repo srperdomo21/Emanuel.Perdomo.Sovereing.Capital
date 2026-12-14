@@ -198,6 +198,21 @@
     }
   };
 
+  window.abrirModalCambiarPassword = async function () {
+    const next = prompt('Escribe tu nueva contraseña (mínimo 8 caracteres):');
+    if (next === null) return;
+    if (next.length < 8) { alert('La contraseña debe tener al menos 8 caracteres.'); return; }
+    try {
+      const sb = client();
+      if (!sb?.auth) throw new Error('No hay conexión de autenticación.');
+      const result = await sb.auth.updateUser({ password: next });
+      if (result.error) throw result.error;
+      alert('Contraseña actualizada correctamente. Usa la nueva contraseña en tu próximo acceso.');
+    } catch (error) {
+      alert(error.message || 'No se pudo actualizar la contraseña.');
+    }
+  };
+
   const originalOpenOffice = window.pscAbrirAccesoOficina;
   window.pscAbrirAccesoOficina = function () {
     if (typeof originalOpenOffice === 'function') originalOpenOffice();
