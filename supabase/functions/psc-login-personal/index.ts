@@ -83,6 +83,9 @@ Deno.serve(async (req: Request) => {
     // Búsqueda acotada por igualdad: nunca descargar tablas completas de personal.
     // Se consulta por usuario y nombre en paralelo y se conservan las reglas de prioridad.
     const lookupStarted = performance.now();
+    // ilike con comodines escapados conserva la búsqueda sin distinguir mayúsculas,
+    // pero obliga a que el valor completo coincida (no permite búsquedas parciales).
+    const exactUsername = username.replace(/[\\%_]/g, "\\    const lookupStarted = performance.now();
     const [byUsername, byName] = await Promise.all([
       admin.from("usuarios")
         .select("id,nombre,usuario,password_hash,rol,zonas,cobradores_a_cargo,activo,empresa_id")
@@ -90,6 +93,14 @@ Deno.serve(async (req: Request) => {
       admin.from("usuarios")
         .select("id,nombre,usuario,password_hash,rol,zonas,cobradores_a_cargo,activo,empresa_id")
         .eq("activo", true).eq("nombre", username).limit(2),
+    ]);");
+    const [byUsername, byName] = await Promise.all([
+      admin.from("usuarios")
+        .select("id,nombre,usuario,password_hash,rol,zonas,cobradores_a_cargo,activo,empresa_id")
+        .eq("activo", true).ilike("usuario", exactUsername).limit(2),
+      admin.from("usuarios")
+        .select("id,nombre,usuario,password_hash,rol,zonas,cobradores_a_cargo,activo,empresa_id")
+        .eq("activo", true).ilike("nombre", exactUsername).limit(2),
     ]);
     if (byUsername.error) throw byUsername.error;
     if (byName.error) throw byName.error;
@@ -108,7 +119,7 @@ Deno.serve(async (req: Request) => {
       const collectorsStarted = performance.now();
       const { data: collectors, error: collectorsErr } = await admin.from("cobradores")
         .select("id,nombre,password_hash,zonas,empresa_id")
-        .eq("nombre", username).limit(2);
+        .ilike("nombre", exactUsername).limit(2);
       if (collectorsErr) throw collectorsErr;
       const matches = (collectors || []).filter((x: any) => normalize(x.nombre) === normalize(username));
       mark("lookup_cobradores_ms", collectorsStarted);
