@@ -5408,6 +5408,7 @@ async function realizarLogin(e) {
       }
 
       if (passwordCoincideConAlguna(password, clavesSuper)) {
+        console.info('psc_login_stage', JSON.stringify({ stage: 'superadmin_credentials_verified', total_ms: Math.round(performance.now() - pscLoginStartedAt) }));
         if (typeof clearLoginAttempts === 'function') clearLoginAttempts(rateKey);
         empresaActual = empresaNombre;
         var empObjSuper = empresasGlobalesDB.find(function(e) { return e.nombre === empresaNombre; });
@@ -5444,6 +5445,7 @@ async function realizarLogin(e) {
       }
 
       if (passwordCoincideConAlguna(password, clavesAdmin)) {
+        console.info('psc_login_stage', JSON.stringify({ stage: 'admin_credentials_verified', total_ms: Math.round(performance.now() - pscLoginStartedAt) }));
         if (typeof clearLoginAttempts === 'function') clearLoginAttempts(rateKey);
 
         var sesion = {
@@ -5523,6 +5525,7 @@ async function realizarLogin(e) {
       alert('Usuario o contraseña incorrectos.');
       return;
     }
+    console.info('psc_login_stage', JSON.stringify({ stage: 'employee_credentials_verified', total_ms: Math.round(performance.now() - pscLoginStartedAt) }));
 
     if (typeof clearLoginAttempts === 'function') clearLoginAttempts(rateKey);
     if (typeof pscServerClearLogin === 'function') await pscServerClearLogin(rateKey);
