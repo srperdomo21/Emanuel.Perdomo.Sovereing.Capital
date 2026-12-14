@@ -13274,15 +13274,28 @@ document.addEventListener('DOMContentLoaded', function() {
   window.pscSalirOficina=async()=>{await window.supabase.auth.signOut();$('pscOficinaLogin').style.display='block';$('pscOficinaContenido').style.display='none';msg('pscOficinaMensaje','Sesión cerrada.');};
   window.pscAbrirAccesoOficina=async()=>{
     const modal=document.getElementById('pscOficinaModal');
-    if(!modal){alert('No se encontró el panel de solicitudes. Recarga el sistema.');return;}
+    if(!modal){alert('No se encontró el panel de solicitudes.');return;}
+    // Sacar el modal de contenedores con display:none/overflow/transform.
+    if(modal.parentElement!==document.body)document.body.appendChild(modal);
+    const ficha=document.getElementById('pscOficinaFichaModal');
+    if(ficha&&ficha.parentElement!==document.body)document.body.appendChild(ficha);
+    modal.style.setProperty('position','fixed','important');
+    modal.style.setProperty('inset','0','important');
+    modal.style.setProperty('width','100vw','important');
+    modal.style.setProperty('height','100dvh','important');
+    modal.style.setProperty('box-sizing','border-box','important');
+    modal.style.setProperty('background','rgba(2,6,23,.72)','important');
     modal.style.setProperty('display','flex','important');
-    modal.style.zIndex='10070';
+    modal.style.setProperty('z-index','2147483000','important');
+    modal.style.setProperty('visibility','visible','important');
+    modal.style.setProperty('opacity','1','important');
     const login=document.getElementById('pscOficinaLogin'),contenido=document.getElementById('pscOficinaContenido');
     if(login)login.style.display='block';
     if(contenido)contenido.style.display='none';
     const mensaje=document.getElementById('pscOficinaMensaje');
-    if(mensaje)mensaje.textContent='Verificando acceso de oficina…';
+    if(mensaje)mensaje.textContent='Panel abierto. Verificando acceso de oficina…';
     try{
+      if(!window.supabase||!window.supabase.auth){if(mensaje)mensaje.textContent='El panel abrió, pero Supabase no está inicializado. Recarga el sistema.';return;}
       const session=await window.supabase.auth.getSession();
       if(session.data&&session.data.session){
         const chk=await window.supabase.rpc('psc_personal_es_autorizado');
@@ -13295,7 +13308,7 @@ document.addEventListener('DOMContentLoaded', function() {
       }
       if(mensaje)mensaje.textContent='Inicia sesión con tu cuenta autorizada de oficina para consultar las solicitudes.';
     }catch(e){
-      if(mensaje)mensaje.textContent='No se pudo verificar el acceso: '+(e.message||'Error de conexión');
+      if(mensaje)mensaje.textContent='El panel abrió, pero falló la verificación: '+(e.message||'Error de conexión');
     }
   };
   window.pscCerrarOficina=()=>{const m=$('pscOficinaModal');if(m)m.style.display='none';};
