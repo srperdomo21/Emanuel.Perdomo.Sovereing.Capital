@@ -38,16 +38,16 @@
   }
 
   function addOfficeShortcut() {
-    const nav = document.querySelector('nav');
-    if (!nav || $('pscBtnAbrirOficina')) return;
-    const btn = document.createElement('button');
-    btn.id = 'pscBtnAbrirOficina';
-    btn.type = 'button';
-    btn.className = 'solo-admin-emp';
-    btn.textContent = '🔐 Aprobaciones y renovaciones';
-    btn.style.cssText = 'display:none;width:100%;text-align:left;padding:10px;border:0;border-radius:8px;background:#172f50;color:#fff;margin-top:8px;cursor:pointer;';
-    btn.onclick = () => window.pscAbrirAccesoOficina && window.pscAbrirAccesoOficina();
-    nav.appendChild(btn);
+    document.querySelectorAll('nav').forEach((nav) => {
+      if (nav.querySelector('.pscBtnAbrirOficina')) return;
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'pscBtnAbrirOficina solo-admin-emp';
+      btn.textContent = '🔐 Aprobaciones y renovaciones';
+      btn.style.cssText = 'display:none;width:100%;text-align:left;padding:10px;border:0;border-radius:8px;background:#172f50;color:#fff;margin-top:8px;cursor:pointer;';
+      btn.onclick = () => window.pscAbrirAccesoOficina && window.pscAbrirAccesoOficina();
+      nav.appendChild(btn);
+    });
   }
 
   window.realizarLogin = async function (event) {
