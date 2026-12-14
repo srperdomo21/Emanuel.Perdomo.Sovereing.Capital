@@ -184,7 +184,7 @@ BEGIN
     SELECT 1 FROM public.prestamos p
     WHERE p.id = r.prestamo_id AND p."clienteId" = r.cliente_id AND p.empresa_id = r.empresa_id
   ) THEN RAISE EXCEPTION 'El préstamo ya no coincide con el cliente y la empresa de la solicitud'; END IF;
-  IF p_aprobar AND p_modalidad NOT IN ('efectivo', 'transferencia') THEN
+  IF p_aprobar AND (p_modalidad IS NULL OR p_modalidad NOT IN ('efectivo', 'transferencia')) THEN
     RAISE EXCEPTION 'Selecciona efectivo o transferencia para aprobar';
   END IF;
 
