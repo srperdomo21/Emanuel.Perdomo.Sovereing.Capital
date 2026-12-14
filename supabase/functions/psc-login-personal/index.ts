@@ -63,7 +63,6 @@ Deno.serve(async (req: Request) => {
     if (check.data?.ok === false) return json({ error: "Demasiados intentos. Espera 15 minutos." }, 429, headers);
 
     let legacy: any = null;
-    let legacyType: "usuario" | "cobrador" | "empleado" = "usuario";
 
     const { data: users, error: usersErr } = await admin.from("usuarios")
       .select("id,nombre,usuario,password_hash,rol,zonas,cobradores_a_cargo,activo,empresa_id")
@@ -79,7 +78,7 @@ Deno.serve(async (req: Request) => {
 
     if (!legacy) {
       const { data: collectors, error: collectorsErr } = await admin.from("cobradores")
-        .select("id,nombre,password_hash,zonas,empresa_id").eq("empresa_id", 1);
+        .select("id,nombre,password_hash,zonas,empresa_id");
       if (collectorsErr) throw collectorsErr;
       const matches = (collectors || []).filter((x: any) => normalize(x.nombre) === normalize(username));
       if (matches.length > 1) return json({ error: "El usuario no es único. Contacta al Super Admin." }, 409, headers);
@@ -92,13 +91,12 @@ Deno.serve(async (req: Request) => {
         }).select("id,nombre,usuario,password_hash,rol,zonas,cobradores_a_cargo,activo,empresa_id").single();
         if (error) throw error;
         legacy = created;
-        legacyType = "cobrador";
       }
     }
 
     if (!legacy) {
       const { data: employees, error: employeesErr } = await admin.from("empleados")
-        .select("id,nombre,password_hash,cobradoresAsignados,rutasAsignadas,empresa_id").eq("empresa_id", 1);
+        .select("id,nombre,password_hash,cobradoresAsignados,rutasAsignadas,empresa_id");
       if (employeesErr) throw employeesErr;
       const matches = (employees || []).filter((x: any) => normalize(x.nombre) === normalize(username));
       if (matches.length > 1) return json({ error: "El usuario no es único. Contacta al Super Admin." }, 409, headers);
@@ -113,7 +111,6 @@ Deno.serve(async (req: Request) => {
         }).select("id,nombre,usuario,password_hash,rol,zonas,cobradores_a_cargo,activo,empresa_id").single();
         if (error) throw error;
         legacy = created;
-        legacyType = "empleado";
       }
     }
 
