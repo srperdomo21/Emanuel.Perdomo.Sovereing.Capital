@@ -1501,7 +1501,7 @@ img { max-width:100%; }
       <button class="btn btn-secondary btn-sm" onclick="toggleSidebar()" style="margin:0;">✕</button>
     </div>
     <div class="sidebar-content">
-<button class="sidebar-btn solo-admin-emp" onclick="toggleSidebar();pscAbrirAccesoOficina()" style="background:#10243f;color:#fff;border:1px solid #d4af37;font-weight:800;">👤 Solicitud de clientes</button>
+<button class="sidebar-btn solo-admin-emp" onclick="pscAbrirAccesoOficina()" style="background:#10243f;color:#fff;border:1px solid #d4af37;font-weight:800;">👤 Solicitud de clientes</button>
 <button class="sidebar-btn solo-admin-emp" onclick="abrirModal2FAConfig()" style="background:#7c3aed; color:white; font-weight:700;">🔐 Configurar 2FA (WhatsApp Oficina)</button>
 <button class="sidebar-btn" onclick="abrirModalLegal('terminos')">📜 Términos de Uso</button>
 <button class="sidebar-btn" onclick="abrirModalLegal('privacidad')">🛡️ Aviso de Privacidad</button>
@@ -13273,19 +13273,30 @@ document.addEventListener('DOMContentLoaded', function() {
   };
   window.pscSalirOficina=async()=>{await window.supabase.auth.signOut();$('pscOficinaLogin').style.display='block';$('pscOficinaContenido').style.display='none';msg('pscOficinaMensaje','Sesión cerrada.');};
   window.pscAbrirAccesoOficina=async()=>{
-    const modal=$('pscOficinaModal'); if(!modal)return;
-    modal.style.display='flex';
+    const modal=document.getElementById('pscOficinaModal');
+    if(!modal){alert('No se encontró el panel de solicitudes. Recarga el sistema.');return;}
+    modal.style.setProperty('display','flex','important');
+    modal.style.zIndex='10070';
+    const login=document.getElementById('pscOficinaLogin'),contenido=document.getElementById('pscOficinaContenido');
+    if(login)login.style.display='block';
+    if(contenido)contenido.style.display='none';
+    const mensaje=document.getElementById('pscOficinaMensaje');
+    if(mensaje)mensaje.textContent='Verificando acceso de oficina…';
     try{
       const session=await window.supabase.auth.getSession();
       if(session.data&&session.data.session){
         const chk=await window.supabase.rpc('psc_personal_es_autorizado');
         if(!chk.error&&chk.data===true){
-          $('pscOficinaLogin').style.display='none';$('pscOficinaContenido').style.display='block';
+          if(login)login.style.display='none';
+          if(contenido)contenido.style.display='block';
+          if(mensaje)mensaje.textContent='Solicitudes de clientes y renovaciones.';
           await window.pscCargarSolicitudesCuenta();await window.pscCargarRenovaciones();return;
         }
       }
-    }catch(e){console.warn('No se pudo restaurar sesión de oficina:',e);}
-    $('pscOficinaLogin').style.display='block';$('pscOficinaContenido').style.display='none';
+      if(mensaje)mensaje.textContent='Inicia sesión con tu cuenta autorizada de oficina para consultar las solicitudes.';
+    }catch(e){
+      if(mensaje)mensaje.textContent='No se pudo verificar el acceso: '+(e.message||'Error de conexión');
+    }
   };
   window.pscCerrarOficina=()=>{const m=$('pscOficinaModal');if(m)m.style.display='none';};
   window.pscCerrarFichaOficina=()=>{const m=$('pscOficinaFichaModal');if(m)m.style.display='none';};
@@ -13334,14 +13345,14 @@ document.addEventListener('DOMContentLoaded', function() {
   window.pscCargarSolicitudesCuenta=async()=>{
     const box=$('pscOficinaSolicitudes');box.textContent='Cargando solicitudes…';
     try{
-      const sb=window.supabase, r=await sb.from('psc_solicitudes_cuenta_cliente').select('id,email,usuario_login,cedula_solicitada,creado_en').eq('estado','pendiente').order('creado_en',{ascending:true});
+      const sb=window.supabase, r=await sb.from('psc_solicitudes_cuenta_cliente').select('id,email,usuario_login,cedula_solicitada,creado_en,estado').order('creado_en',{ascending:false});
       if(r.error)throw r.error;box.replaceChildren();
       if(!r.data.length){box.textContent='No hay solicitudes pendientes.';return;}
       for(const req of r.data){
         const card=node('article');card.style.cssText='border:1px solid #dbe3ef;border-radius:12px;padding:14px;margin:10px 0;background:#fff;color:#10243f;';
         card.appendChild(node('strong',(req.usuario_login||'Sin usuario')+' · '+req.email));
-        card.appendChild(node('p','Cédula declarada: '+req.cedula_solicitada+' · Recibida: '+new Date(req.creado_en).toLocaleString('es-DO')));
-        const candidates=await sb.rpc('psc_oficina_buscar_clientes',{p_solicitud_id:req.id});
+        card.appendChild(node('p','Cédula declarada: '+req.cedula_solicitada+' · Recibida: '+new Date(req.creado_en).toLocaleString('es-DO')+' · Estado: '+(req.estado||'pendiente')));
+        if(req.estado!=='pendiente'){box.appendChild(card);continue;}\n        const candidates=await sb.rpc('psc_oficina_buscar_clientes',{p_solicitud_id:req.id});
         if(candidates.error){card.appendChild(node('p',candidates.error.message));}
         else if(!candidates.data.length){card.appendChild(node('p','No se encontró una ficha con esa cédula en la empresa autorizada. Revisa la identidad antes de vincular.'));}
         else candidates.data.forEach(c=>{
