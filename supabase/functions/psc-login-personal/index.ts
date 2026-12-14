@@ -33,6 +33,16 @@ async function matchesPassword(plain: string, stored: string | null | undefined)
   return stored === plain;
 }
 
+async function deriveAuthPassword(secret: string, username: string, role: string, empresaId: number, plain: string): Promise<string> {
+  const key = await crypto.subtle.importKey(
+    "raw", new TextEncoder().encode(secret), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]
+  );
+  const message = new TextEncoder().encode(String(empresaId) + "|" + role + "|" + normalize(username) + "|" + plain);
+  const signature = new Uint8Array(await crypto.subtle.sign("HMAC", key, message));
+  const hex = Array.from(signature).map(x => x.toString(16).padStart(2, "0")).join("");
+  return "PSC-" + hex;
+}
+
 Deno.serve(async (req: Request) => {
   const headers = cors(req.headers.get("origin"));
   if (req.method === "OPTIONS") return new Response("ok", { headers });
@@ -154,6 +164,8 @@ Deno.serve(async (req: Request) => {
 
     let authEmail = "";
     let authUserId = mapping?.auth_user_id || null;
+    const derivedPassword = await deriveAuthPassword(serviceKey, username, role, legacy.empresa_id, password);
+    let authPasswordForSignIn = password;
 
     if (mapping) {
       const { data: authData, error: authErr } = await admin.auth.admin.getUserById(authUserId);
@@ -161,8 +173,9 @@ Deno.serve(async (req: Request) => {
       authEmail = authData.user.email;
     } else {
       authEmail = "psc-" + legacy.empresa_id + "-" + role.toLowerCase() + "-" + slug(username) + "@login.perdomo.invalid";
+      authPasswordForSignIn = derivedPassword;
       const { data: created, error: createErr } = await admin.auth.admin.createUser({
-        email: authEmail, password, email_confirm: true,
+        email: authEmail, password: derivedPassword, email_confirm: true,
         user_metadata: { account_kind: "psc_personal" },
       });
       if (createErr) throw createErr;
@@ -177,14 +190,20 @@ Deno.serve(async (req: Request) => {
       }
     }
 
-    let signed = await publicAuth.auth.signInWithPassword({ email: authEmail, password });
+    let signed = await publicAuth.auth.signInWithPassword({ email: authEmail, password: authPasswordForSignIn });
     const needsOneTimePasswordSync = Boolean(mapping && !mapping.auth_password_synced_at);
     if (signed.error && needsOneTimePasswordSync && legacyPasswordOk) {
-      const { error: resetErr } = await admin.auth.admin.updateUserById(authUserId, { password });
+      const { error: resetErr } = await admin.auth.admin.updateUserById(authUserId, { password: derivedPassword });
       if (!resetErr) {
+        authPasswordForSignIn = derivedPassword;
         await admin.from("psc_personal_auth").update({ auth_password_synced_at: new Date().toISOString() }).eq("auth_user_id", authUserId);
-        signed = await publicAuth.auth.signInWithPassword({ email: authEmail, password });
+        signed = await publicAuth.auth.signInWithPassword({ email: authEmail, password: authPasswordForSignIn });
       }
+    } else if (signed.error && mapping && mapping.auth_password_synced_at) {
+      // Las claves legacy ya no pueden restablecer una contraseña moderna.
+      // Se intenta el secreto derivado solo para cuentas migradas que aún no la cambiaron.
+      authPasswordForSignIn = derivedPassword;
+      signed = await publicAuth.auth.signInWithPassword({ email: authEmail, password: authPasswordForSignIn });
     } else if (!signed.error && needsOneTimePasswordSync) {
       await admin.from("psc_personal_auth").update({ auth_password_synced_at: new Date().toISOString() }).eq("auth_user_id", authUserId);
     }
