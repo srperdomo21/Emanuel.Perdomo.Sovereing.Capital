@@ -1397,6 +1397,7 @@ img { max-width:100%; }
           </div>
 
           <button type="submit" id="btnEntrarLogin" style="display:block; width:100%; margin-top:10px; padding:14px 16px; border:none; border-radius:12px; font-weight:700; font-size:0.95rem; cursor:pointer; background:linear-gradient(135deg,#1e3a8a,#10243f); color:#ffffff; box-shadow:0 8px 22px rgba(16,36,63,0.35);">Entrar al sistema</button>
+          <button type="button" onclick="pscRecuperarCedulaDesdeLogin()" style="display:block;margin:12px auto 0;border:0;background:transparent;color:#1e3a8a;text-decoration:underline;font-weight:700;">¿Olvidaste tu contraseña?</button>
           <p class="login-footer-note">Sesión 12 h · auditoría local/servidor · borra solo con empresa_id. Ejecuta supabase-seguridad-rls.sql en Supabase.</p>
         </form>
         <div class="psc-login-client-actions" style="margin-top:14px;padding-top:14px;border-top:1px solid #e2e8f0;text-align:center;">
@@ -5301,6 +5302,18 @@ async function clavesGuardadasParaRol(empresa, rol) {
 }
 
 // ========== LOGIN REAL CONTRA SUPABASE (ESTRICTO Y SEGURO) ==========
+async function pscRecuperarCedulaDesdeLogin() {
+  var cedula = window.prompt('Escribe la cédula con la que registraste tu cuenta:');
+  if (cedula === null) return;
+  var digits = String(cedula).replace(/[^0-9]/g,'');
+  if (digits.length < 9 || digits.length > 11) { alert('Verifica la cédula e inténtalo nuevamente.'); return; }
+  try {
+    var result = await window.pscInvokeEdge('psc-recuperar-cliente-cedula',{cedula:digits});
+    if (!result || !result.ok) throw new Error('No se pudo solicitar la recuperación.');
+    alert((result.message || (result.data && result.data.message)) || 'Si la cuenta está aprobada, enviaremos instrucciones al correo registrado. Revisa también spam.');
+  } catch (err) { alert(err.message || 'No se pudo solicitar la recuperación.'); }
+}
+
 async function realizarLogin(e) {
   if (e) { e.preventDefault(); e.stopPropagation(); }
   var userInput = document.getElementById('loginUsuario');
