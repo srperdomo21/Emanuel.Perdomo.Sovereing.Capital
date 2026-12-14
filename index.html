@@ -5283,9 +5283,24 @@ async function clavesGuardadasParaRol(empresa, rol) {
     add(local.password_hash);
     if (rol === 'SuperAdmin') add(local.passwordSuperAdmin);
   }
-  if (typeof supabase !== 'undefined' && supabase) {
+  if (typeof supabase !== 'undefined' && supabase && empresa && empresa.id != null) {
     try {
-      var resUsers = await supabase.from('usuarios').select('rol, password_hash');
+      // Buscar solo las credenciales del rol y empresa seleccionados.
+      // Antes se descargaban todas las filas de usuarios en cada inicio de sesión.
+      var rolesPermitidos = (String(rol || '').toLowerCase() === 'superadmin')
+        ? ['SuperAdmin', 'superadmin']
+        : ['Administrador', 'administrador', 'admin'];
+      var inicioConsultaUsuarios = performance.now();
+      var resUsers = await supabase.from('usuarios')
+        .select('rol, password_hash')
+        .eq('empresa_id', empresa.id)
+        .in('rol', rolesPermitidos);
+      console.info('psc_login_user_lookup', JSON.stringify({
+        duration_ms: Math.round(performance.now() - inicioConsultaUsuarios),
+        rows: (resUsers.data || []).length,
+        ok: !resUsers.error
+      }));
+      if (resUsers.error) throw resUsers.error;
       (resUsers.data || []).forEach(function(r) {
         var rr = String(r.rol || '').toLowerCase();
         var quiere = String(rol || '').toLowerCase();
@@ -5296,7 +5311,7 @@ async function clavesGuardadasParaRol(empresa, rol) {
         if ((esAdmin && filaAdmin) || (esSuper && filaSuper)) add(r.password_hash);
       });
     } catch (e) {
-      console.warn('No se pudieron leer usuarios:', e);
+      console.warn('No se pudieron leer usuarios para este rol/empresa:', e);
     }
   }
   return claves;
