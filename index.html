@@ -9226,7 +9226,13 @@ document.getElementById('formPrestamo').reset();
 (function(){
   var URL_API='https://quspjrizkyhowquonyum.supabase.co';
   var PUBLIC_KEY='sb_publishable_5MaNKrJoOhBCYu8I5cY0qw_ThxCOtAQ';
+  function ensureSupabaseClient(){
+    if(window.supabase && typeof window.supabase.createClient==='function' && !window.supabase.auth){
+      window.supabase=window.supabase.createClient(URL_API,PUBLIC_KEY,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});
+    }
+  }
   function run(){
+    ensureSupabaseClient();
     var select=document.getElementById('loginEmpresaSelect');
     if(!select || window.__pscLoginCompaniesStarted) return;
     window.__pscLoginCompaniesStarted=true;
