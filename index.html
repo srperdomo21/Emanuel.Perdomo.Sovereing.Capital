@@ -13365,7 +13365,8 @@ document.addEventListener('DOMContentLoaded', function() {
         const card=node('article');card.style.cssText='border:1px solid #dbe3ef;border-radius:12px;padding:14px;margin:10px 0;background:#fff;color:#10243f;';
         card.appendChild(node('strong',(req.usuario_login||'Sin usuario')+' · '+req.email));
         card.appendChild(node('p','Cédula declarada: '+req.cedula_solicitada+' · Recibida: '+new Date(req.creado_en).toLocaleString('es-DO')+' · Estado: '+(req.estado||'pendiente')));
-        if(req.estado!=='pendiente'){box.appendChild(card);continue;}\n        const candidates=await sb.rpc('psc_oficina_buscar_clientes',{p_solicitud_id:req.id});
+        if(req.estado!=='pendiente'){box.appendChild(card);continue;}
+        const candidates=await sb.rpc('psc_oficina_buscar_clientes',{p_solicitud_id:req.id});
         if(candidates.error){card.appendChild(node('p',candidates.error.message));}
         else if(!candidates.data.length){card.appendChild(node('p','No se encontró una ficha con esa cédula en la empresa autorizada. Revisa la identidad antes de vincular.'));}
         else candidates.data.forEach(c=>{
