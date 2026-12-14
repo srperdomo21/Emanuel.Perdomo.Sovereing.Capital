@@ -93,14 +93,6 @@ Deno.serve(async (req: Request) => {
       admin.from("usuarios")
         .select("id,nombre,usuario,password_hash,rol,zonas,cobradores_a_cargo,activo,empresa_id")
         .eq("activo", true).ilike("nombre", exactUsername).limit(2),
-    ]);");
-    const [byUsername, byName] = await Promise.all([
-      admin.from("usuarios")
-        .select("id,nombre,usuario,password_hash,rol,zonas,cobradores_a_cargo,activo,empresa_id")
-        .eq("activo", true).ilike("usuario", exactUsername).limit(2),
-      admin.from("usuarios")
-        .select("id,nombre,usuario,password_hash,rol,zonas,cobradores_a_cargo,activo,empresa_id")
-        .eq("activo", true).ilike("nombre", exactUsername).limit(2),
     ]);
     if (byUsername.error) throw byUsername.error;
     if (byName.error) throw byName.error;
