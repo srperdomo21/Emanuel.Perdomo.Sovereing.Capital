@@ -13054,7 +13054,7 @@ document.addEventListener('DOMContentLoaded', function() {
       if(r.error)throw r.error;alert('Solicitud enviada a la oficina para revisión.');
     }catch(err){alert(err.message||'No se pudo enviar la solicitud.');}
   };
-  window.pscCerrarDatosCliente=async()=>{try{if(window.supabase&&window.supabase.auth)await window.supabase.auth.signOut();}catch(e){console.warn('No se pudo cerrar la sesión del portal:',e);}const m=$('pscPortalDatosModal');if(m)m.style.display='none';window.location.reload();};
+  window.pscCerrarDatosCliente=async()=>{if(window.__pscClosingClient)return;window.__pscClosingClient=true;const cover=document.createElement('div');cover.id='pscClientExitCover';cover.setAttribute('role','status');cover.setAttribute('aria-live','polite');cover.style.cssText='position:fixed;inset:0;z-index:2147483647;display:flex;align-items:center;justify-content:center;background:#0b1f38;color:#fff;padding:24px;text-align:center;font:600 16px system-ui;';cover.innerHTML='<div><div style="font-size:28px;margin-bottom:12px">PERDOMO SOVEREIGN CAPITAL</div><div style="color:#fff">Cerrando sesión…</div></div>';document.body.appendChild(cover);const m=$('pscPortalDatosModal');if(m)m.style.display='none';try{if(window.supabase&&window.supabase.auth)await window.supabase.auth.signOut();}catch(e){console.warn('No se pudo cerrar la sesión del portal:',e);}window.location.replace(window.location.pathname+window.location.search+'?salida='+Date.now());};
   window.pscSalirPortalCliente=async()=>{await window.pscCerrarDatosCliente();};
   window.pscAbrirAccesoOficina=()=>{if($('pscOficinaModal'))$('pscOficinaModal').style.display='flex';};
   window.pscCerrarOficina=()=>{if($('pscOficinaModal'))$('pscOficinaModal').style.display='none';};
