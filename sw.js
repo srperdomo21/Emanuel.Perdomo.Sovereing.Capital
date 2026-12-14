@@ -1,4 +1,4 @@
-const CACHE_NAME = 'perdomo-app-v16';   // ← súbelo de v13 a v14
+const CACHE_NAME = 'perdomo-app-v17';   // ← súbelo de v13 a v14
 const urlsToCache = [
   './',
   './index.html',
@@ -19,10 +19,27 @@ self.addEventListener('install', event => {
 });
 
 self.addEventListener('fetch', event => {
+  const request = event.request;
+  const isAppDocument = request.mode === 'navigate' ||
+    (new URL(request.url).origin === self.location.origin &&
+     /\\/(?:index\\.html)?$/.test(new URL(request.url).pathname));
+
+  if (isAppDocument) {
+    // Network-first for HTML: prevent a stale login screen from surviving deployments.
+    event.respondWith(
+      fetch(request, { cache: 'no-store' }).then(response => {
+        if (response && response.ok) {
+          const copy = response.clone();
+          caches.open(CACHE_NAME).then(cache => cache.put(request, copy));
+        }
+        return response;
+      }).catch(() => caches.match(request).then(cached => cached || caches.match('./index.html')))
+    );
+    return;
+  }
+
   event.respondWith(
-    caches.match(event.request).then(response => {
-      return response || fetch(event.request);
-    })
+    caches.match(request).then(response => response || fetch(request))
   );
 });
 
