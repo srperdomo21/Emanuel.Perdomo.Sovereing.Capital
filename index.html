@@ -13512,6 +13512,50 @@ document.addEventListener('DOMContentLoaded', function() {
     }
   };
 
+
+  /* Reutiliza la sesión del inicio único para el panel de aprobaciones. */
+  window.pscAbrirAccesoOficina = async function () {
+    var modal = document.getElementById('pscOficinaModal');
+    var loginBox = document.getElementById('pscOficinaLogin');
+    var contentBox = document.getElementById('pscOficinaContenido');
+    var message = document.getElementById('pscOficinaMensaje');
+    var sb = window.pscSupabaseClient || window.supabase;
+    if (modal) modal.style.display = 'flex';
+    if (!sb || !sb.auth) {
+      if (message) message.textContent = 'No hay conexión segura con Supabase.';
+      return;
+    }
+    try {
+      var current = await sb.auth.getSession();
+      if (!current.data || !current.data.session) {
+        if (loginBox) loginBox.style.display = 'block';
+        if (contentBox) contentBox.style.display = 'none';
+        if (message) message.textContent = 'Inicia sesión con una cuenta autorizada de oficina.';
+        return;
+      }
+      var allowed = await sb.rpc('psc_personal_es_autorizado');
+      if (allowed.error) throw allowed.error;
+      if (allowed.data !== true) {
+        if (loginBox) loginBox.style.display = 'block';
+        if (contentBox) contentBox.style.display = 'none';
+        if (message) message.textContent = 'Tu rol no tiene permisos para aprobar cuentas ni renovaciones.';
+        return;
+      }
+      if (loginBox) loginBox.style.display = 'none';
+      if (contentBox) contentBox.style.display = 'block';
+      if (message) message.textContent = 'Sesión de oficina verificada.';
+      if (typeof window.pscCargarSolicitudesCuenta === 'function') await window.pscCargarSolicitudesCuenta();
+      if (typeof window.pscCargarRenovaciones === 'function') await window.pscCargarRenovaciones();
+    } catch (err) {
+      if (message) message.textContent = err && err.message ? err.message : 'No se pudo verificar el acceso de oficina.';
+    }
+  };
+  /* Cerrar este panel no debe cerrar la sesión principal de la aplicación. */
+  window.pscSalirOficina = function () {
+    var modal = document.getElementById('pscOficinaModal');
+    if (modal) modal.style.display = 'none';
+  };
+
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', prepararFormularioPSC);
   else prepararFormularioPSC();
 })();
