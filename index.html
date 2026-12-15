@@ -3543,9 +3543,10 @@ img { max-width:100%; }
         </div>
 
         <div class="form-group">
-          <label>📸 Foto de Confirmación de Renovación (Opcional)</label>
-          <input type="file" accept="image/*" onchange="previewImagen(this, 'previewFotoRenovacion', 'conf')">
-          <img id="previewFotoRenovacion" class="img-preview" style="display:none;">
+          <label>📸 Fotos de Confirmación de Renovación (Opcional)</label>
+          <input type="file" id="renFotosInput" accept="image/*" multiple onchange="agregarFotosRenovacion(this)" style="width:100%;padding:10px;border:1px dashed var(--border);border-radius:8px;background:#f8fafc;">
+          <small style="display:block;color:var(--text-muted);margin-top:5px;">Puedes seleccionar varias imágenes y quitar cualquiera antes de procesar la renovación.</small>
+          <div id="renFotosPreview" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(105px,1fr));gap:10px;margin-top:10px;"></div>
         </div>
 
         <div style="background:#f8fafc; padding:12px; border-radius:6px; margin:12px 0; border:1px dashed var(--border); font-size:0.85rem;">
@@ -7750,6 +7751,10 @@ window.iniciarPadFirma = iniciarPadFirma;
       document.getElementById('renPlazo').value = p.plazo;
       document.getElementById('renFecha').valueAsDate = new Date();
       fotoConfirmacionTemporal = "";
+      fotosRenovacionTemporales = [];
+      var renInput = document.getElementById('renFotosInput');
+      if (renInput) renInput.value = '';
+      renderFotosRenovacion();
 
       calcularRenovacionPreview();
       document.getElementById('modalRenovacionBox').style.display = 'flex';
@@ -7771,6 +7776,72 @@ window.iniciarPadFirma = iniciarPadFirma;
       document.getElementById('renPrevNeto').innerText = '$' + (netoEntrega > 0 ? netoEntrega.toFixed(2) : '0.00');
       document.getElementById('renPrevCuota').innerText = '$' + valorCuota.toFixed(2);
       document.getElementById('renPrevTotal').innerText = '$' + totalPagar.toFixed(2);
+    }
+
+    // Imágenes de renovación: se mantienen separadas hasta confirmar el nuevo préstamo.
+    var fotosRenovacionTemporales = [];
+
+    function renderFotosRenovacion() {
+      var box = document.getElementById('renFotosPreview');
+      if (!box) return;
+      box.innerHTML = fotosRenovacionTemporales.map(function(src, index) {
+        return '<div style="position:relative;border:1px solid var(--border);border-radius:9px;padding:5px;background:#fff;">' +
+          '<img src="' + src + '" alt="Foto de renovación ' + (index + 1) + '" style="width:100%;height:105px;object-fit:cover;border-radius:6px;">' +
+          '<button type="button" onclick="quitarFotoRenovacion(' + index + ')" aria-label="Eliminar imagen ' + (index + 1) + '" title="Eliminar esta imagen" style="position:absolute;top:7px;right:7px;width:27px;height:27px;border:0;border-radius:50%;background:#b91c1c;color:#fff;font-weight:900;cursor:pointer;">×</button>' +
+          '<small style="display:block;text-align:center;color:#475569;margin-top:4px;">Imagen ' + (index + 1) + '</small></div>';
+      }).join('');
+    }
+
+    function agregarFotosRenovacion(input) {
+      var archivos = Array.prototype.slice.call(input.files || []);
+      if (!archivos.length) return;
+      var disponibles = 8 - fotosRenovacionTemporales.length;
+      if (disponibles <= 0) {
+        alert('Puedes adjuntar hasta 8 imágenes por renovación.');
+        input.value = '';
+        return;
+      }
+      if (archivos.length > disponibles) {
+        alert('El máximo es 8 imágenes. Solo se agregarán las primeras ' + disponibles + '.');
+        archivos = archivos.slice(0, disponibles);
+      }
+      Promise.all(archivos.map(function(file) {
+        return new Promise(function(resolve, reject) {
+          if (!file.type || file.type.indexOf('image/') !== 0) { reject(new Error('Solo se permiten archivos de imagen.')); return; }
+          if (file.size > 12 * 1024 * 1024) { reject(new Error('Cada imagen debe pesar menos de 12 MB.')); return; }
+          var reader = new FileReader();
+          reader.onerror = function() { reject(new Error('No se pudo leer una de las imágenes.')); };
+          reader.onload = function(ev) {
+            var img = new Image();
+            img.onerror = function() { reject(new Error('Una imagen no se pudo procesar.')); };
+            img.onload = function() {
+              try {
+                var max = 1600, scale = Math.min(1, max / Math.max(img.width, img.height));
+                var canvas = document.createElement('canvas');
+                canvas.width = Math.max(1, Math.round(img.width * scale));
+                canvas.height = Math.max(1, Math.round(img.height * scale));
+                canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
+                resolve(canvas.toDataURL('image/jpeg', 0.82));
+              } catch (err) { reject(err); }
+            };
+            img.src = ev.target.result;
+          };
+          reader.readAsDataURL(file);
+        });
+      })).then(function(resultados) {
+        fotosRenovacionTemporales = fotosRenovacionTemporales.concat(resultados).slice(0, 8);
+        renderFotosRenovacion();
+      }).catch(function(err) {
+        alert(err.message || 'No se pudieron cargar las imágenes.');
+      }).finally(function() {
+        input.value = '';
+      });
+    }
+
+    function quitarFotoRenovacion(index) {
+      if (index < 0 || index >= fotosRenovacionTemporales.length) return;
+      fotosRenovacionTemporales.splice(index, 1);
+      renderFotosRenovacion();
     }
 
     function cerrarModalRenovacion() {
@@ -7852,7 +7923,8 @@ window.iniciarPadFirma = iniciarPadFirma;
         balancePendiente: totalPagar,
         fechaInicio: fechaInicio,
         fechaTermino: fechaTerminoStr,
-        fotoConfirmacion: fotoConfirmacionTemporal,
+        fotoConfirmacion: fotosRenovacionTemporales[0] || fotoConfirmacionTemporal || "",
+        fotoConfirmaciones: fotosRenovacionTemporales.slice(),
         firma: clienteObj ? clienteObj.firma : "",
         estado: 'Activo'
       };
