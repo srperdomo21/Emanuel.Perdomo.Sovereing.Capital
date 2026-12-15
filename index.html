@@ -13427,7 +13427,7 @@ document.addEventListener('DOMContentLoaded', function() {
    <label style="display:block;font-weight:700;font-size:.82rem;margin:10px 0 5px;">Teléfono</label><input id="pscRegTelefono" type="tel" maxlength="40" autocomplete="tel" style="width:100%;padding:12px;border:1px solid #cbd5e1;border-radius:10px;box-sizing:border-box;">
    <label style="display:block;font-weight:700;font-size:.82rem;margin:10px 0 5px;">Dirección</label><input id="pscRegDireccion" maxlength="220" autocomplete="street-address" style="width:100%;padding:12px;border:1px solid #cbd5e1;border-radius:10px;box-sizing:border-box;">
    <label style="display:block;font-weight:700;font-size:.82rem;margin:10px 0 5px;">RNC (opcional)</label><input id="pscRegRnc" maxlength="30" style="width:100%;padding:12px;border:1px solid #cbd5e1;border-radius:10px;box-sizing:border-box;">
-   <label style="display:block;font-weight:700;font-size:.82rem;margin:10px 0 5px;">Contraseña *</label><input id="pscRegPassword" type="password" required minlength="8" autocomplete="new-password" style="width:100%;padding:12px;border:1px solid #cbd5e1;border-radius:10px;box-sizing:border-box;">
+   <label style="display:block;font-weight:700;font-size:.82rem;margin:10px 0 5px;">Contraseña *</label><input id="pscRegEmpresaPassword" type="password" required minlength="8" autocomplete="new-password" style="width:100%;padding:12px;border:1px solid #cbd5e1;border-radius:10px;box-sizing:border-box;">
    <p style="font-size:.75rem;color:#64748b;">Usa al menos 8 caracteres. Se enviará un correo para verificar la cuenta si la verificación está activada.</p>
    <button id="pscBtnCrearEmpresa" type="submit" style="width:100%;padding:13px;border:0;border-radius:10px;background:#10243f;color:#fff;font-weight:800;">Crear cuenta y empresa</button>
    <button type="button" onclick="pscCompletarRegistroEmpresa()" style="width:100%;margin-top:9px;padding:11px;border:1px solid #cbd5e1;border-radius:10px;background:#fff;color:#10243f;font-weight:700;">Ya verifiqué mi correo</button>
@@ -13439,7 +13439,7 @@ document.addEventListener('DOMContentLoaded', function() {
 (function(){
  function val(id){var e=document.getElementById(id);return e?e.value.trim():'';}
  function estado(msg,error){var e=document.getElementById('pscRegistroEmpresaEstado');if(e){e.textContent=msg;e.style.color=error?'#b91c1c':'#166534';}}
- function datos(){return {empresa:val('pscRegEmpresaNombre'),propietario:val('pscRegPropietario'),email:val('pscRegEmail').toLowerCase(),telefono:val('pscRegTelefono'),direccion:val('pscRegDireccion'),rnc:val('pscRegRnc'),password:val('pscRegPassword')};}
+ function datos(){return {empresa:val('pscRegEmpresaNombre'),propietario:val('pscRegPropietario'),email:val('pscRegEmail').toLowerCase(),telefono:val('pscRegTelefono'),direccion:val('pscRegDireccion'),rnc:val('pscRegRnc'),password:val('pscRegEmpresaPassword')};}
  function guardarPendiente(d){try{localStorage.setItem('psc_registro_empresa_pendiente',JSON.stringify({empresa:d.empresa,propietario:d.propietario,email:d.email,telefono:d.telefono,direccion:d.direccion,rnc:d.rnc}));}catch(e){}}
  async function finalizar(){
   if(!window.pscSupabaseClient)throw new Error('No se pudo conectar con Supabase. Recarga la aplicación.');
@@ -13474,7 +13474,7 @@ document.addEventListener('DOMContentLoaded', function() {
  window.pscCompletarRegistroEmpresa=async function(){
   try{
    var raw=localStorage.getItem('psc_registro_empresa_pendiente');if(!raw)throw new Error('No hay un registro pendiente en este dispositivo.');
-   var d=JSON.parse(raw);var r=await window.pscSupabaseClient.auth.signInWithPassword({email:d.email,password:val('pscRegPassword')});
+   var d=JSON.parse(raw);var r=await window.pscSupabaseClient.auth.signInWithPassword({email:d.email,password:val('pscRegEmpresaPassword')});
    if(r.error)throw r.error;await finalizar();
   }catch(e){estado(e.message||'No se pudo completar el registro.',true);}
  };
