@@ -13427,7 +13427,11 @@ document.addEventListener('DOMContentLoaded', function() {
    <label style="display:block;font-weight:700;font-size:.82rem;margin:10px 0 5px;">Teléfono</label><input id="pscRegTelefono" type="tel" maxlength="40" autocomplete="tel" style="width:100%;padding:12px;border:1px solid #cbd5e1;border-radius:10px;box-sizing:border-box;">
    <label style="display:block;font-weight:700;font-size:.82rem;margin:10px 0 5px;">Dirección</label><input id="pscRegDireccion" maxlength="220" autocomplete="street-address" style="width:100%;padding:12px;border:1px solid #cbd5e1;border-radius:10px;box-sizing:border-box;">
    <label style="display:block;font-weight:700;font-size:.82rem;margin:10px 0 5px;">RNC (opcional)</label><input id="pscRegRnc" maxlength="30" style="width:100%;padding:12px;border:1px solid #cbd5e1;border-radius:10px;box-sizing:border-box;">
-   <label style="display:block;font-weight:700;font-size:.82rem;margin:10px 0 5px;">Contraseña *</label><input id="pscRegEmpresaPassword" type="password" required minlength="8" autocomplete="new-password" style="width:100%;padding:12px;border:1px solid #cbd5e1;border-radius:10px;box-sizing:border-box;">
+   <label for="pscRegEmpresaPassword" style="display:block;font-weight:700;font-size:.82rem;margin:10px 0 5px;">Contraseña *</label>
+   <div style="display:flex;align-items:stretch;gap:0;width:100%;">
+    <input id="pscRegEmpresaPassword" type="password" required minlength="8" autocomplete="new-password" style="flex:1;min-width:0;padding:12px;border:1px solid #cbd5e1;border-right:0;border-radius:10px 0 0 10px;box-sizing:border-box;">
+    <button id="pscToggleEmpresaPassword" type="button" onclick="pscAlternarVisibilidadClaveEmpresa()" aria-label="Mostrar contraseña" aria-pressed="false" style="width:52px;border:1px solid #cbd5e1;border-left:0;border-radius:0 10px 10px 0;background:#f8fafc;color:#10243f;font-size:21px;cursor:pointer;" title="Mostrar u ocultar contraseña">👁️</button>
+   </div>
    <p style="font-size:.75rem;color:#64748b;">Usa al menos 8 caracteres. Se enviará un correo para verificar la cuenta si la verificación está activada.</p>
    <button id="pscBtnCrearEmpresa" type="submit" style="width:100%;padding:13px;border:0;border-radius:10px;background:#10243f;color:#fff;font-weight:800;">Crear cuenta y empresa</button>
    <button type="button" onclick="pscCompletarRegistroEmpresa()" style="width:100%;margin-top:9px;padding:11px;border:1px solid #cbd5e1;border-radius:10px;background:#fff;color:#10243f;font-weight:700;">Ya verifiqué mi correo</button>
@@ -13458,7 +13462,17 @@ document.addEventListener('DOMContentLoaded', function() {
  }
  window.pscAbrirRegistroEmpresa=function(){var m=document.getElementById('pscRegistroEmpresaModal');if(m)m.style.display='flex';};
  window.pscCerrarRegistroEmpresa=function(){var m=document.getElementById('pscRegistroEmpresaModal');if(m)m.style.display='none';};
- window.pscRegistrarEmpresa=async function(ev){
+ window.pscAlternarVisibilidadClaveEmpresa=function(){
+  var campo=document.getElementById('pscRegEmpresaPassword');
+  var boton=document.getElementById('pscToggleEmpresaPassword');
+  if(!campo||!boton)return;
+  var mostrar=campo.type==='password';
+  campo.type=mostrar?'text':'password';
+  boton.textContent=mostrar?'🙈':'👁️';
+  boton.setAttribute('aria-label',mostrar?'Ocultar contraseña':'Mostrar contraseña');
+  boton.setAttribute('aria-pressed',mostrar?'true':'false');
+};
+window.pscRegistrarEmpresa=async function(ev){
   if(ev)ev.preventDefault();var b=document.getElementById('pscBtnCrearEmpresa');var d=datos();
   if(d.password.length<8){estado('La contraseña debe tener al menos 8 caracteres.',true);return;}
   if(b){b.disabled=true;b.textContent='Creando cuenta…';}
