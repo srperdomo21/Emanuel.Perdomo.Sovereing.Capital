@@ -1400,6 +1400,7 @@ img { max-width:100%; }
           <button type="button" onclick="pscRecuperarCedulaDesdeLogin()" style="display:block;margin:12px auto 0;border:0;background:transparent;color:#1e3a8a;text-decoration:underline;font-weight:700;">¿Olvidaste tu contraseña?</button>
           <p class="login-footer-note">Sesión 12 h · auditoría local/servidor · borra solo con empresa_id. Ejecuta supabase-seguridad-rls.sql en Supabase.</p>
         </form>
+        <div style="margin-top:10px;text-align:center;"><button type="button" onclick="pscAbrirRegistroEmpresa()" style="width:100%;padding:13px;border:0;border-radius:10px;background:linear-gradient(135deg,#d4af37,#f1d98a);color:#10243f;font-weight:800;cursor:pointer;">＋ Crear mi empresa</button><p style="margin:7px 0 0;color:#64748b;font-size:.76rem;">Registra tu financiera y obtén tu acceso de propietario.</p></div>
         <div class="psc-login-client-actions" style="margin-top:14px;padding-top:14px;border-top:1px solid #e2e8f0;text-align:center;">
           <button type="button" onclick="pscAbrirPortalCliente('registro')" style="width:100%;padding:12px;border:1px solid #c9a84c;border-radius:10px;background:#fff;color:#10243f;font-weight:700;cursor:pointer;">¿No tienes cuenta? Crear mi cuenta</button>
         </div>
@@ -13421,6 +13422,73 @@ document.addEventListener('DOMContentLoaded', function() {
     try{var r=await supabase.from('solicitudes_prestamos').update({estado:'RECHAZADO'}).eq('id',x.id).eq('empresa_id',pscEmpresaSolicitud()).eq('estado','PENDIENTE');if(r.error)throw r.error;window.pscCerrarRevisionSolicitud();await window.pscCargarSolicitudesPrestamo();}
     catch(e){alert('No se pudo rechazar la solicitud: '+(e.message||e));}
   };
+})();
+</script>
+
+
+<!-- Registro SaaS de empresa: el propietario queda asociado al usuario autenticado -->
+<div id="pscRegistroEmpresaModal" class="modal-overlay" style="display:none;z-index:10090;align-items:center;justify-content:center;padding:16px;">
+ <div class="modal-box" style="width:100%;max-width:480px;max-height:92vh;overflow:auto;background:#fff;color:#10243f;border-radius:18px;padding:22px;box-sizing:border-box;">
+  <div style="display:flex;justify-content:space-between;align-items:center;"><div><div style="font-size:.72rem;letter-spacing:1.4px;color:#9b7b2f;font-weight:800;">SOVEREIGN CAPITAL · SAAS</div><h3 style="margin:5px 0;">Crear mi empresa</h3></div><button type="button" onclick="pscCerrarRegistroEmpresa()" style="border:0;background:#eef2f7;border-radius:9px;padding:8px 12px;font-size:20px;">×</button></div>
+  <p style="color:#64748b;font-size:.88rem;line-height:1.45;">Crea tu cuenta de propietario. Tu empresa tendrá su propio espacio de trabajo.</p>
+  <form id="pscFormRegistroEmpresa" onsubmit="pscRegistrarEmpresa(event)">
+   <label style="display:block;font-weight:700;font-size:.82rem;margin:10px 0 5px;">Nombre de la empresa *</label><input id="pscRegEmpresaNombre" required maxlength="120" autocomplete="organization" style="width:100%;padding:12px;border:1px solid #cbd5e1;border-radius:10px;box-sizing:border-box;">
+   <label style="display:block;font-weight:700;font-size:.82rem;margin:10px 0 5px;">Nombre del propietario *</label><input id="pscRegPropietario" required maxlength="120" autocomplete="name" style="width:100%;padding:12px;border:1px solid #cbd5e1;border-radius:10px;box-sizing:border-box;">
+   <label style="display:block;font-weight:700;font-size:.82rem;margin:10px 0 5px;">Correo electrónico *</label><input id="pscRegEmail" type="email" required maxlength="180" autocomplete="email" style="width:100%;padding:12px;border:1px solid #cbd5e1;border-radius:10px;box-sizing:border-box;">
+   <label style="display:block;font-weight:700;font-size:.82rem;margin:10px 0 5px;">Teléfono</label><input id="pscRegTelefono" type="tel" maxlength="40" autocomplete="tel" style="width:100%;padding:12px;border:1px solid #cbd5e1;border-radius:10px;box-sizing:border-box;">
+   <label style="display:block;font-weight:700;font-size:.82rem;margin:10px 0 5px;">Dirección</label><input id="pscRegDireccion" maxlength="220" autocomplete="street-address" style="width:100%;padding:12px;border:1px solid #cbd5e1;border-radius:10px;box-sizing:border-box;">
+   <label style="display:block;font-weight:700;font-size:.82rem;margin:10px 0 5px;">RNC (opcional)</label><input id="pscRegRnc" maxlength="30" style="width:100%;padding:12px;border:1px solid #cbd5e1;border-radius:10px;box-sizing:border-box;">
+   <label style="display:block;font-weight:700;font-size:.82rem;margin:10px 0 5px;">Contraseña *</label><input id="pscRegPassword" type="password" required minlength="8" autocomplete="new-password" style="width:100%;padding:12px;border:1px solid #cbd5e1;border-radius:10px;box-sizing:border-box;">
+   <p style="font-size:.75rem;color:#64748b;">Usa al menos 8 caracteres. Se enviará un correo para verificar la cuenta si la verificación está activada.</p>
+   <button id="pscBtnCrearEmpresa" type="submit" style="width:100%;padding:13px;border:0;border-radius:10px;background:#10243f;color:#fff;font-weight:800;">Crear cuenta y empresa</button>
+   <button type="button" onclick="pscCompletarRegistroEmpresa()" style="width:100%;margin-top:9px;padding:11px;border:1px solid #cbd5e1;border-radius:10px;background:#fff;color:#10243f;font-weight:700;">Ya verifiqué mi correo</button>
+   <p id="pscRegistroEmpresaEstado" role="status" aria-live="polite" style="font-size:.82rem;line-height:1.4;color:#475569;"></p>
+  </form>
+ </div>
+</div>
+<script>
+(function(){
+ function val(id){var e=document.getElementById(id);return e?e.value.trim():'';}
+ function estado(msg,error){var e=document.getElementById('pscRegistroEmpresaEstado');if(e){e.textContent=msg;e.style.color=error?'#b91c1c':'#166534';}}
+ function datos(){return {empresa:val('pscRegEmpresaNombre'),propietario:val('pscRegPropietario'),email:val('pscRegEmail').toLowerCase(),telefono:val('pscRegTelefono'),direccion:val('pscRegDireccion'),rnc:val('pscRegRnc'),password:val('pscRegPassword')};}
+ function guardarPendiente(d){try{localStorage.setItem('psc_registro_empresa_pendiente',JSON.stringify({empresa:d.empresa,propietario:d.propietario,email:d.email,telefono:d.telefono,direccion:d.direccion,rnc:d.rnc}));}catch(e){}}
+ async function finalizar(){
+  if(!window.pscSupabaseClient)throw new Error('No se pudo conectar con Supabase. Recarga la aplicación.');
+  var auth=await window.pscSupabaseClient.auth.getUser();if(auth.error)throw auth.error;
+  if(!auth.data.user)throw new Error('Primero verifica tu correo y luego pulsa “Ya verifiqué mi correo”.');
+  var raw=localStorage.getItem('psc_registro_empresa_pendiente');if(!raw)throw new Error('No encontramos los datos pendientes. Completa el formulario nuevamente.');
+  var d=JSON.parse(raw);
+  var r=await window.pscSupabaseClient.rpc('psc_registrar_empresa_propietario',{p_nombre_empresa:d.empresa,p_nombre_propietario:d.propietario,p_telefono:d.telefono||null,p_direccion:d.direccion||null,p_rnc:d.rnc||null,p_moneda:'RD$'});
+  if(r.error)throw r.error;
+  localStorage.removeItem('psc_registro_empresa_pendiente');
+  estado('Empresa creada. Tu acceso de Superadministrador está listo. Inicia sesión con tu correo y contraseña.',false);
+  var u=document.getElementById('loginUsuario');if(u)u.value=d.email;
+  var p=document.getElementById('loginPassword');if(p&&d.password)p.value=d.password;
+  alert('Empresa registrada correctamente. Ya puedes iniciar sesión como Superadministrador.');
+  pscCerrarRegistroEmpresa();
+ }
+ window.pscAbrirRegistroEmpresa=function(){var m=document.getElementById('pscRegistroEmpresaModal');if(m)m.style.display='flex';};
+ window.pscCerrarRegistroEmpresa=function(){var m=document.getElementById('pscRegistroEmpresaModal');if(m)m.style.display='none';};
+ window.pscRegistrarEmpresa=async function(ev){
+  if(ev)ev.preventDefault();var b=document.getElementById('pscBtnCrearEmpresa');var d=datos();
+  if(d.password.length<8){estado('La contraseña debe tener al menos 8 caracteres.',true);return;}
+  if(b){b.disabled=true;b.textContent='Creando cuenta…';}
+  try{
+   guardarPendiente(d);
+   var r=await window.pscSupabaseClient.auth.signUp({email:d.email,password:d.password,options:{data:{nombre:d.propietario}}});
+   if(r.error)throw r.error;
+   if(r.data.session){await finalizar();}
+   else estado('Cuenta creada. Verifica el correo que enviamos y luego vuelve aquí para pulsar “Ya verifiqué mi correo”.',false);
+  }catch(e){estado(e.message||'No se pudo crear la cuenta.',true);}
+  finally{if(b){b.disabled=false;b.textContent='Crear cuenta y empresa';}}
+ };
+ window.pscCompletarRegistroEmpresa=async function(){
+  try{
+   var raw=localStorage.getItem('psc_registro_empresa_pendiente');if(!raw)throw new Error('No hay un registro pendiente en este dispositivo.');
+   var d=JSON.parse(raw);var r=await window.pscSupabaseClient.auth.signInWithPassword({email:d.email,password:val('pscRegPassword')});
+   if(r.error)throw r.error;await finalizar();
+  }catch(e){estado(e.message||'No se pudo completar el registro.',true);}
+ };
 })();
 </script>
 
