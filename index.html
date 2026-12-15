@@ -3868,36 +3868,29 @@ async function sincronizarConNube() {
   try {
     console.log("🔄 Iniciando sincronización con Supabase...");
     
-    // 1. Descargar Empresas
-    const fetchEmpresas = supabase.from('empresas').select('*').order('id');
-    const { data: empresas, error: errEmp } = await Promise.race([
-        fetchEmpresas, 
+    // 1. Recuperar únicamente el tenant de la sesión actual. Nunca listar otras empresas.
+    if (!empresaIdActual) {
+      try {
+        var savedSession = JSON.parse(localStorage.getItem('psc_sesion') || '{}');
+        if (savedSession.empresa_id) empresaIdActual = savedSession.empresa_id;
+      } catch (_) {}
+    }
+    if (!empresaIdActual) {
+      empresasGlobalesDB = [];
+      console.warn('Sin empresa autenticada: no se consultan datos de ningún tenant.');
+      return;
+    }
+    const companyFields = 'id,nombre,rnc,cedula,fechaPago,estado,requierePago,colorPrimario,logo,plan,limiteCobradores,telefono,color_primario,activa,sin_pago,direccion,email_contacto,moneda';
+    const fetchEmpresas = supabase.from('empresas').select(companyFields).eq('id', empresaIdActual).maybeSingle();
+    const { data: empresaTenant, error: errEmp } = await Promise.race([
+        fetchEmpresas,
         new Promise((_, reject) => setTimeout(() => reject(new Error("Timeout de red")), 10000))
     ]);
-
     if (errEmp) throw errEmp;
-    empresasGlobalesDB = empresas || [];
-    
+    if (!empresaTenant) throw new Error('La sesión no tiene acceso a su empresa.');
+    empresasGlobalesDB = [empresaTenant];
+    empresaActual = empresaTenant.nombre || empresaActual;
     if (typeof actualizarSelectsLoginEmpresa === 'function') actualizarSelectsLoginEmpresa();
-
-    // 🔥 ARREGLO: Recuperar el ID de la empresa si se recargó la página
-    if (!empresaIdActual && empresaActual) {
-  const empEncontrada = empresasGlobalesDB.find(function(e) { return e.nombre === empresaActual; });
-  if (empEncontrada) {
-    empresaIdActual = empEncontrada.id;
-  }
-}
-
-
-// SI AÚN NO HAY ID DE EMPRESA, TOMA LA PRIMERA QUE HAYA EN LA BASE DE DATOS
-if (!empresaIdActual && empresasGlobalesDB.length > 0) {
-    const primeraEmpresa = empresasGlobalesDB[0];
-    empresaActual = primeraEmpresa.nombre;
-    empresaIdActual = primeraEmpresa.id;
-    localStorage.setItem('psc_empresa_activa', empresaActual);
-}
-
-if (!empresaIdActual) return;  
 
     // 2. Cargar TODAS las tablas en paralelo
     const promesas = [
@@ -5373,7 +5366,7 @@ async function realizarLogin(e) {
     nombreUsuarioActual = profile.nombre || profile.username || username;
     zonaUsuarioActual = Array.isArray(profile.zonas) && profile.zonas.length ? profile.zonas[0] :
       (role === 'SuperAdmin' ? 'Todas las Zonas (Global)' : 'Todas las Zonas (Oficina)');
-    var company = await window.supabase.from('empresas').select('*').eq('id',profile.empresa_id).maybeSingle();
+    var company = await window.supabase.from('empresas').select('id,nombre,rnc,cedula,fechaPago,estado,requierePago,colorPrimario,logo,plan,limiteCobradores,telefono,color_primario,activa,sin_pago,direccion,email_contacto,moneda').eq('id',profile.empresa_id).maybeSingle();
     if (company.error) throw company.error;
     if (!company.data) throw new Error('No se pudo cargar la empresa autorizada para esta cuenta.');
     var normalizedCompany = typeof normalizarClavesEmpresa === 'function' ? normalizarClavesEmpresa(company.data) : company.data;
@@ -5450,22 +5443,18 @@ function guardarSesionLocal() {
         return;
     }
     
-    // Encriptamos la contraseña si la librería bcrypt está disponible
-    var claveFinal = (typeof hashPassword === 'function') ? hashPassword(nuevaClave) : nuevaClave;
-
     try {
-        if (rolUsuarioActual === 'SuperAdmin') {
-            await supabase.from('usuarios').update({ password_hash: claveFinal }).eq('rol', 'superadmin');
-        } else if (rolUsuarioActual === 'admin') {
-            await supabase.from('empresas').update({ passwordAdmin: claveFinal, password_hash: null }).eq('id', empresaIdActual);
-        } else {
-            alert("Solo los administradores pueden cambiar sus contraseñas desde aquí.");
+        if (!['SuperAdmin', 'admin'].includes(rolUsuarioActual)) {
+            alert("Solo el Superadministrador o Administrador de la empresa puede cambiar su contraseña.");
             return;
         }
-        alert("✅ Contraseña actualizada con éxito. Úsala la próxima vez que inicies sesión.");
+        if (!supabase || !supabase.auth) throw new Error('La sesión segura no está disponible.');
+        var result = await supabase.auth.updateUser({ password: nuevaClave });
+        if (result.error) throw result.error;
+        alert("✅ Contraseña actualizada en Supabase Auth. La próxima vez inicia sesión con la nueva clave.");
     } catch(e) {
         console.error(e);
-        alert("Error al cambiar contraseña: " + e.message);
+        alert("No se pudo actualizar la contraseña: " + (e.message || e));
     }
 }
     
