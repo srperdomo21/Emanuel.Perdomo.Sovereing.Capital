@@ -37,7 +37,7 @@ create policy psc_empresa_miembro_update on public.empresas
 
 -- Quitar acceso general a columnas sensibles heredadas de contraseñas.
 revoke select,insert,update,delete on public.empresas from anon,authenticated;
-grant select (id,nombre,rnc,cedula,"fechaPago",estado,requierePago,"colorPrimario",logo,
+grant select (id,nombre,rnc,cedula,"fechaPago",estado,"requierePago","colorPrimario",logo,
   plan,"limiteCobradores",telefono,color_primario,activa,sin_pago,direccion,email_contacto,moneda)
   on public.empresas to authenticated;
 grant update (nombre,rnc,cedula,colorPrimario,color_primario,logo,telefono,direccion,email_contacto,moneda)
