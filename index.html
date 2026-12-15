@@ -13423,7 +13423,7 @@ document.addEventListener('DOMContentLoaded', function() {
   <form id="pscFormRegistroEmpresa" onsubmit="pscRegistrarEmpresa(event)">
    <label style="display:block;font-weight:700;font-size:.82rem;margin:10px 0 5px;">Nombre de la empresa *</label><input id="pscRegEmpresaNombre" required maxlength="120" autocomplete="organization" style="width:100%;padding:12px;border:1px solid #cbd5e1;border-radius:10px;box-sizing:border-box;">
    <label style="display:block;font-weight:700;font-size:.82rem;margin:10px 0 5px;">Nombre del propietario *</label><input id="pscRegPropietario" required maxlength="120" autocomplete="name" style="width:100%;padding:12px;border:1px solid #cbd5e1;border-radius:10px;box-sizing:border-box;">
-   <label style="display:block;font-weight:700;font-size:.82rem;margin:10px 0 5px;">Correo electrónico *</label><input id="pscRegEmail" type="email" required maxlength="180" autocomplete="email" style="width:100%;padding:12px;border:1px solid #cbd5e1;border-radius:10px;box-sizing:border-box;">
+   <label style="display:block;font-weight:700;font-size:.82rem;margin:10px 0 5px;">Correo electrónico *</label><input id="pscRegEmpresaEmail" type="email" required maxlength="180" autocomplete="email" style="width:100%;padding:12px;border:1px solid #cbd5e1;border-radius:10px;box-sizing:border-box;">
    <label style="display:block;font-weight:700;font-size:.82rem;margin:10px 0 5px;">Teléfono</label><input id="pscRegTelefono" type="tel" maxlength="40" autocomplete="tel" style="width:100%;padding:12px;border:1px solid #cbd5e1;border-radius:10px;box-sizing:border-box;">
    <label style="display:block;font-weight:700;font-size:.82rem;margin:10px 0 5px;">Dirección</label><input id="pscRegDireccion" maxlength="220" autocomplete="street-address" style="width:100%;padding:12px;border:1px solid #cbd5e1;border-radius:10px;box-sizing:border-box;">
    <label style="display:block;font-weight:700;font-size:.82rem;margin:10px 0 5px;">RNC (opcional)</label><input id="pscRegRnc" maxlength="30" style="width:100%;padding:12px;border:1px solid #cbd5e1;border-radius:10px;box-sizing:border-box;">
@@ -13443,7 +13443,7 @@ document.addEventListener('DOMContentLoaded', function() {
 (function(){
  function val(id){var e=document.getElementById(id);return e?e.value.trim():'';}
  function estado(msg,error){var e=document.getElementById('pscRegistroEmpresaEstado');if(e){e.textContent=msg;e.style.color=error?'#b91c1c':'#166534';}}
- function datos(){return {empresa:val('pscRegEmpresaNombre'),propietario:val('pscRegPropietario'),email:val('pscRegEmail').toLowerCase(),telefono:val('pscRegTelefono'),direccion:val('pscRegDireccion'),rnc:val('pscRegRnc'),password:val('pscRegEmpresaPassword')};}
+ function datos(){return {empresa:val('pscRegEmpresaNombre'),propietario:val('pscRegPropietario'),email:val('pscRegEmpresaEmail').toLowerCase(),telefono:val('pscRegTelefono'),direccion:val('pscRegDireccion'),rnc:val('pscRegRnc'),password:val('pscRegEmpresaPassword')};}
  function guardarPendiente(d){try{localStorage.setItem('psc_registro_empresa_pendiente',JSON.stringify({empresa:d.empresa,propietario:d.propietario,email:d.email,telefono:d.telefono,direccion:d.direccion,rnc:d.rnc}));}catch(e){}}
  async function finalizar(){
   if(!window.pscSupabaseClient)throw new Error('No se pudo conectar con Supabase. Recarga la aplicación.');
