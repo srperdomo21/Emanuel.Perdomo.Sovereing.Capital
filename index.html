@@ -5511,7 +5511,7 @@ if (rolUsuarioActual === 'cobrador') {
   // 1. Protegemos la actualización del Badge del Rol
   if (badgeRol) {
     if (rolUsuarioActual === 'SuperAdmin') {
-      badgeRol.innerText = "👑 SUPER ADMIN (GLOBAL)";
+      badgeRol.innerText = "👑 SUPERADMIN DE EMPRESA";
       badgeRol.style.background = "var(--danger)";
     } else if (rolUsuarioActual === 'admin') {
       badgeRol.innerText = "👑 ADMIN (" + empresaActual.toUpperCase() + ")";
@@ -5536,7 +5536,7 @@ if (rolUsuarioActual === 'cobrador') {
 
   // 3. Protegemos el botón de Super Admin
   if (btnSuperAdminMenu) {
-    btnSuperAdminMenu.style.display = (rolUsuarioActual === 'SuperAdmin') ? 'flex' : 'none';
+    btnSuperAdminMenu.style.display = 'none'; // La administración global de otras empresas pertenece al panel de plataforma, no al tenant.
   }
 
   // Llamadas a otras funciones de verificación
