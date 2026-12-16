@@ -3931,9 +3931,18 @@ const resultados = resultadosRaw.map((r, i) => {
       }
       return r.data;
     }
-    clientesDB = asignarResultadoSeguro(0, clientesDB, 'clientes');
-    prestamosDB = asignarResultadoSeguro(1, prestamosDB, 'préstamos');
-    cobrosDB = asignarResultadoSeguro(2, cobrosDB, 'cobros');
+    // Clientes, préstamos y cobros forman una sola cartera: se actualizan juntos.
+    // Si cualquiera falla, se conserva el último conjunto coherente para evitar tablero en cero.
+    var carteraValida = [0,1,2].every(function(i) {
+      return resultados[i] && !resultados[i].error && Array.isArray(resultados[i].data);
+    });
+    if (carteraValida) {
+      clientesDB = resultados[0].data;
+      prestamosDB = resultados[1].data;
+      cobrosDB = resultados[2].data;
+    } else {
+      console.warn('Lectura incompleta de cartera: se conservan clientes, préstamos y cobros cargados previamente.');
+    }
     gastosDB = asignarResultadoSeguro(3, gastosDB, 'gastos');
     zonasDB = asignarResultadoSeguro(4, zonasDB, 'rutas');
     empleadosDB = asignarResultadoSeguro(5, empleadosDB, 'empleados');
@@ -7058,8 +7067,7 @@ window.iniciarPadFirma = iniciarPadFirma;
       var total = Number(prestamo.totalPagar);
       if (!isFinite(total) || total <= 0) return false;
       var balance = Number(prestamo.balancePendiente);
-      if ((prestamo.balancePendiente !== null && prestamo.balancePendiente !== '' && isFinite(balance) && balance <= 0) ||
-          String(prestamo.estado || '').toLowerCase() === 'finalizado') return true;
+      if (prestamo.balancePendiente !== null && prestamo.balancePendiente !== '' && isFinite(balance) && balance <= 0) return true;
       var cobrado = (Array.isArray(cobrosDB) ? cobrosDB : []).reduce(function(suma, cobro) {
         if (cobro && String(cobro.prestamoId) === String(prestamo.id)) return suma + (Number(cobro.monto) || 0);
         return suma;
