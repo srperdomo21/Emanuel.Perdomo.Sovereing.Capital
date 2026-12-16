@@ -7149,6 +7149,13 @@ window.iniciarPadFirma = iniciarPadFirma;
 
   function prestamoEstaSaldado(p) {
     if (!p) return false;
+    // El balance guardado puede quedar desactualizado; contrastar con cobros reales del préstamo.
+    var total = Number(p.totalPagar);
+    var cobrosPrestamo = (Array.isArray(cobrosDB) ? cobrosDB : []).filter(function(c) {
+      return c && String(c.prestamoId) === String(p.id);
+    });
+    var totalCobrado = cobrosPrestamo.reduce(function(s, c) { return s + (Number(c.monto) || 0); }, 0);
+    if (isFinite(total) && total > 0 && totalCobrado >= total - 0.01) return true;
     var balance = Number(p.balancePendiente);
     return (p.balancePendiente !== null && p.balancePendiente !== '' && isFinite(balance) && balance <= 0) ||
       String(p.estado || '').toLowerCase() === 'finalizado';
@@ -8188,7 +8195,14 @@ document.getElementById('recMora').innerText = pago.mora.toFixed(2);
       document.getElementById('recFechaInicio').innerText = prestamo ? (prestamo.fechaInicio || 'N/A') : 'N/A';
       document.getElementById('recFechaTermino').innerText = prestamo ? (prestamo.fechaTermino || 'N/A') : 'N/A';
       document.getElementById('recNota').innerText = pago.nota || '';
-      var prestamoSaldado = !!(prestamo && (parseFloat(pago.balanceRestante) <= 0 || parseFloat(prestamo.balancePendiente) <= 0 || prestamo.estado === 'Finalizado'));
+      var totalPrestamo = prestamo ? Number(prestamo.totalPagar) : NaN;
+      var cobradoPrestamo = prestamo ? (cobrosDB || []).filter(function(c) { return c && String(c.prestamoId) === String(prestamo.id); }).reduce(function(s, c) { return s + (Number(c.monto) || 0); }, 0) : 0;
+      var prestamoSaldado = !!(prestamo && (
+        (isFinite(totalPrestamo) && totalPrestamo > 0 && cobradoPrestamo >= totalPrestamo - 0.01) ||
+        parseFloat(pago.balanceRestante) <= 0 ||
+        parseFloat(prestamo.balancePendiente) <= 0 ||
+        String(prestamo.estado || '').toLowerCase() === 'finalizado'
+      ));
       var filaEstadoSaldo = document.getElementById('recEstadoSaldoFila');
       if (filaEstadoSaldo) filaEstadoSaldo.style.display = prestamoSaldado ? 'block' : 'none';
       if (prestamoSaldado) document.getElementById('recEstadoSaldo').innerText = 'SALDO — PRÉSTAMO PAGADO';
