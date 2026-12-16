@@ -7234,9 +7234,9 @@ window.iniciarPadFirma = iniciarPadFirma;
       : '<button class="btn btn-success btn-sm" style="width:100%;margin-bottom:8px;" onclick="showTab(\\'nuevoPrestamo\\', null); setTimeout(function(){ var s=document.getElementById(\\'pClienteSelect\\'); if(s){s.value=' + JSON.stringify(String(c.id)) + '; mostrarScoreEnPrestamo();} }, 200);">➕ Hacer Nuevo Préstamo</button>';
     var rolEliminarSaldado = String(rolUsuarioActual || '').toLowerCase().replace(/[ _-]+/g, '');
     var puedeEliminarSaldado = !c._sinFichaCliente && (rolEliminarSaldado === 'admin' || rolEliminarSaldado === 'administrador' || rolEliminarSaldado === 'superadmin');
+    var botonEliminar = puedeEliminarSaldado
       ? '<button class="btn btn-danger btn-sm" style="width:100%;" onclick="eliminarClienteSaldado(\\'' + escaparAtributoCliente(String(c.id)) + '\\')">🗑️ Eliminar cliente y sus registros</button>'
       : '';
-    return '<div style="background:#fff; padding:14px; border-radius:10px; border:1px solid #e2e8f0; border-left:5px solid #16a34a; box-shadow:0 2px 5px rgba(0,0,0,0.05);">' +
       '<div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">' +
         '<strong style="font-size:1rem; color:#1e293b;">👤 ' + (c.nombre || 'Cliente') + '</strong>' +
         '<span style="background:#dcfce7; color:#16a34a; padding:3px 8px; border-radius:20px; font-weight:800; font-size:0.75rem;">✅ SALDADO</span>' +
@@ -7245,6 +7245,7 @@ window.iniciarPadFirma = iniciarPadFirma;
       botonNuevo + botonEliminar +
     '</div>';
   }).join('');
+}
 
  
 async function eliminarClienteSaldado(id) {
@@ -7281,7 +7282,6 @@ async function eliminarClienteSaldado(id) {
     console.error('Error eliminando cliente saldado:', error);
     alert('No se pudo eliminar el cliente. No se ocultó de la lista. ' + (error && error.message ? error.message : 'Verifica tu conexión e inténtalo de nuevo.'));
   }
-}
 
 }
        
