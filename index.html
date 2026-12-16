@@ -3916,28 +3916,46 @@ async function sincronizarConNube() {
     // Usamos Promise.allSettled para evitar que un error detenga toda la carga
 const resultadosRaw = await Promise.allSettled(promesas);
 
-// Normalizamos los resultados para que el resto del código funcione igual
-const resultados = resultadosRaw.map(r => {
+// Conservamos los datos actuales si una consulta falla o devuelve vacío inesperadamente.
+const resultados = resultadosRaw.map((r, i) => {
   if (r.status === 'fulfilled') return r.value;
-  console.warn('Error en una consulta de Supabase:', r.reason);
-  return { data: [], error: r.reason };
+  console.warn('Error en una consulta de Supabase (índice ' + i + '):', r.reason);
+  return { data: null, error: r.reason };
 });
-    
-    // 3. ASIGNACIÓN DIRECTA
-    clientesDB = resultados[0].data || [];
-    prestamosDB = resultados[1].data || [];
-    cobrosDB = resultados[2].data || [];
-    gastosDB = resultados[3].data || [];
-    zonasDB = resultados[4].data || [];
-    empleadosDB = resultados[5].data || [];
-    cobradoresDB = resultados[6].data || [];
-    notasDB = resultados[7].data || [];
-    notificacionesDB = resultados[8].data || [];
-    inversionistasDB = resultados[9].data || [];
-    cuadresDB = resultados[11].data || [];
-    
-     
-    controlDiaDB = (resultados[10].data && resultados[10].data.length > 0) ? resultados[10].data[0] : { abierto: false, fondoInicial: 0, fecha: '', empleado: '', zona: '' };
+
+    // 3. ASIGNACIÓN SEGURA: nunca reemplazar una cartera existente por [] ante errores
+    function asignarTablaSegura(indice, actual, nombre) {
+      var resultado = resultados[indice];
+      if (!resultado || resultado.error || !Array.isArray(resultado.data)) {
+        console.warn('Se conserva ' + nombre + ': consulta no válida.', resultado && resultado.error);
+        return actual;
+      }
+      if (resultado.data.length === 0 && Array.isArray(actual) && actual.length > 0) {
+        console.warn('Se conserva ' + nombre + ': Supabase devolvió vacío, pero había datos cargados. Revisar empresa/RLS.');
+        return actual;
+      }
+      return resultado.data;
+    }
+    clientesDB = asignarTablaSegura(0, clientesDB, 'clientes');
+    prestamosDB = asignarTablaSegura(1, prestamosDB, 'préstamos');
+    cobrosDB = asignarTablaSegura(2, cobrosDB, 'cobros');
+    gastosDB = asignarTablaSegura(3, gastosDB, 'gastos');
+    zonasDB = asignarTablaSegura(4, zonasDB, 'rutas');
+    empleadosDB = asignarTablaSegura(5, empleadosDB, 'empleados');
+    cobradoresDB = asignarTablaSegura(6, cobradoresDB, 'cobradores');
+    notasDB = asignarTablaSegura(7, notasDB, 'notas');
+    notificacionesDB = asignarTablaSegura(8, notificacionesDB, 'notificaciones');
+    inversionistasDB = asignarTablaSegura(9, inversionistasDB, 'inversionistas');
+    cuadresDB = asignarTablaSegura(11, cuadresDB, 'cuadres');
+
+    var controlResultado = resultados[10];
+    if (controlResultado && !controlResultado.error && Array.isArray(controlResultado.data) && controlResultado.data.length > 0) {
+      controlDiaDB = controlResultado.data[0];
+    } else if (controlResultado && controlResultado.error) {
+      console.warn('Se conserva el control del día por error de consulta.');
+    } else if (!controlDiaDB) {
+      controlDiaDB = { abierto: false, fondoInicial: 0, fecha: '', empleado: '', zona: '' };
+    }
 
     guardarEnLocalStorageLocal();
     actualizarBadgeSync('ok');
