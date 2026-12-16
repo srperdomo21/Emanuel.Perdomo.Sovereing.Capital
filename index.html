@@ -2502,6 +2502,12 @@ img { max-width:100%; }
                 <label>Zona Asignada</label>
                 <select id="editCliZona" required></select>
               </div>
+              <div class="form-group" style="background:#f8fafc;padding:12px;border:1px dashed var(--border);border-radius:8px;">
+                <label>📸 Galería de fotos del cliente (máximo 5)</label>
+                <p style="font-size:.8rem;color:#64748b;">Las fotos aparecerán en el perfil. Puedes eliminar cualquiera antes de guardar.</p>
+                <input type="file" id="editCliFotosInput" accept="image/*" multiple onchange="agregarFotosPerfilEdicion(this)" style="width:100%;padding:8px;">
+                <div id="editCliFotosPreview" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(90px,1fr));gap:8px;margin-top:10px;"></div>
+              </div>
               <hr style="margin: 15px 0; border:0; border-top:1px solid var(--border);">
               <div class="form-row">
                 <div class="form-group">
@@ -3853,7 +3859,7 @@ var controlDiaDB = { abierto: false, fondoInicial: 0, fecha: '', empleado: '', z
 var empresasGlobalesDB = [];
 var filtroClientesActual = 'todos';
 var fotoBase64Temporal = '';
-var fotoConfirmacionTemporal = '';
+var fotoConfirmacionTemporal = '';\nvar fotosPerfilEdicion = [];\nvar clientePerfilEdicionId = null;
 var prestamoActualId = null;
 var gpsUltimaPosicion = { lat: 19.3000, lng: -70.2667, precision: 'GPS Activo' };
 var bluetoothDevice = null;
@@ -6735,6 +6741,11 @@ window.iniciarPadFirma = iniciarPadFirma;
 
       if(!c) return;
       cargarSelectsGenerales();
+      clientePerfilEdicionId = c.id;
+      fotosPerfilEdicion = Array.isArray(c.fotosPerfil) ? c.fotosPerfil.slice(0,5) : [];
+      renderFotosPerfilEdicion();
+      var inputFotosEdit = document.getElementById('editCliFotosInput');
+      if (inputFotosEdit) inputFotosEdit.value = '';
       document.getElementById('editCliId').value = c.id;
       document.getElementById('editCliNombre').value = c.nombre;
       document.getElementById('editCliApodo').value = c.apodo || '';
@@ -6788,6 +6799,32 @@ window.iniciarPadFirma = iniciarPadFirma;
     }
 
     
+    function renderFotosPerfilEdicion() {
+      var cont=document.getElementById('editCliFotosPreview'); if(!cont)return;
+      cont.innerHTML=fotosPerfilEdicion.map(function(src,i){
+        return '<div style="position:relative;border:1px solid #cbd5e1;border-radius:8px;padding:4px;background:#fff;"><img src="'+src+'" alt="Foto '+(i+1)+'" style="width:100%;height:90px;object-fit:cover;border-radius:5px;"><button type="button" onclick="quitarFotoPerfilEdicion('+i+')" style="position:absolute;top:2px;right:2px;background:#dc2626;color:#fff;border:0;border-radius:50%;width:25px;height:25px;font-weight:bold;">×</button><small style="display:block;text-align:center;">Foto '+(i+1)+'</small></div>';
+      }).join('') || '<span style="color:#64748b;font-size:.8rem;">Todavía no hay fotos.</span>';
+    }
+    function quitarFotoPerfilEdicion(i){ fotosPerfilEdicion.splice(i,1); renderFotosPerfilEdicion(); }
+    async function agregarFotosPerfilEdicion(input){
+      var files=Array.from(input.files||[]), libres=5-fotosPerfilEdicion.length;
+      if(files.length>libres){alert('Máximo 5 fotos. Espacios disponibles: '+libres+'.');files=files.slice(0,Math.max(0,libres));}
+      for(var i=0;i<files.length;i++){
+        if(!files[i].type || !files[i].type.startsWith('image/'))continue;
+        try{
+          var raw=await new Promise(function(ok,no){var r=new FileReader();r.onload=function(){ok(r.result)};r.onerror=no;r.readAsDataURL(files[i]);});
+          var jpg=await new Promise(function(ok,no){var im=new Image();im.onload=function(){var s=Math.min(1,1400/Math.max(im.width,im.height)),cv=document.createElement('canvas');cv.width=Math.max(1,Math.round(im.width*s));cv.height=Math.max(1,Math.round(im.height*s));cv.getContext('2d').drawImage(im,0,0,cv.width,cv.height);ok(cv.toDataURL('image/jpeg',0.78));};im.onerror=no;im.src=raw;});
+          fotosPerfilEdicion.push(jpg);
+        }catch(err){console.warn('Foto no procesada',err);}
+      }
+      input.value=''; renderFotosPerfilEdicion();
+    }
+    function renderGaleriaPerfilCliente(cliente){
+      var fotos=Array.isArray(cliente&&cliente.fotosPerfil)?cliente.fotosPerfil:[];
+      if(!fotos.length)return '';
+      return '<div class="card" style="margin-top:12px;"><h4>📸 Fotos del cliente</h4><div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:9px;">'+fotos.map(function(src,i){return '<a href="'+src+'" target="_blank" rel="noopener"><img src="'+src+'" alt="Foto '+(i+1)+'" style="width:100%;height:115px;object-fit:cover;border-radius:8px;border:1px solid #cbd5e1;"></a>';}).join('')+'</div></div>';
+    }
+
     function actualizarClienteForm(e) {
   e.preventDefault();
   var id = parseInt(document.getElementById('editCliId').value);
@@ -6805,7 +6842,7 @@ window.iniciarPadFirma = iniciarPadFirma;
     c.calle = document.getElementById('editCliCalle').value;
     c.numCasa = document.getElementById('editCliNumCasa').value;
     c.direccion = c.calle + " #" + c.numCasa + ", " + c.sector + ", " + c.ciudad + " (" + c.provincia + ")";
-    c.zona = document.getElementById('editCliZona').value;
+    c.zona = document.getElementById('editCliZona').value;\n    c.fotosPerfil = fotosPerfilEdicion.slice(0,5);
 
     var prestamo = prestamosDB.find(function(p) { return p.clienteId == id && p.balancePendiente > 0; });
     if (prestamo) {
@@ -6864,7 +6901,11 @@ window.iniciarPadFirma = iniciarPadFirma;
     }
 
     guardarDatosEnNube();
-    alert('✅ Información actualizada correctamente.');
+    if (typeof supabase !== 'undefined' && supabase && empresaIdActual) {
+      var respuestaFotos = await supabase.from('clientes').update({ fotosPerfil: fotosPerfilEdicion.slice(0,5) }).eq('id', id).eq('empresa_id', empresaIdActual);
+      if (respuestaFotos.error) { console.error('Error guardando galería:',respuestaFotos.error); alert('Los datos se actualizaron, pero falló el guardado de fotos. Intenta guardar nuevamente.'); return; }
+    }
+    alert('✅ Información y fotos del cliente actualizadas correctamente.');
     
     // Volver a cargar el perfil del cliente para ver los cambios
     document.getElementById('seccionEditarCliente').style.display = 'none';
@@ -7561,7 +7602,8 @@ window.iniciarPadFirma = iniciarPadFirma;
             '<div style="font-size:0.72rem; color:var(--text-muted); margin-top:3px;">' + r.detalle + '</div>';
           })() +
         '</div>' +
-      '</div>';
+      '</div>' +
+      renderGaleriaPerfilCliente(cliente);
 
     if(prestamosCliente.length === 0) {
       html += '<div class="card" style="text-align: center; padding: 25px;">' +
