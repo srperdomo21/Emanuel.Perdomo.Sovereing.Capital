@@ -3814,6 +3814,7 @@ img { max-width:100%; }
         <p><strong>Fecha Inicio Prestamo:</strong> <span id="recFechaInicio"></span></p>
         <p><strong>Fecha Termino Prestamo:</strong> <span id="recFechaTermino"></span></p>
         <p><strong>Nota:</strong> <span id="recNota"></span></p>
+        <p id="recEstadoSaldoFila" style="display:none; text-align:center; font-size:16px; font-weight:900; color:#15803d; border:2px solid #16a34a; padding:8px; margin-top:10px;"><span id="recEstadoSaldo">SALDO — PRÉSTAMO PAGADO</span></p>
         <p>--------------------------------</p>
         <p style="text-align:center; font-size:10px; margin-top:6px;">No somos responsables de dinero entregado sin recibo.</p>
         <p style="text-align:center; font-size:11px; font-weight:700; margin-top:6px;">Gracias por su pago!</p>
@@ -5828,6 +5829,7 @@ function generarCartaSaldo() {
         cargarFiltroZonasClientes();
         renderClientes();
       }
+      if (tabId === 'clientesAfuera') renderClientesAfuera();
       if (tabId === 'nuevoPrestamo') cargarSelectClientes();
       if (tabId === 'transferenciaRuta') cargarSelectTransferencia();
       if (tabId === 'zonasTab') renderZonasAdmin();
@@ -7139,34 +7141,44 @@ window.iniciarPadFirma = iniciarPadFirma;
     function renderClientesAfuera() {
   var cont = document.getElementById('listaClientesAfuera');
   if (!cont) return;
-  var busq = (document.getElementById('inputBusquedaAfuera') || {}).value || '';
-  busq = busq.toLowerCase();
+  var input = document.getElementById('inputBusquedaAfuera');
+  var busq = String(input && input.value || '').trim().toLowerCase();
 
-  var saldados = clientesDB.filter(function(c) {
-    // Verificar si tiene préstamos activos
-    var tieneActivo = prestamosDB.some(function(p) { return p.clienteId == c.id && p.balancePendiente > 0; });
-    // Si NO tiene activos, es porque ya saldó todo
-    if (tieneActivo) return false;
-    
-    return c.nombre.toLowerCase().indexOf(busq) !== -1 || (c.cedula && c.cedula.indexOf(busq) !== -1);
+  // Solo clientes que tienen al menos un préstamo y todos están completamente pagados.
+  var saldados = (clientesDB || []).filter(function(c) {
+    if (!c) return false;
+    var prestamosCliente = (prestamosDB || []).filter(function(p) { return p && p.clienteId == c.id; });
+    if (prestamosCliente.length === 0) return false;
+    var todosSaldados = prestamosCliente.every(function(p) {
+      var balance = parseFloat(p.balancePendiente);
+      return (isFinite(balance) ? balance : 0) <= 0 || p.estado === 'Finalizado';
+    });
+    if (!todosSaldados) return false;
+
+    var campos = [c.nombre, c.apodo, c.cedula, c.telefono].map(function(v) {
+      return String(v == null ? '' : v).toLowerCase();
+    });
+    return !busq || campos.some(function(v) { return v.indexOf(busq) !== -1; });
+  });
+
+  saldados.sort(function(a, b) {
+    return String(a.nombre || '').localeCompare(String(b.nombre || ''), 'es');
   });
 
   if (saldados.length === 0) {
-    cont.innerHTML = '<p style="color:#64748b; text-align:center; grid-column: 1 / -1; padding:20px;">No hay clientes saldados en este momento.</p>';
+    cont.innerHTML = '<p style="color:#64748b; text-align:center; grid-column:1/-1; padding:20px;">No hay clientes saldados que coincidan con la búsqueda.</p>';
     return;
   }
 
   cont.innerHTML = saldados.map(function(c) {
+    var idSeguro = JSON.stringify(String(c.id)).replace(/</g, '\\u003c');
     return '<div style="background:#fff; padding:14px; border-radius:10px; border:1px solid #e2e8f0; border-left:5px solid #16a34a; box-shadow:0 2px 5px rgba(0,0,0,0.05);">' +
       '<div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">' +
-        '<strong style="font-size:1rem; color:#1e293b;">👤 ' + c.nombre + '</strong>' +
+        '<strong style="font-size:1rem; color:#1e293b;">👤 ' + (c.nombre || 'Cliente') + '</strong>' +
         '<span style="background:#dcfce7; color:#16a34a; padding:3px 8px; border-radius:20px; font-weight:800; font-size:0.75rem;">✅ SALDADO</span>' +
       '</div>' +
-      '<div style="font-size:0.8rem; color:#475569; margin-bottom:10px;">' +
-        '📞 ' + c.telefono + '<br>' +
-        '📍 ' + (c.zona || 'General') +
-      '</div>' +
-      '<button class="btn btn-success btn-sm" style="width:100%;" onclick="showTab(\'nuevoPrestamo\', null); setTimeout(function(){ document.getElementById(\'pClienteSelect\').value = \'' + c.id + '\'; mostrarScoreEnPrestamo(); }, 200);">➕ Hacer Nuevo Préstamo</button>' +
+      '<div style="font-size:0.8rem; color:#475569; margin-bottom:10px;">📞 ' + (c.telefono || 'Sin teléfono') + '<br>📍 ' + (c.zona || 'General') + '</div>' +
+      '<button class="btn btn-success btn-sm" style="width:100%;" onclick="showTab(\'nuevoPrestamo\', null); setTimeout(function(){ var s=document.getElementById(\'pClienteSelect\'); if(s){s.value=' + idSeguro + '; mostrarScoreEnPrestamo();} }, 200);">➕ Hacer Nuevo Préstamo</button>' +
     '</div>';
   }).join('');
 }
@@ -8099,6 +8111,9 @@ setTimeout(function() {
   // Actualizar métricas y listas en caliente si estamos en tablero
   if (typeof actualizarMetricas === 'function') actualizarMetricas();
   if (typeof renderCobrosHoyYSemana === 'function') renderCobrosHoyYSemana();
+  if (typeof renderClientes === 'function') renderClientes();
+  if (typeof renderClientesAfuera === 'function') renderClientesAfuera();
+  if (typeof renderListadoGeneral === 'function') renderListadoGeneral();
 
   mostrarReciboModal(pago);
 }
@@ -8132,7 +8147,11 @@ document.getElementById('recMora').innerText = pago.mora.toFixed(2);
       document.getElementById('recFecha').innerText = pago.fecha;
       document.getElementById('recFechaInicio').innerText = prestamo ? (prestamo.fechaInicio || 'N/A') : 'N/A';
       document.getElementById('recFechaTermino').innerText = prestamo ? (prestamo.fechaTermino || 'N/A') : 'N/A';
-      document.getElementById('recNota').innerText = pago.nota;
+      document.getElementById('recNota').innerText = pago.nota || '';
+      var prestamoSaldado = !!(prestamo && (parseFloat(pago.balanceRestante) <= 0 || parseFloat(prestamo.balancePendiente) <= 0 || prestamo.estado === 'Finalizado'));
+      var filaEstadoSaldo = document.getElementById('recEstadoSaldoFila');
+      if (filaEstadoSaldo) filaEstadoSaldo.style.display = prestamoSaldado ? 'block' : 'none';
+      if (prestamoSaldado) document.getElementById('recEstadoSaldo').innerText = 'SALDO — PRÉSTAMO PAGADO';
 
       document.getElementById('printRecibo').style.display = 'flex';
     }
