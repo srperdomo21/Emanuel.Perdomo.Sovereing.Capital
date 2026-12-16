@@ -7232,9 +7232,9 @@ window.iniciarPadFirma = iniciarPadFirma;
     var botonNuevo = c._sinFichaCliente
       ? '<div style="font-size:0.78rem;color:#b45309;margin-top:8px;">⚠️ Préstamo saldado; ficha del cliente no vinculada.</div>'
       : '<button class="btn btn-success btn-sm" style="width:100%;margin-bottom:8px;" onclick="showTab(\\'nuevoPrestamo\\', null); setTimeout(function(){ var s=document.getElementById(\\'pClienteSelect\\'); if(s){s.value=' + JSON.stringify(String(c.id)) + '; mostrarScoreEnPrestamo();} }, 200);">➕ Hacer Nuevo Préstamo</button>';
-    var puedeEliminarSaldado = !c._sinFichaCliente && (rolUsuarioActual === 'admin' || rolUsuarioActual === 'SuperAdmin');
-    var botonEliminar = puedeEliminarSaldado
-      ? '<button class="btn btn-danger btn-sm" style="width:100%;" onclick="eliminarCliente(\\'' + escaparAtributoCliente(String(c.id)) + '\\')">🗑️ Eliminar cliente y sus registros</button>'
+    var rolEliminarSaldado = String(rolUsuarioActual || '').toLowerCase().replace(/[ _-]+/g, '');
+    var puedeEliminarSaldado = !c._sinFichaCliente && (rolEliminarSaldado === 'admin' || rolEliminarSaldado === 'administrador' || rolEliminarSaldado === 'superadmin');
+      ? '<button class="btn btn-danger btn-sm" style="width:100%;" onclick="eliminarClienteSaldado(\\'' + escaparAtributoCliente(String(c.id)) + '\\')">🗑️ Eliminar cliente y sus registros</button>'
       : '';
     return '<div style="background:#fff; padding:14px; border-radius:10px; border:1px solid #e2e8f0; border-left:5px solid #16a34a; box-shadow:0 2px 5px rgba(0,0,0,0.05);">' +
       '<div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">' +
@@ -7245,6 +7245,44 @@ window.iniciarPadFirma = iniciarPadFirma;
       botonNuevo + botonEliminar +
     '</div>';
   }).join('');
+
+ 
+async function eliminarClienteSaldado(id) {
+  var rol = String(rolUsuarioActual || '').toLowerCase().replace(/[ _-]+/g, '');
+  if (rol !== 'admin' && rol !== 'administrador' && rol !== 'superadmin') {
+    alert('Solo Administrador o Súper Administrador pueden eliminar clientes saldados.');
+    return;
+  }
+  var cliente = (clientesDB || []).find(function(c) { return String(c.id) === String(id); });
+  if (!cliente) { alert('No se encontró la ficha del cliente.'); return; }
+  if (!confirm('¿Eliminar definitivamente a ' + (cliente.nombre || 'este cliente') + ', junto con sus préstamos saldados, cobros y notas? Esta acción no se puede deshacer.')) return;
+  if (!supabase || !empresaIdActual) {
+    alert('No hay una sesión segura de empresa activa. No se eliminó ningún dato.');
+    return;
+  }
+  try {
+    var respuesta = await supabase.rpc('psc_eliminar_cliente_saldado', { p_cliente_id: Number(id) });
+    if (respuesta.error) throw respuesta.error;
+    var prestamosEliminados = (prestamosDB || []).filter(function(p) { return String(p.clienteId) === String(id); }).map(function(p) { return p.id; });
+    var cobrosEliminados = (cobrosDB || []).filter(function(c) { return prestamosEliminados.indexOf(c.prestamoId) !== -1; }).map(function(c) { return c.id; });
+    var notasEliminadas = (notasDB || []).filter(function(n) { return prestamosEliminados.indexOf(n.prestamoId) !== -1; }).map(function(n) { return n.id; });
+    clientesDB = (clientesDB || []).filter(function(c) { return String(c.id) !== String(id); });
+    prestamosDB = (prestamosDB || []).filter(function(p) { return String(p.clienteId) !== String(id); });
+    cobrosDB = (cobrosDB || []).filter(function(c) { return prestamosEliminados.indexOf(c.prestamoId) === -1; });
+    notasDB = (notasDB || []).filter(function(n) { return prestamosEliminados.indexOf(n.prestamoId) === -1; });
+    _markDeleted('clientes', [id]);
+    _markDeleted('prestamos', prestamosEliminados);
+    _markDeleted('cobros', cobrosEliminados);
+    _markDeleted('notas', notasEliminadas);
+    renderClientesAfuera();
+    if (typeof renderClientes === 'function') renderClientes();
+    alert('Cliente eliminado correctamente de la base de datos.');
+  } catch (error) {
+    console.error('Error eliminando cliente saldado:', error);
+    alert('No se pudo eliminar el cliente. No se ocultó de la lista. ' + (error && error.message ? error.message : 'Verifica tu conexión e inténtalo de nuevo.'));
+  }
+}
+
 }
        
        
