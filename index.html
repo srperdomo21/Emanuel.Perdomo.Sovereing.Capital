@@ -3915,31 +3915,44 @@ async function sincronizarConNube() {
     // Usamos Promise.allSettled para evitar que un error detenga toda la carga
 const resultadosRaw = await Promise.allSettled(promesas);
 
-// Normalizamos los resultados para que el resto del código funcione igual
-const resultados = resultadosRaw.map(r => {
+// Normalizar resultados: si una consulta falla, conservar los datos que ya estaban cargados.
+const resultados = resultadosRaw.map((r, i) => {
   if (r.status === 'fulfilled') return r.value;
-  console.warn('Error en una consulta de Supabase:', r.reason);
-  return { data: [], error: r.reason };
+  console.warn('Error en consulta Supabase #' + i + ':', r.reason);
+  return { data: null, error: r.reason };
 });
-    
-    // 3. ASIGNACIÓN DIRECTA
-    clientesDB = resultados[0].data || [];
-    prestamosDB = resultados[1].data || [];
-    cobrosDB = resultados[2].data || [];
-    gastosDB = resultados[3].data || [];
-    zonasDB = resultados[4].data || [];
-    empleadosDB = resultados[5].data || [];
-    cobradoresDB = resultados[6].data || [];
-    notasDB = resultados[7].data || [];
-    notificacionesDB = resultados[8].data || [];
-    inversionistasDB = resultados[9].data || [];
-    cuadresDB = resultados[11].data || [];
-    
-     
-    controlDiaDB = (resultados[10].data && resultados[10].data.length > 0) ? resultados[10].data[0] : { abierto: false, fondoInicial: 0, fecha: '', empleado: '', zona: '' };
 
+    // 3. Asignación segura por tabla. Un error nunca equivale a una tabla vacía.
+    function asignarResultadoSeguro(indice, actual, nombre) {
+      var r = resultados[indice];
+      if (!r || r.error || !Array.isArray(r.data)) {
+        console.warn('Se conserva ' + nombre + ' porque Supabase no devolvió una lectura válida.', r && r.error);
+        return actual;
+      }
+      return r.data;
+    }
+    clientesDB = asignarResultadoSeguro(0, clientesDB, 'clientes');
+    prestamosDB = asignarResultadoSeguro(1, prestamosDB, 'préstamos');
+    cobrosDB = asignarResultadoSeguro(2, cobrosDB, 'cobros');
+    gastosDB = asignarResultadoSeguro(3, gastosDB, 'gastos');
+    zonasDB = asignarResultadoSeguro(4, zonasDB, 'rutas');
+    empleadosDB = asignarResultadoSeguro(5, empleadosDB, 'empleados');
+    cobradoresDB = asignarResultadoSeguro(6, cobradoresDB, 'cobradores');
+    notasDB = asignarResultadoSeguro(7, notasDB, 'notas');
+    notificacionesDB = asignarResultadoSeguro(8, notificacionesDB, 'notificaciones');
+    inversionistasDB = asignarResultadoSeguro(9, inversionistasDB, 'inversionistas');
+    cuadresDB = asignarResultadoSeguro(11, cuadresDB, 'cuadres');
+
+    var controlResultado = resultados[10];
+    if (controlResultado && !controlResultado.error && Array.isArray(controlResultado.data)) {
+      controlDiaDB = controlResultado.data.length ? controlResultado.data[0] : { abierto: false, fondoInicial: 0, fecha: '', empleado: '', zona: '' };
+    } else {
+      console.warn('Se conserva el control del día porque falló su consulta.');
+    }
+
+    var huboErrorLectura = resultados.some(function(r) { return !r || !!r.error || !Array.isArray(r.data); });
     guardarEnLocalStorageLocal();
-    actualizarBadgeSync('ok');
+    actualizarBadgeSync(huboErrorLectura ? 'error' : 'ok');
     
     // Refrescar interfaz
     if (typeof rolUsuarioActual !== 'undefined' && rolUsuarioActual !== '') {
@@ -5828,6 +5841,7 @@ function generarCartaSaldo() {
         cargarFiltroZonasClientes();
         renderClientes();
       }
+      if (tabId === 'clientesAfuera') renderClientesAfuera();
       if (tabId === 'nuevoPrestamo') cargarSelectClientes();
       if (tabId === 'transferenciaRuta') cargarSelectTransferencia();
       if (tabId === 'zonasTab') renderZonasAdmin();
@@ -7039,6 +7053,20 @@ window.iniciarPadFirma = iniciarPadFirma;
       if (btnAcciones) btnAcciones.setAttribute('aria-label', clientesModoSeleccion ? 'Acciones; modo de selección activo' : 'Acciones');
     }
 
+    function pscPrestamoEstaSaldado(prestamo) {
+      if (!prestamo) return false;
+      var total = Number(prestamo.totalPagar);
+      if (!isFinite(total) || total <= 0) return false;
+      var balance = Number(prestamo.balancePendiente);
+      if ((prestamo.balancePendiente !== null && prestamo.balancePendiente !== '' && isFinite(balance) && balance <= 0) ||
+          String(prestamo.estado || '').toLowerCase() === 'finalizado') return true;
+      var cobrado = (Array.isArray(cobrosDB) ? cobrosDB : []).reduce(function(suma, cobro) {
+        if (cobro && String(cobro.prestamoId) === String(prestamo.id)) return suma + (Number(cobro.monto) || 0);
+        return suma;
+      }, 0);
+      return cobrado >= total - 0.01;
+    }
+
     function renderClientes() {
   var contenedor = document.getElementById('listaClientesGeneral');
   var tituloLista = document.getElementById('tituloListaClientes');
@@ -7074,9 +7102,10 @@ window.iniciarPadFirma = iniciarPadFirma;
     if (filtroZonaSel !== 'TODAS' && c.zona !== filtroZonaSel) return false;
     if (rolUsuarioActual === 'cobrador' && c.zona !== zonaUsuarioActual) return false;
 
-    // REGLA NUEVA: Ocultar de aquí si NO tiene ningún préstamo activo (si ya saldó todo)
-    var prestamosActivos = prestamosDB.filter(function(p) { return p.clienteId == c.id && p.balancePendiente > 0; });
-    if (prestamosActivos.length === 0) return false;
+    // Ocultar clientes sin préstamos o con todos sus préstamos completamente saldados.
+    var prestamosDelCliente = (prestamosDB || []).filter(function(p) { return String(p.clienteId) === String(c.id); });
+    var prestamosActivos = prestamosDelCliente.filter(function(p) { return !pscPrestamoEstaSaldado(p); });
+    if (prestamosDelCliente.length === 0 || prestamosActivos.length === 0) return false;
 
     if (filtroClientesActual === 'todos') return true;
 
@@ -7139,34 +7168,46 @@ window.iniciarPadFirma = iniciarPadFirma;
     function renderClientesAfuera() {
   var cont = document.getElementById('listaClientesAfuera');
   if (!cont) return;
-  var busq = (document.getElementById('inputBusquedaAfuera') || {}).value || '';
-  busq = busq.toLowerCase();
+  var input = document.getElementById('inputBusquedaAfuera');
+  var busq = String(input && input.value || '').trim().toLowerCase();
 
-  var saldados = clientesDB.filter(function(c) {
-    // Verificar si tiene préstamos activos
-    var tieneActivo = prestamosDB.some(function(p) { return p.clienteId == c.id && p.balancePendiente > 0; });
-    // Si NO tiene activos, es porque ya saldó todo
-    if (tieneActivo) return false;
-    
-    return c.nombre.toLowerCase().indexOf(busq) !== -1 || (c.cedula && c.cedula.indexOf(busq) !== -1);
+  var saldados = (Array.isArray(clientesDB) ? clientesDB : []).filter(function(cliente) {
+    if (!cliente) return false;
+    var prestamosCliente = (Array.isArray(prestamosDB) ? prestamosDB : []).filter(function(p) {
+      return p && String(p.clienteId) === String(cliente.id);
+    });
+    // Debe tener al menos un préstamo y todos deben estar pagados.
+    if (!prestamosCliente.length || !prestamosCliente.every(pscPrestamoEstaSaldado)) return false;
+    var campos = [cliente.nombre, cliente.apodo, cliente.cedula, cliente.telefono]
+      .map(function(v) { return String(v || '').toLowerCase(); });
+    return !busq || campos.some(function(v) { return v.indexOf(busq) !== -1; });
+  }).sort(function(a,b) {
+    return String(a.nombre || '').localeCompare(String(b.nombre || ''), 'es');
   });
 
-  if (saldados.length === 0) {
-    cont.innerHTML = '<p style="color:#64748b; text-align:center; grid-column: 1 / -1; padding:20px;">No hay clientes saldados en este momento.</p>';
+  if (!saldados.length) {
+    cont.innerHTML = '<p style="color:#64748b;text-align:center;grid-column:1/-1;padding:20px;">No hay clientes saldados' +
+      (busq ? ' que coincidan con la búsqueda.' : ' para mostrar.') + '</p>';
     return;
   }
 
-  cont.innerHTML = saldados.map(function(c) {
-    return '<div style="background:#fff; padding:14px; border-radius:10px; border:1px solid #e2e8f0; border-left:5px solid #16a34a; box-shadow:0 2px 5px rgba(0,0,0,0.05);">' +
-      '<div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">' +
-        '<strong style="font-size:1rem; color:#1e293b;">👤 ' + c.nombre + '</strong>' +
-        '<span style="background:#dcfce7; color:#16a34a; padding:3px 8px; border-radius:20px; font-weight:800; font-size:0.75rem;">✅ SALDADO</span>' +
+  var rol = String(rolUsuarioActual || '').toLowerCase().replace(/[ _-]+/g, '');
+  var puedeEliminar = rol === 'admin' || rol === 'administrador' || rol === 'superadmin';
+  cont.innerHTML = saldados.map(function(cliente) {
+    var nombre = escaparTextoCliente(cliente.nombre || 'Cliente sin nombre');
+    var idSeguro = escaparAtributoCliente(String(cliente.id));
+    var botonNuevo = '<button class="btn btn-success btn-sm" style="width:100%;margin-bottom:8px;" onclick="showTab(\\'nuevoPrestamo\\', null); setTimeout(function(){ var s=document.getElementById(\\'pClienteSelect\\'); if(s){s.value=' + JSON.stringify(String(cliente.id)) + '; mostrarScoreEnPrestamo();} },200);">➕ Hacer Nuevo Préstamo</button>';
+    var botonEliminar = puedeEliminar
+      ? '<button class="btn btn-danger btn-sm" style="width:100%;" onclick="eliminarClienteSaldado(\\'' + idSeguro + '\\')">🗑️ Eliminar definitivamente</button>'
+      : '';
+    return '<div style="background:#fff;padding:14px;border-radius:10px;border:1px solid #e2e8f0;border-left:5px solid #16a34a;box-shadow:0 2px 5px rgba(0,0,0,0.05);">' +
+      '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px;">' +
+        '<strong style="font-size:1rem;color:#1e293b;">👤 ' + nombre + '</strong>' +
+        '<span style="background:#dcfce7;color:#16a34a;padding:3px 8px;border-radius:20px;font-weight:800;font-size:.75rem;">✅ SALDADO</span>' +
       '</div>' +
-      '<div style="font-size:0.8rem; color:#475569; margin-bottom:10px;">' +
-        '📞 ' + c.telefono + '<br>' +
-        '📍 ' + (c.zona || 'General') +
-      '</div>' +
-      '<button class="btn btn-success btn-sm" style="width:100%;" onclick="showTab(\'nuevoPrestamo\', null); setTimeout(function(){ document.getElementById(\'pClienteSelect\').value = \'' + c.id + '\'; mostrarScoreEnPrestamo(); }, 200);">➕ Hacer Nuevo Préstamo</button>' +
+      '<div style="font-size:.8rem;color:#475569;margin-bottom:10px;">📞 ' + escaparTextoCliente(cliente.telefono || 'Sin teléfono') +
+        '<br>📍 ' + escaparTextoCliente(cliente.zona || 'General') + '</div>' +
+      botonNuevo + botonEliminar +
     '</div>';
   }).join('');
 }
@@ -7177,6 +7218,33 @@ window.iniciarPadFirma = iniciarPadFirma;
        
        
     
+    async function eliminarClienteSaldado(id) {
+      var rol = String(rolUsuarioActual || '').toLowerCase().replace(/[ _-]+/g, '');
+      if (rol !== 'admin' && rol !== 'administrador' && rol !== 'superadmin') {
+        alert('Solo Administrador o Súper Administrador pueden eliminar clientes saldados.');
+        return;
+      }
+      var cliente = (clientesDB || []).find(function(x) { return String(x.id) === String(id); });
+      if (!cliente) { alert('No se encontró el cliente. Actualiza la pantalla e inténtalo de nuevo.'); return; }
+      if (!confirm('¿Eliminar definitivamente a ' + (cliente.nombre || 'este cliente') +
+        ', junto con sus préstamos saldados, cobros, notas y accesos asociados? Esta acción no se puede deshacer.')) return;
+      if (!supabase || !empresaIdActual) {
+        alert('No hay una sesión de empresa válida. No se eliminó ningún dato.');
+        return;
+      }
+      try {
+        var resultado = await supabase.rpc('psc_eliminar_cliente_saldado', { p_cliente_id: Number(id) });
+        if (resultado.error) throw resultado.error;
+        await sincronizarConNube();
+        renderClientesAfuera();
+        if (typeof renderClientes === 'function') renderClientes();
+        alert('Cliente eliminado correctamente de la base de datos.');
+      } catch (error) {
+        console.error('No se pudo eliminar el cliente saldado:', error);
+        alert('No se pudo eliminar. No se ocultó de la lista. ' + (error && error.message ? error.message : 'Verifica tu conexión.'));
+      }
+    }
+
     function exportarExcelClientes() {
       var csv = "ID,Nombre,Apodo,Cedula,Telefono,Zona,Direccion\n";
       clientesDB.forEach(function(c) {
