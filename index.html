@@ -4509,7 +4509,7 @@ if (headerSpanNombre) {
         totalCuotas = Math.round(totalPlan / cuota);
       }
       if (totalCuotas <= 0) {
-        var plazoMatch = String(p.plazo || '').match(/(\\d+)/);
+        var plazoMatch = String(p.plazo || '').match(/(\d+)/);
         if (plazoMatch) totalCuotas = parseInt(plazoMatch[1], 10) || 0;
       }
       if (totalCuotas <= 0 || cuota <= 0) return 0;
