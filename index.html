@@ -3809,6 +3809,8 @@ img { max-width:100%; }
 <p><strong>Monto en Atraso:</strong> $<span id="recAtraso" style="color:var(--danger); font-weight:700;">0.00</span></p>
 <p><strong>Semanas en Atraso:</strong> <span id="recSemanasAtraso" style="color:var(--danger); font-weight:700;"></span></p>
 <p><strong>Mora:</strong> $<span id="recMora" style="color:var(--danger); font-weight:700;"></span></p>
+<p><strong>Estado del préstamo:</strong> <span id="recEstadoSaldo" style="font-weight:800;"></span></p>
+<p><strong>Saldo pendiente:</strong> $<span id="recSaldoPendiente" style="font-weight:800;"></span></p>
         <p>--------------------------------</p>
         <p><strong>Fecha de Pago:</strong> <span id="recFecha"></span></p>
         <p><strong>Fecha Inicio Prestamo:</strong> <span id="recFechaInicio"></span></p>
@@ -5829,6 +5831,7 @@ function generarCartaSaldo() {
         renderClientes();
       }
       if (tabId === 'nuevoPrestamo') cargarSelectClientes();
+      if (tabId === 'clientesAfuera') renderClientesAfuera();
       if (tabId === 'transferenciaRuta') cargarSelectTransferencia();
       if (tabId === 'zonasTab') renderZonasAdmin();
       
@@ -7139,38 +7142,48 @@ window.iniciarPadFirma = iniciarPadFirma;
     function renderClientesAfuera() {
   var cont = document.getElementById('listaClientesAfuera');
   if (!cont) return;
-  var busq = (document.getElementById('inputBusquedaAfuera') || {}).value || '';
-  busq = busq.toLowerCase();
+  var input = document.getElementById('inputBusquedaAfuera');
+  var busq = String(input ? input.value : '').trim().toLowerCase();
 
-  var saldados = clientesDB.filter(function(c) {
-    // Verificar si tiene préstamos activos
-    var tieneActivo = prestamosDB.some(function(p) { return p.clienteId == c.id && p.balancePendiente > 0; });
-    // Si NO tiene activos, es porque ya saldó todo
-    if (tieneActivo) return false;
-    
-    return c.nombre.toLowerCase().indexOf(busq) !== -1 || (c.cedula && c.cedula.indexOf(busq) !== -1);
+  var saldados = (clientesDB || []).filter(function(c) {
+    if (!c) return false;
+    var prestamosCliente = (prestamosDB || []).filter(function(p) {
+      return p && String(p.clienteId) === String(c.id);
+    });
+    // Solo clientes que tuvieron al menos un préstamo y ya no deben ninguno.
+    if (prestamosCliente.length === 0) return false;
+    if (prestamosCliente.some(function(p) { return (parseFloat(p.balancePendiente) || 0) > 0; })) return false;
+
+    var campos = [c.nombre, c.apodo, c.cedula, c.telefono].map(function(v) {
+      return String(v || '').toLowerCase();
+    });
+    return !busq || campos.some(function(v) { return v.indexOf(busq) !== -1; });
+  });
+
+  saldados.sort(function(a,b) {
+    return String(a.nombre || '').localeCompare(String(b.nombre || ''), 'es');
   });
 
   if (saldados.length === 0) {
-    cont.innerHTML = '<p style="color:#64748b; text-align:center; grid-column: 1 / -1; padding:20px;">No hay clientes saldados en este momento.</p>';
+    cont.innerHTML = '<p style="color:#64748b; text-align:center; grid-column:1/-1; padding:20px;">' +
+      (busq ? 'No se encontraron clientes saldados con esa búsqueda.' : 'Todavía no hay clientes con préstamos completamente saldados.') + '</p>';
     return;
   }
 
   cont.innerHTML = saldados.map(function(c) {
+    var nombreSeguro = escaparTextoCliente(c.nombre || 'Cliente');
+    var telefonoSeguro = escaparTextoCliente(c.telefono || 'Sin teléfono');
+    var zonaSeguro = escaparTextoCliente(c.zona || 'General');
     return '<div style="background:#fff; padding:14px; border-radius:10px; border:1px solid #e2e8f0; border-left:5px solid #16a34a; box-shadow:0 2px 5px rgba(0,0,0,0.05);">' +
-      '<div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">' +
-        '<strong style="font-size:1rem; color:#1e293b;">👤 ' + c.nombre + '</strong>' +
-        '<span style="background:#dcfce7; color:#16a34a; padding:3px 8px; border-radius:20px; font-weight:800; font-size:0.75rem;">✅ SALDADO</span>' +
+      '<div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:8px;">' +
+        '<strong style="font-size:1rem; color:#1e293b;">👤 ' + nombreSeguro + '</strong>' +
+        '<span style="background:#dcfce7; color:#16a34a; padding:3px 8px; border-radius:20px; font-weight:800; font-size:0.75rem; white-space:nowrap;">✅ SALDO</span>' +
       '</div>' +
-      '<div style="font-size:0.8rem; color:#475569; margin-bottom:10px;">' +
-        '📞 ' + c.telefono + '<br>' +
-        '📍 ' + (c.zona || 'General') +
-      '</div>' +
-      '<button class="btn btn-success btn-sm" style="width:100%;" onclick="showTab(\'nuevoPrestamo\', null); setTimeout(function(){ document.getElementById(\'pClienteSelect\').value = \'' + c.id + '\'; mostrarScoreEnPrestamo(); }, 200);">➕ Hacer Nuevo Préstamo</button>' +
+      '<div style="font-size:0.8rem; color:#475569; margin-bottom:10px;">📞 ' + telefonoSeguro + '<br>📍 ' + zonaSeguro + '</div>' +
+      '<button class="btn btn-success btn-sm" style="width:100%;" onclick="showTab(\\'nuevoPrestamo\\', null); setTimeout(function(){ var sel=document.getElementById(\\'pClienteSelect\\'); if(sel){sel.value=\\'' + String(c.id).replace(/'/g, '') + '\\'; mostrarScoreEnPrestamo();} }, 200);">➕ Hacer Nuevo Préstamo</button>' +
     '</div>';
   }).join('');
 }
-       
        
        
        
@@ -8048,22 +8061,24 @@ setTimeout(function() {
     (cuotaInicio + " a " + cuotaFin + " de " + prestamo.numCuotas);
   // -------------------------
 
-  prestamo.balancePendiente -= monto;
-  if (prestamo.balancePendiente <= 0) {
-    prestamo.balancePendiente = 0;
-    prestamo.estado = 'Finalizado';
+  if (!(monto > 0) || monto > (parseFloat(prestamo.balancePendiente) || 0) + 0.001) {
+    alert("El monto debe ser mayor que cero y no puede superar el saldo pendiente del préstamo.");
+    return;
   }
 
-  var atrasoRestante = calcularMontoAtrasoPrestamo(prestamo);
+  var balanceNuevo = Math.max(0, (parseFloat(prestamo.balancePendiente) || 0) - monto);
+  var prestamoActualizado = Object.assign({}, prestamo, {
+    balancePendiente: balanceNuevo,
+    estado: balanceNuevo <= 0 ? 'Finalizado' : (prestamo.estado || 'Activo')
+  });
+  var atrasoRestante = calcularMontoAtrasoPrestamo(prestamoActualizado);
   var gpsStr = 'Lat: ' + gpsUltimaPosicion.lat + ', Lng: ' + gpsUltimaPosicion.lng;
 
-  // Fecha exacta del pago (puede ser anterior para no alterar cobros del día actual)
   var fechaPagoInput = document.getElementById('cobroFecha').value;
   var fechaPagoObj = fechaPagoInput ? new Date(fechaPagoInput + 'T12:00:00') : new Date();
   var fechaStr = fechaPagoObj.toLocaleDateString('es-DO');
   var timestampPago = fechaPagoObj.getTime();
 
-  // 🔥 AQUÍ ESTÁ LA CORRECCIÓN: El objeto 'pago' se declara UNA sola vez, al final.
   var pago = {
     id: Date.now(),
     prestamoId: prestamo.id,
@@ -8071,7 +8086,7 @@ setTimeout(function() {
     telefonoCliente: prestamo.telefono,
     monto: monto,
     mora: mora,
-    balanceRestante: prestamo.balancePendiente,
+    balanceRestante: balanceNuevo,
     cuotaInfo: cuotaInfoTexto,
     montoAtraso: atrasoRestante,
     fecha: fechaStr,
@@ -8079,10 +8094,9 @@ setTimeout(function() {
     nota: notaFinal,
     tipoPago: tipo,
     gps: gpsStr,
-    cobrador: nombreUsuarioActual // <-- AGREGA ESTA LÍNEA AQUÍ (Junto a las demás propiedades)
+    cobrador: nombreUsuarioActual
   };
 
-  // 🛰️ Capturar GPS exacto del cobro
   try {
     await new Promise(function(resolve) {
       capturarUbicacionGPS(function(lat, lng, precision) {
@@ -8092,13 +8106,46 @@ setTimeout(function() {
     });
   } catch(eGps) { console.warn('GPS cobro:', eGps); }
 
+  // Guardar primero en la nube y confirmar ambos registros antes de alterar la pantalla.
+  if (supabase && empresaIdActual) {
+    pago.empresa_id = empresaIdActual;
+    var resultadoPago = await supabase.from('cobros').insert([pago]).select('id').maybeSingle();
+    if (resultadoPago.error || !resultadoPago.data) {
+      console.error('No se pudo guardar el cobro:', resultadoPago.error);
+      alert('No se guardó el pago en Supabase. El préstamo no fue modificado. ' +
+        (resultadoPago.error ? resultadoPago.error.message : 'No se recibió confirmación.'));
+      return;
+    }
+
+    var resultadoPrestamo = await supabase.from('prestamos')
+      .update({ balancePendiente: balanceNuevo, estado: prestamoActualizado.estado })
+      .eq('id', prestamo.id).eq('empresa_id', empresaIdActual).select('id').maybeSingle();
+
+    if (resultadoPrestamo.error || !resultadoPrestamo.data) {
+      await supabase.from('cobros').delete().eq('id', pago.id).eq('empresa_id', empresaIdActual);
+      console.error('No se pudo actualizar el préstamo:', resultadoPrestamo.error);
+      alert('El cobro no pudo completarse porque no se confirmó la actualización del préstamo. No se cambió el saldo local. ' +
+        (resultadoPrestamo.error ? resultadoPrestamo.error.message : 'No se recibió confirmación.'));
+      return;
+    }
+  }
+
+  // Solo aplicar el pago local después de confirmar el guardado remoto (si hay nube).
+  prestamo.balancePendiente = balanceNuevo;
+  prestamo.estado = prestamoActualizado.estado;
   cobrosDB.push(pago);
-  guardarDatosEnNube();
+  if (typeof guardarEnLocalStorageLocal === 'function') guardarEnLocalStorageLocal();
+  if (!supabase || !empresaIdActual) {
+    actualizarBadgeSync('local');
+  } else {
+    actualizarBadgeSync('ok');
+  }
   cerrarModalCobro();
 
-  // Actualizar métricas y listas en caliente si estamos en tablero
   if (typeof actualizarMetricas === 'function') actualizarMetricas();
   if (typeof renderCobrosHoyYSemana === 'function') renderCobrosHoyYSemana();
+  if (typeof renderClientes === 'function' && document.getElementById('clientes') && document.getElementById('clientes').classList.contains('active')) renderClientes();
+  if (typeof renderClientesAfuera === 'function') renderClientesAfuera();
 
   mostrarReciboModal(pago);
 }
@@ -8128,6 +8175,11 @@ var textoSemanas = semanasAtraso > 0 ? (semanasAtraso + (semanasAtraso === 1 ? '
 document.getElementById('recSemanasAtraso').innerText = textoSemanas;
 
 document.getElementById('recMora').innerText = pago.mora.toFixed(2);
+      var saldoFinalRecibo = prestamo ? Math.max(0, parseFloat(prestamo.balancePendiente) || 0) : Math.max(0, parseFloat(pago.balanceRestante) || 0);
+      var estadoSaldoRecibo = document.getElementById('recEstadoSaldo');
+      var montoSaldoRecibo = document.getElementById('recSaldoPendiente');
+      if (estadoSaldoRecibo) { estadoSaldoRecibo.innerText = saldoFinalRecibo <= 0 ? '✅ SALDO — PRÉSTAMO PAGADO' : 'ACTIVO'; estadoSaldoRecibo.style.color = saldoFinalRecibo <= 0 ? '#16a34a' : '#b91c1c'; }
+      if (montoSaldoRecibo) montoSaldoRecibo.innerText = saldoFinalRecibo.toFixed(2);
       window._ultimoPagoBalance = pago.balanceRestante;
       document.getElementById('recFecha').innerText = pago.fecha;
       document.getElementById('recFechaInicio').innerText = prestamo ? (prestamo.fechaInicio || 'N/A') : 'N/A';
