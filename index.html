@@ -3921,8 +3921,18 @@ const resultadosRaw = await Promise.allSettled(promesas);
 const resultados = resultadosRaw.map(r => {
   if (r.status === 'fulfilled') return r.value;
   console.warn('Error en una consulta de Supabase:', r.reason);
-  return { data: [], error: r.reason };
+  return { data: null, error: r.reason };
 });
+
+// No reemplazar las listas locales por [] cuando Supabase rechaza la lectura.
+// Las tablas principales deben confirmarse antes de tocar los datos en memoria.
+const erroresTablasPrincipales = [0, 1, 2]
+  .map(function(idx) { return resultados[idx] && resultados[idx].error; })
+  .filter(Boolean);
+if (erroresTablasPrincipales.length) {
+  console.error('No se pudieron leer clientes/préstamos/cobros desde Supabase:', erroresTablasPrincipales);
+  throw new Error('Supabase rechazó la lectura de los datos principales. Se conservaron los datos locales para evitar mostrar el tablero vacío.');
+}
     
     // 3. ASIGNACIÓN DIRECTA
     clientesDB = resultados[0].data || [];
