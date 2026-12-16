@@ -7248,14 +7248,19 @@ window.iniciarPadFirma = iniciarPadFirma;
   cont.innerHTML = saldados.map(function(cliente) {
     var nombre = escaparTextoCliente(cliente.nombre || 'Cliente sin nombre');
     var idSeguro = escaparAtributoCliente(String(cliente.id));
+    var fotoClienteAfuera = (Array.isArray(cliente.fotosPerfil) && cliente.fotosPerfil[0]) || cliente.foto || '';
+    var avatarClienteAfuera = fotoClienteAfuera
+      ? '<img src="' + escaparAtributoCliente(fotoClienteAfuera) + '" alt="Foto de ' + nombre + '" style="width:58px;height:58px;min-width:58px;object-fit:cover;border-radius:50%;border:2px solid #dbeafe;" onerror="this.outerHTML=\'<div style=&quot;width:58px;height:58px;min-width:58px;border-radius:50%;background:#e2e8f0;display:grid;place-items:center;font-size:25px;&quot;>👤</div>\'">'
+      : '<div style="width:58px;height:58px;min-width:58px;border-radius:50%;background:#e2e8f0;display:grid;place-items:center;font-size:25px;">👤</div>';
     var botonNuevo = '<button class="btn btn-success btn-sm" style="width:100%;margin-bottom:8px;" onclick="showTab(\'nuevoPrestamo\', null); setTimeout(function(){ var s=document.getElementById(\'pClienteSelect\'); if(s){s.value=' + JSON.stringify(String(cliente.id)) + '; mostrarScoreEnPrestamo();} },200);">➕ Hacer Nuevo Préstamo</button>';
     var botonEliminar = puedeEliminar
       ? '<button class="btn btn-danger btn-sm" style="width:100%;" onclick="eliminarClienteSaldado(\'' + idSeguro + '\')">🗑️ Eliminar definitivamente</button>'
       : '';
     return '<div style="background:#fff;padding:14px;border-radius:10px;border:1px solid #e2e8f0;border-left:5px solid #16a34a;box-shadow:0 2px 5px rgba(0,0,0,0.05);">' +
-      '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px;">' +
-        '<strong style="font-size:1rem;color:#1e293b;">👤 ' + nombre + '</strong>' +
-        '<span style="background:#dcfce7;color:#16a34a;padding:3px 8px;border-radius:20px;font-weight:800;font-size:.75rem;">✅ SALDADO</span>' +
+      '<div style="display:flex;align-items:center;gap:12px;margin-bottom:10px;">' +
+        avatarClienteAfuera +
+        '<div style="min-width:0;flex:1;"><strong style="display:block;font-size:1rem;color:#1e293b;overflow-wrap:anywhere;">' + nombre + '</strong>' +
+        '<span style="display:inline-block;margin-top:5px;background:#dcfce7;color:#16a34a;padding:3px 8px;border-radius:20px;font-weight:800;font-size:.75rem;">✅ SALDADO</span></div>' +
       '</div>' +
       '<div style="font-size:.8rem;color:#475569;margin-bottom:10px;">📞 ' + escaparTextoCliente(cliente.telefono || 'Sin teléfono') +
         '<br>📍 ' + escaparTextoCliente(cliente.zona || 'General') + '</div>' +
@@ -7572,7 +7577,9 @@ window.iniciarPadFirma = iniciarPadFirma;
 
     var prestamosCliente = prestamosDB.filter(function(p) { return p.clienteId == clienteId; });
 
-    var avatarPerfilHtml = cliente.foto ? '<img src="' + cliente.foto + '" class="profile-header-avatar">' : '<div class="profile-header-avatar">👤</div>';
+    var fotosPerfilCliente = Array.isArray(cliente.fotosPerfil) ? cliente.fotosPerfil : [];
+    var fotoPrincipalCliente = fotosPerfilCliente[0] || cliente.foto || '';
+    var avatarPerfilHtml = fotoPrincipalCliente ? '<img src="' + escaparAtributoCliente(fotoPrincipalCliente) + '" class="profile-header-avatar" alt="Foto de ' + escaparAtributoCliente(cliente.nombre || 'cliente') + '" onerror="this.outerHTML=\'<div class=&quot;profile-header-avatar&quot;>👤</div>\'">' : '<div class="profile-header-avatar">👤</div>';
     var apodoHeader = cliente.apodo ? ' <span style="font-size:0.85rem; color:var(--primary);">("' + cliente.apodo + '")</span>' : '';
 
     var html = '<div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px;">' +
@@ -7605,8 +7612,7 @@ window.iniciarPadFirma = iniciarPadFirma;
             '<div style="font-size:0.72rem; color:var(--text-muted); margin-top:3px;">' + r.detalle + '</div>';
           })() +
         '</div>' +
-      '</div>' +
-      renderGaleriaPerfilCliente(cliente);
+      '</div>';
 
     if(prestamosCliente.length === 0) {
       html += '<div class="card" style="text-align: center; padding: 25px;">' +
