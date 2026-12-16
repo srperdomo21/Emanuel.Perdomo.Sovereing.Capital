@@ -4492,25 +4492,47 @@ if (headerSpanNombre) {
     }
 
     function calcularMontoAtrasoPrestamo(p, hoyObj) {
-      if (!p || (parseFloat(p.balancePendiente) || 0) <= 0) return 0;
+      if (!p) return 0;
+      var balance = Math.max(0, parseFloat(p.balancePendiente) || 0);
+      if (balance <= 0) return 0;
+
       var hoyFecha = convertirFechaPrestamo(hoyObj || new Date());
       var fechaInicioObj = convertirFechaPrestamo(p.fechaInicio);
       if (!hoyFecha || !fechaInicioObj) return 0;
 
-      var pagosP = cobrosDB.filter(function(cp) { return cp.prestamoId == p.id; });
+      // Compatibilidad con préstamos antiguos: algunos guardaron el plazo
+      // como "13_semanas" y dejaron numCuotas vacío en Supabase.
+      var cuota = Math.max(0, parseFloat(p.valorCuota) || 0);
+      var totalPlan = Math.max(0, parseFloat(p.totalPagar) || 0);
+      var totalCuotas = parseInt(p.numCuotas, 10) || 0;
+      if (totalCuotas <= 0 && cuota > 0 && totalPlan > 0) {
+        totalCuotas = Math.round(totalPlan / cuota);
+      }
+      if (totalCuotas <= 0) {
+        var plazoMatch = String(p.plazo || '').match(/(\\d+)/);
+        if (plazoMatch) totalCuotas = parseInt(plazoMatch[1], 10) || 0;
+      }
+      if (totalCuotas <= 0 || cuota <= 0) return 0;
+
+      var pagosP = (cobrosDB || []).filter(function(cp) {
+        return String(cp.prestamoId) === String(p.id);
+      });
       var totalPagado = pagosP.reduce(function(acc, curr) {
-        return acc + (parseFloat(curr.monto) || 0);
+        return acc + Math.max(0, parseFloat(curr.monto) || 0);
       }, 0);
 
-      var diasPorCuota = (p.plazo === 'quincenal') ? 15 : (p.plazo === 'diario' ? 1 : (p.plazo === 'mensual' ? 30 : 7));
+      var plazoNormalizado = String(p.plazo || '').toLowerCase();
+      var diasPorCuota = /quincenal|quincena/.test(plazoNormalizado) ? 15
+        : /diario|dia/.test(plazoNormalizado) ? 1
+        : /mensual|mes/.test(plazoNormalizado) ? 30 : 7;
+
       var diffDiasInicio = Math.floor((hoyFecha.getTime() - fechaInicioObj.getTime()) / 86400000);
       var cuotasEsperadas = diffDiasInicio < 0 ? 0 : Math.floor(diffDiasInicio / diasPorCuota) + 1;
-      cuotasEsperadas = Math.min(Math.max(0, cuotasEsperadas), parseInt(p.numCuotas, 10) || 0);
+      cuotasEsperadas = Math.min(Math.max(0, cuotasEsperadas), totalCuotas);
 
-      var cuota = parseFloat(p.valorCuota) || 0;
-      var balance = parseFloat(p.balancePendiente) || 0;
-      var montoAtraso = Math.max(0, (cuotasEsperadas * cuota) - totalPagado);
-      return Math.min(montoAtraso, balance);
+      // Solo se cobran cuotas cuya fecha ya llegó; nunca cuotas futuras.
+      var montoVencido = Math.max(0, (cuotasEsperadas * cuota) - totalPagado);
+      return Math.min(montoVencido, balance);
     }
     
 // ========== SINCRONIZACIÓN CON SUPABASE (Reemplaza a Firebase) ==========
