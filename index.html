@@ -6825,7 +6825,7 @@ window.iniciarPadFirma = iniciarPadFirma;
       return '<div class="card" style="margin-top:12px;"><h4>📸 Fotos del cliente</h4><div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:9px;">'+fotos.map(function(src,i){return '<a href="'+src+'" target="_blank" rel="noopener"><img src="'+src+'" alt="Foto '+(i+1)+'" style="width:100%;height:115px;object-fit:cover;border-radius:8px;border:1px solid #cbd5e1;"></a>';}).join('')+'</div></div>';
     }
 
-    function actualizarClienteForm(e) {
+    async function actualizarClienteForm(e) {
   e.preventDefault();
   var id = parseInt(document.getElementById('editCliId').value);
   var c = clientesDB.find(function(item) { return item.id === id; });
@@ -6842,7 +6842,8 @@ window.iniciarPadFirma = iniciarPadFirma;
     c.calle = document.getElementById('editCliCalle').value;
     c.numCasa = document.getElementById('editCliNumCasa').value;
     c.direccion = c.calle + " #" + c.numCasa + ", " + c.sector + ", " + c.ciudad + " (" + c.provincia + ")";
-    c.zona = document.getElementById('editCliZona').value;\n    c.fotosPerfil = fotosPerfilEdicion.slice(0,5);
+    c.zona = document.getElementById('editCliZona').value;
+    c.fotosPerfil = fotosPerfilEdicion.slice(0,5);
 
     var prestamo = prestamosDB.find(function(p) { return p.clienteId == id && p.balancePendiente > 0; });
     if (prestamo) {
