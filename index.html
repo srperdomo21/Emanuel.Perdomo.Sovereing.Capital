@@ -7204,9 +7204,9 @@ window.iniciarPadFirma = iniciarPadFirma;
   cont.innerHTML = saldados.map(function(cliente) {
     var nombre = escaparTextoCliente(cliente.nombre || 'Cliente sin nombre');
     var idSeguro = escaparAtributoCliente(String(cliente.id));
-    var botonNuevo = '<button class="btn btn-success btn-sm" style="width:100%;margin-bottom:8px;" onclick="showTab(\\'nuevoPrestamo\\', null); setTimeout(function(){ var s=document.getElementById(\\'pClienteSelect\\'); if(s){s.value=' + JSON.stringify(String(cliente.id)) + '; mostrarScoreEnPrestamo();} },200);">➕ Hacer Nuevo Préstamo</button>';
+    var botonNuevo = '<button class="btn btn-success btn-sm" style="width:100%;margin-bottom:8px;" onclick="showTab(\'nuevoPrestamo\', null); setTimeout(function(){ var s=document.getElementById(\'pClienteSelect\'); if(s){s.value=' + JSON.stringify(String(cliente.id)) + '; mostrarScoreEnPrestamo();} },200);">➕ Hacer Nuevo Préstamo</button>';
     var botonEliminar = puedeEliminar
-      ? '<button class="btn btn-danger btn-sm" style="width:100%;" onclick="eliminarClienteSaldado(\\'' + idSeguro + '\\')">🗑️ Eliminar definitivamente</button>'
+      ? '<button class="btn btn-danger btn-sm" style="width:100%;" onclick="eliminarClienteSaldado(\'' + idSeguro + '\')">🗑️ Eliminar definitivamente</button>'
       : '';
     return '<div style="background:#fff;padding:14px;border-radius:10px;border:1px solid #e2e8f0;border-left:5px solid #16a34a;box-shadow:0 2px 5px rgba(0,0,0,0.05);">' +
       '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px;">' +
