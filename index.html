@@ -7151,7 +7151,7 @@ window.iniciarPadFirma = iniciarPadFirma;
     if (prestamosCliente.length === 0) return false;
     var todosSaldados = prestamosCliente.every(function(p) {
       var balance = parseFloat(p.balancePendiente);
-      return (isFinite(balance) ? balance : 0) <= 0 || p.estado === 'Finalizado';
+      return isFinite(balance) ? balance <= 0 : p.estado === 'Finalizado';
     });
     if (!todosSaldados) return false;
 
