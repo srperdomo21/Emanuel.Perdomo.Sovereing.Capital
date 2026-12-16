@@ -9482,72 +9482,67 @@ function limpiarFiltroTablero() {
       document.getElementById('mCobradoHoyRuta').innerText = '$' + cobradoHoyRuta.toFixed(2);
       
 
-// CUOTAS SALIENTES: sumar la cuota de cada préstamo que aparece
-// en el filtro "Salientes / Renovación" de Clientes, no solo los que
-// coinciden con el día de la semana de inicio.
+// CUOTAS SALIENTES: sumar la cuota de cada préstamo clasificado
+// en el filtro "Salientes / Renovación" de Clientes.
 var cuotasSalientesHoy = 0;
 (prestamosDB || []).forEach(function(p) {
   if (!p || (parseFloat(p.balancePendiente) || 0) <= 0) return;
-
   var clienteObj = (clientesDB || []).find(function(c) {
     return String(c.id) === String(p.clienteId);
   });
-  var zonaCliente = clienteObj ? clienteObj.zona : '';
-  if (rolUsuarioActual === 'cobrador' && zonaCliente !== zonaUsuarioActual) return;
+  if (rolUsuarioActual === 'cobrador' &&
+      (!clienteObj || clienteObj.zona !== zonaUsuarioActual)) return;
 
   var fechaInicioObj = convertirFechaPrestamo(p.fechaInicio);
   if (!fechaInicioObj) return;
   fechaInicioObj.setHours(0, 0, 0, 0);
   var hoySalientes = new Date(hoyObj);
   hoySalientes.setHours(0, 0, 0, 0);
-  var diffDiasInicio = Math.floor((hoySalientes.getTime() - fechaInicioObj.getTime()) / 86400000);
+  var diffDiasInicio = Math.floor((hoySalientes - fechaInicioObj) / 86400000);
 
   var fechaTerminoObj = null;
   if (p.fechaTermino) {
     var textoFechaTermino = String(p.fechaTermino);
-    var partesFechaTermino = textoFechaTermino.split(/[\\/.-]/);
+    var partesFechaTermino = textoFechaTermino.indexOf('/') >= 0
+      ? textoFechaTermino.split('/') : textoFechaTermino.split('-');
     if (partesFechaTermino.length === 3) {
       if (partesFechaTermino[0].length === 4) {
-        fechaTerminoObj = new Date(parseInt(partesFechaTermino[0],10), parseInt(partesFechaTermino[1],10)-1, parseInt(partesFechaTermino[2],10));
+        fechaTerminoObj = new Date(Number(partesFechaTermino[0]), Number(partesFechaTermino[1])-1, Number(partesFechaTermino[2]));
       } else {
-        fechaTerminoObj = new Date(parseInt(partesFechaTermino[2],10), parseInt(partesFechaTermino[1],10)-1, parseInt(partesFechaTermino[0],10));
+        fechaTerminoObj = new Date(Number(partesFechaTermino[2]), Number(partesFechaTermino[1])-1, Number(partesFechaTermino[0]));
       }
       if (isNaN(fechaTerminoObj.getTime())) fechaTerminoObj = null;
     }
   }
-  var cuotasTotalesSalientes = parseInt(p.numCuotas, 10) || 0;
-  if (cuotasTotalesSalientes <= 0) {
-    var plazoMatchSalientes = String(p.plazo || '').match(/(\\d+)/);
-    if (plazoMatchSalientes) cuotasTotalesSalientes = parseInt(plazoMatchSalientes[1], 10) || 0;
-  }
-  if (!fechaTerminoObj && cuotasTotalesSalientes > 0) {
-    var diasPorCuotaSalientes = /quincenal|quincena/i.test(String(p.plazo || '')) ? 15
-      : /diario|dia/i.test(String(p.plazo || '')) ? 1
-      : /mensual|mes/i.test(String(p.plazo || '')) ? 30 : 7;
-    fechaTerminoObj = new Date(fechaInicioObj.getTime() + (cuotasTotalesSalientes - 1) * diasPorCuotaSalientes * 86400000);
+  if (!fechaTerminoObj) {
+    var cuotasPlan = parseInt(p.numCuotas, 10) || parseInt(String(p.plazo || '').split('_')[0], 10) || 0;
+    if (cuotasPlan > 0) {
+      var plazoTexto = String(p.plazo || '').toLowerCase();
+      var diasPorCuota = plazoTexto.indexOf('quincenal') >= 0 ? 15
+        : plazoTexto.indexOf('diario') >= 0 ? 1
+        : plazoTexto.indexOf('mensual') >= 0 ? 30 : 7;
+      fechaTerminoObj = new Date(fechaInicioObj.getTime() + (cuotasPlan - 1) * diasPorCuota * 86400000);
+    }
   }
   var estaVencidoPorFecha = fechaTerminoObj ? (hoySalientes > fechaTerminoObj) : false;
-
   var cuotaSaliente = Math.max(0, parseFloat(p.valorCuota) || 0);
-  var pagosPrestamoSaliente = (cobrosDB || []).filter(function(cp) {
+  var pagosPrestamo = (cobrosDB || []).filter(function(cp) {
     return String(cp.prestamoId) === String(p.id);
   });
-  var totalPagadoSaliente = pagosPrestamoSaliente.reduce(function(total, cp) {
+  var totalPagado = pagosPrestamo.reduce(function(total, cp) {
     return total + Math.max(0, parseFloat(cp.monto) || 0);
   }, 0);
-  var cuotasPagadasEfectivas = cuotaSaliente > 0 ? Math.floor(totalPagadoSaliente / cuotaSaliente) : 0;
+  var cuotasPagadas = cuotaSaliente > 0 ? Math.floor(totalPagado / cuotaSaliente) : 0;
 
-  // Misma regla del filtro de Clientes: préstamos aún no vencidos
-  // por fecha, con 10 cuotas pagadas o al menos 70 días desde el inicio.
-  var esSalienteRenovacion = !estaVencidoPorFecha &&
-    (cuotasPagadasEfectivas >= 10 || diffDiasInicio >= 70);
-  if (esSalienteRenovacion) cuotasSalientesHoy += cuotaSaliente;
+  // Debe coincidir con el filtro de clientes Salientes: no vencido
+  // por fecha de término y con 10 cuotas pagadas o 70 días transcurridos.
+  if (!estaVencidoPorFecha && (cuotasPagadas >= 10 || diffDiasInicio >= 70)) {
+    cuotasSalientesHoy += cuotaSaliente;
+  }
 });
-
 if (document.getElementById('mCuotasSalientes')) {
-  document.getElementById('mCuotasSalientes').innerText = '
-
-
+  document.getElementById('mCuotasSalientes').innerText = '$' + cuotasSalientesHoy.toFixed(2);
+}
 
       var infoAnterior = document.getElementById('infoCobroAnterior');
       if (infoAnterior) {
