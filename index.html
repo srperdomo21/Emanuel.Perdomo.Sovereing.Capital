@@ -7076,8 +7076,19 @@ window.iniciarPadFirma = iniciarPadFirma;
     if (filtroZonaSel !== 'TODAS' && c.zona !== filtroZonaSel) return false;
     if (rolUsuarioActual === 'cobrador' && c.zona !== zonaUsuarioActual) return false;
 
-    // REGLA NUEVA: Ocultar de aquí si NO tiene ningún préstamo activo (si ya saldó todo)
-    var prestamosActivos = prestamosDB.filter(function(p) { return p.clienteId == c.id && p.balancePendiente > 0; });
+    // Excluir de Clientes todo préstamo liquidado, incluso si el balance quedó desactualizado.
+    var prestamosCliente = (prestamosDB || []).filter(function(p) { return p && String(p.clienteId) === String(c.id); });
+    var prestamosActivos = prestamosCliente.filter(function(p) {
+      var total = Number(p.totalPagar);
+      var cobrado = (cobrosDB || []).filter(function(cp) {
+        return cp && String(cp.prestamoId) === String(p.id);
+      }).reduce(function(s, cp) { return s + (Number(cp.monto) || 0); }, 0);
+      var liquidadoPorCobros = isFinite(total) && total > 0 && cobrado >= total - 0.01;
+      var liquidadoPorEstado = String(p.estado || '').toLowerCase() === 'finalizado';
+      var balance = Number(p.balancePendiente);
+      var liquidadoPorBalance = p.balancePendiente !== null && p.balancePendiente !== '' && isFinite(balance) && balance <= 0;
+      return !(liquidadoPorCobros || liquidadoPorEstado || liquidadoPorBalance);
+    });
     if (prestamosActivos.length === 0) return false;
 
     if (filtroClientesActual === 'todos') return true;
@@ -7219,15 +7230,19 @@ window.iniciarPadFirma = iniciarPadFirma;
 
   cont.innerHTML = saldados.map(function(c) {
     var botonNuevo = c._sinFichaCliente
-      ? '<div style="font-size:0.78rem;color:#b45309;margin-top:8px;">⚠️ Préstamo saldado; ficha del cliente no vinculada. No se modificaron sus datos.</div>'
-      : '<button class="btn btn-success btn-sm" style="width:100%;" onclick="showTab(\'nuevoPrestamo\', null); setTimeout(function(){ var s=document.getElementById(\'pClienteSelect\'); if(s){s.value=' + JSON.stringify(String(c.id)) + '; mostrarScoreEnPrestamo();} }, 200);">➕ Hacer Nuevo Préstamo</button>';
+      ? '<div style="font-size:0.78rem;color:#b45309;margin-top:8px;">⚠️ Préstamo saldado; ficha del cliente no vinculada.</div>'
+      : '<button class="btn btn-success btn-sm" style="width:100%;margin-bottom:8px;" onclick="showTab(\\'nuevoPrestamo\\', null); setTimeout(function(){ var s=document.getElementById(\\'pClienteSelect\\'); if(s){s.value=' + JSON.stringify(String(c.id)) + '; mostrarScoreEnPrestamo();} }, 200);">➕ Hacer Nuevo Préstamo</button>';
+    var puedeEliminarSaldado = !c._sinFichaCliente && (rolUsuarioActual === 'admin' || rolUsuarioActual === 'SuperAdmin');
+    var botonEliminar = puedeEliminarSaldado
+      ? '<button class="btn btn-danger btn-sm" style="width:100%;" onclick="eliminarCliente(\\'' + escaparAtributoCliente(String(c.id)) + '\\')">🗑️ Eliminar cliente y sus registros</button>'
+      : '';
     return '<div style="background:#fff; padding:14px; border-radius:10px; border:1px solid #e2e8f0; border-left:5px solid #16a34a; box-shadow:0 2px 5px rgba(0,0,0,0.05);">' +
       '<div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">' +
         '<strong style="font-size:1rem; color:#1e293b;">👤 ' + (c.nombre || 'Cliente') + '</strong>' +
         '<span style="background:#dcfce7; color:#16a34a; padding:3px 8px; border-radius:20px; font-weight:800; font-size:0.75rem;">✅ SALDADO</span>' +
       '</div>' +
       '<div style="font-size:0.8rem; color:#475569; margin-bottom:10px;">📞 ' + (c.telefono || 'Sin teléfono') + '<br>📍 ' + (c.zona || 'General') + '</div>' +
-      botonNuevo +
+      botonNuevo + botonEliminar +
     '</div>';
   }).join('');
 }
@@ -8395,8 +8410,8 @@ window.ocultarFormularioCliente = ocultarFormularioCliente;
     }
 
     function eliminarCliente(id) {
-      if (!verificarPermisoEdicion()) {
-        alert('Solo Admin / SuperAdmin pueden eliminar clientes.');
+      if (rolUsuarioActual !== 'admin' && rolUsuarioActual !== 'SuperAdmin') {
+        alert('Solo Administrador o Super Administrador pueden eliminar clientes.');
         return;
       }
       if (!confirm('¿Eliminar este cliente y TODOS sus préstamos, pagos y notas? Esta acción no se puede deshacer.')) return;
