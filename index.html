@@ -7143,18 +7143,58 @@ window.iniciarPadFirma = iniciarPadFirma;
   if (!cont) return;
   var input = document.getElementById('inputBusquedaAfuera');
   var busq = String(input && input.value || '').trim().toLowerCase();
+  var clientes = Array.isArray(clientesDB) ? clientesDB : [];
+  var prestamos = Array.isArray(prestamosDB) ? prestamosDB : [];
+  var saldados = [];
 
-  // Solo clientes que tienen al menos un préstamo y todos están completamente pagados.
-  var saldados = (clientesDB || []).filter(function(c) {
-    if (!c) return false;
-    var prestamosCliente = (prestamosDB || []).filter(function(p) { return p && p.clienteId == c.id; });
-    if (prestamosCliente.length === 0) return false;
-    var todosSaldados = prestamosCliente.every(function(p) {
-      var balance = parseFloat(p.balancePendiente);
-      return isFinite(balance) ? balance <= 0 : p.estado === 'Finalizado';
+  function prestamoEstaSaldado(p) {
+    if (!p) return false;
+    var balance = Number(p.balancePendiente);
+    return (p.balancePendiente !== null && p.balancePendiente !== '' && isFinite(balance) && balance <= 0) ||
+      String(p.estado || '').toLowerCase() === 'finalizado';
+  }
+
+  // Primero: clientes cuyo ID coincide con todos sus préstamos y todos están saldados.
+  clientes.forEach(function(c) {
+    if (!c) return;
+    var prestamosCliente = prestamos.filter(function(p) { return p && String(p.clienteId) === String(c.id); });
+    if (!prestamosCliente.length || !prestamosCliente.every(prestamoEstaSaldado)) return;
+    saldados.push(c);
+  });
+
+  // Segundo: no ocultar préstamos saldados cuyo clienteId quedó desincronizado.
+  // Se muestran usando los datos guardados en el propio préstamo, sin crear ni modificar clientes.
+  var idsClienteConRegistro = new Set(clientes.map(function(c) { return String(c.id); }));
+  var idsHuérfanosProcesados = new Set();
+  var prestamosPorClienteId = {};
+  prestamos.forEach(function(p) {
+    if (!p) return;
+    var id = String(p.clienteId == null ? '' : p.clienteId);
+    if (!id) return;
+    if (!prestamosPorClienteId[id]) prestamosPorClienteId[id] = [];
+    prestamosPorClienteId[id].push(p);
+  });
+
+  prestamos.forEach(function(p) {
+    if (!p || p.clienteId == null) return;
+    var id = String(p.clienteId);
+    if (idsClienteConRegistro.has(id) || idsHuérfanosProcesados.has(id)) return;
+    idsHuérfanosProcesados.add(id);
+    var grupo = prestamosPorClienteId[id] || [];
+    if (!grupo.length || !grupo.every(prestamoEstaSaldado)) return;
+    var ultimo = grupo[grupo.length - 1];
+    saldados.push({
+      id: 'prestamo-sin-cliente-' + id,
+      nombre: ultimo.clienteNombre || p.clienteNombre || 'Cliente sin ficha vinculada',
+      apodo: '',
+      cedula: ultimo.cedula || '',
+      telefono: ultimo.telefono || '',
+      zona: ultimo.zona || 'General',
+      _sinFichaCliente: true
     });
-    if (!todosSaldados) return false;
+  });
 
+  saldados = saldados.filter(function(c) {
     var campos = [c.nombre, c.apodo, c.cedula, c.telefono].map(function(v) {
       return String(v == null ? '' : v).toLowerCase();
     });
@@ -7171,14 +7211,16 @@ window.iniciarPadFirma = iniciarPadFirma;
   }
 
   cont.innerHTML = saldados.map(function(c) {
-    var idSeguro = JSON.stringify(String(c.id)).replace(/</g, '\\u003c');
+    var botonNuevo = c._sinFichaCliente
+      ? '<div style="font-size:0.78rem;color:#b45309;margin-top:8px;">⚠️ Préstamo saldado; ficha del cliente no vinculada. No se modificaron sus datos.</div>'
+      : '<button class="btn btn-success btn-sm" style="width:100%;" onclick="showTab(\'nuevoPrestamo\', null); setTimeout(function(){ var s=document.getElementById(\'pClienteSelect\'); if(s){s.value=' + JSON.stringify(String(c.id)) + '; mostrarScoreEnPrestamo();} }, 200);">➕ Hacer Nuevo Préstamo</button>';
     return '<div style="background:#fff; padding:14px; border-radius:10px; border:1px solid #e2e8f0; border-left:5px solid #16a34a; box-shadow:0 2px 5px rgba(0,0,0,0.05);">' +
       '<div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">' +
         '<strong style="font-size:1rem; color:#1e293b;">👤 ' + (c.nombre || 'Cliente') + '</strong>' +
         '<span style="background:#dcfce7; color:#16a34a; padding:3px 8px; border-radius:20px; font-weight:800; font-size:0.75rem;">✅ SALDADO</span>' +
       '</div>' +
       '<div style="font-size:0.8rem; color:#475569; margin-bottom:10px;">📞 ' + (c.telefono || 'Sin teléfono') + '<br>📍 ' + (c.zona || 'General') + '</div>' +
-      '<button class="btn btn-success btn-sm" style="width:100%;" onclick="showTab(\'nuevoPrestamo\', null); setTimeout(function(){ var s=document.getElementById(\'pClienteSelect\'); if(s){s.value=' + idSeguro + '; mostrarScoreEnPrestamo();} }, 200);">➕ Hacer Nuevo Préstamo</button>' +
+      botonNuevo +
     '</div>';
   }).join('');
 }
@@ -7187,9 +7229,7 @@ window.iniciarPadFirma = iniciarPadFirma;
        
        
        
-       
-    
-    function exportarExcelClientes() {
+        function exportarExcelClientes() {
       var csv = "ID,Nombre,Apodo,Cedula,Telefono,Zona,Direccion\n";
       clientesDB.forEach(function(c) {
         csv += c.id + ',"' + c.nombre + '","' + (c.apodo||'') + '","' + c.cedula + '","' + c.telefono + '","' + (c.zona||'') + '","' + (c.direccion||'') + '"\n';
