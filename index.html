@@ -13796,14 +13796,14 @@ async function sendPayment(ev){
    var up=await supabase.storage.from('psc-saas-comprobantes').upload(path,file,{upsert:false,contentType:file.type});if(up.error)throw up.error;proof=up.data.path;
   }
   var sr=await supabase.from('psc_saas_suscripciones').select('id').eq('empresa_id',Number(empresaIdActual)).single();if(sr.error)throw sr.error;
-  var ins=await supabase.from('psc_saas_pagos').insert({empresa_id:Number(empresaIdActual),suscripcion_id:sr.data.id,monto:Number(plan.precio_mensual),moneda:'DOP',metodo:el('pscSaasPayMethod').value,referencia:el('pscSaasPayRef').value.trim()||null,comprobante_url:proof,enviado_por:user.id,estado:'pendiente'});
+  var ins=await supabase.from('psc_saas_pagos').insert({empresa_id:Number(empresaIdActual),suscripcion_id:sr.data.id,monto:Number(plan.precio_mensual),plan_solicitado_id:plan.id,moneda:'DOP',metodo:el('pscSaasPayMethod').value,referencia:el('pscSaasPayRef').value.trim()||null,comprobante_url:proof,enviado_por:user.id,estado:'pendiente'});
   if(ins.error)throw ins.error;msg.style.color='#166534';msg.textContent='Solicitud enviada. La activación depende de verificar el pago.';await init();
  }catch(e){msg.style.color='#b91c1c';msg.textContent=e.message||String(e);}
 }
 async function renderOwner(){
  var pair=await Promise.all([
   supabase.from('psc_saas_suscripciones').select('id,empresa_id,plan_id,estado,modalidad,fin_periodo,fin_prueba'),
-  supabase.from('psc_saas_pagos').select('id,empresa_id,monto,metodo,referencia,comprobante_url,creado_en').eq('estado','pendiente').order('creado_en')
+  supabase.from('psc_saas_pagos').select('id,empresa_id,monto,metodo,referencia,comprobante_url,plan_solicitado_id,creado_en').eq('estado','pendiente').order('creado_en')
  ]);
  if(pair[0].error)throw pair[0].error;if(pair[1].error)throw pair[1].error;
  var subs=pair[0].data||[],pays=pair[1].data||[];
@@ -13813,7 +13813,7 @@ async function renderOwner(){
   return {s:s,company:rr[0].data||{},plan:rr[1].data||{}};
  }));
  el('pscSaasCompanies').innerHTML=rows.map(function(x){return '<div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;padding:10px 0;border-bottom:1px solid #eee"><div><b>'+esc(x.company.nombre||('Empresa #'+x.s.empresa_id))+'</b><div>'+esc(x.plan.nombre||'')+' · '+esc(x.s.estado)+'</div></div><div><select id="pscPlan_'+x.s.empresa_id+'" style="padding:8px">'+plans.map(function(p){return '<option value="'+esc(p.codigo)+'" '+(p.id===x.s.plan_id?'selected':'')+'>'+esc(p.nombre)+'</option>';}).join('')+'</select> <button onclick="pscSaasCambiarPlan('+x.s.empresa_id+')" style="padding:8px;background:#10243f;color:white;border:0;border-radius:7px">Guardar</button></div></div>';}).join('')||'No hay empresas.';
- el('pscSaasPendingPayments').innerHTML=pays.map(function(p){return '<div style="padding:12px;border:1px solid #ddd;border-radius:9px;margin:8px 0"><b>Empresa #'+p.empresa_id+' · '+money(p.monto)+'</b><div>'+esc(p.metodo)+' · '+esc(p.referencia||'Sin referencia')+'</div>'+(p.comprobante_url?'<button onclick="pscSaasAbrirComprobante(\''+esc(p.comprobante_url)+'\')" style="margin-top:7px;padding:7px 10px">Ver comprobante</button>':'')+'<button onclick="pscSaasAprobarPago('+p.id+')" style="margin:8px 5px 0 0;padding:9px;background:#166534;color:white;border:0;border-radius:7px">Aprobar y activar</button><button onclick="pscSaasRechazarPago('+p.id+')" style="padding:9px;background:#991b1b;color:white;border:0;border-radius:7px">Rechazar</button></div>';}).join('')||'No hay pagos pendientes.';
+ el('pscSaasPendingPayments').innerHTML=pays.map(function(p){return '<div style="padding:12px;border:1px solid #ddd;border-radius:9px;margin:8px 0"><b>Empresa #'+p.empresa_id+' · '+money(p.monto)+'</b><div>Plan solicitado: '+esc((plans.find(function(x){return x.id===p.plan_solicitado_id;})||{}).nombre||'Sin cambio')+'</div><div>'+esc(p.metodo)+' · '+esc(p.referencia||'Sin referencia')+'</div>'+(p.comprobante_url?'<button onclick="pscSaasAbrirComprobante(\''+esc(p.comprobante_url)+'\')" style="margin-top:7px;padding:7px 10px">Ver comprobante</button>':'')+'<button onclick="pscSaasAprobarPago('+p.id+')" style="margin:8px 5px 0 0;padding:9px;background:#166534;color:white;border:0;border-radius:7px">Aprobar y activar</button><button onclick="pscSaasRechazarPago('+p.id+')" style="padding:9px;background:#991b1b;color:white;border:0;border-radius:7px">Rechazar</button></div>';}).join('')||'No hay pagos pendientes.';
 }
 window.pscSaasAbrirComprobante=async function(path){try{var r=await supabase.storage.from('psc-saas-comprobantes').createSignedUrl(path,300);if(r.error)throw r.error;window.open(r.data.signedUrl,'_blank','noopener');}catch(e){alert('No se pudo abrir el comprobante: '+(e.message||e));}};
 window.pscSaasCambiarPlan=async function(id){var code=el('pscPlan_'+id).value;if(!confirm('¿Cambiar la empresa #'+id+' al plan '+code+'?'))return;var r=await supabase.rpc('psc_saas_admin_cambiar_plan',{p_empresa_id:id,p_codigo_plan:code});if(r.error){alert(r.error.message);return;}alert('Plan actualizado.');await renderOwner();};
