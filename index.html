@@ -1508,7 +1508,7 @@ img { max-width:100%; }
     
     
               
-      <button class="sidebar-btn solo-admin-emp" onclick="pscSaasAbrir()" style="background:#fff7df;color:#7a5200;font-weight:800;">💳 Mi Plan y Suscripción</button>
+      <button class="sidebar-btn solo-admin-emp" onclick="(function(){var s=document.getElementById('sidebarMenu'),o=document.getElementById('sidebarOverlay'),t=document.getElementById('pscSaasTab');if(s)s.classList.remove('open');if(o)o.style.display='none';document.querySelectorAll('.tab-content').forEach(function(x){x.classList.remove('active');});if(t)t.classList.add('active');if(typeof window.pscSaasAbrir==='function')window.pscSaasAbrir();else{var b=document.getElementById('pscSaasTenantBox');if(b)b.textContent='El módulo de suscripción no terminó de cargar. Recarga la página.';}})()" style="background:#fff7df;color:#7a5200;font-weight:800;">💳 Mi Plan y Suscripción</button>
       <button class="sidebar-btn solo-super-admin" onclick="showTabFromMenu('superAdminTab')" style="background:#eff6ff; color:var(--primary); display:none;">🏢 Actualizar y Crear Empresa</button>
       <button class="sidebar-btn solo-admin-emp" onclick="showTabFromMenu('zonasTab')">MAPA Gestión de Zonas</button>
       <button class="sidebar-btn solo-admin-emp" onclick="showTabFromMenu('empleadosTab')">👥 Empleados</button>
