@@ -7198,7 +7198,7 @@ window.iniciarPadFirma = iniciarPadFirma;
     var id = String(c.id);
     var nombre = escaparTextoCliente(c.nombre || 'Cliente sin nombre');
     var apodo = c.apodo ? '<span class="client-apodo">(' + escaparTextoCliente(c.apodo) + ')</span>' : '';
-    var foto = c.foto ? String(c.foto) : '';
+    var foto = (Array.isArray(c.fotosPerfil) && c.fotosPerfil[0]) ? String(c.fotosPerfil[0]) : (c.foto ? String(c.foto) : '');
     var avatarHtml = foto
       ? '<img src="' + escaparAtributoCliente(foto) + '" class="client-avatar" alt="Foto de ' + nombre + '" onerror="this.outerHTML=\'<div class=&quot;client-avatar client-avatar-fallback&quot;>👤</div>\'">'
       : '<div class="client-avatar client-avatar-fallback" aria-hidden="true">👤</div>';
