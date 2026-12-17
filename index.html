@@ -1508,6 +1508,7 @@ img { max-width:100%; }
     
     
               
+      <button class="sidebar-btn solo-admin-emp" onclick="pscSaasAbrir()" style="background:#fff7df;color:#7a5200;font-weight:800;">💳 Mi Plan y Suscripción</button>
       <button class="sidebar-btn solo-super-admin" onclick="showTabFromMenu('superAdminTab')" style="background:#eff6ff; color:var(--primary); display:none;">🏢 Actualizar y Crear Empresa</button>
       <button class="sidebar-btn solo-admin-emp" onclick="showTabFromMenu('zonasTab')">MAPA Gestión de Zonas</button>
       <button class="sidebar-btn solo-admin-emp" onclick="showTabFromMenu('empleadosTab')">👥 Empleados</button>
@@ -1850,7 +1851,19 @@ img { max-width:100%; }
 
 
       <!-- MÓDULO SUPER ADMIN: ACTUALIZAR Y CREAR EMPRESA -->
-      <div id="superAdminTab" class="tab-content">
+      <div id="pscSaasTab" class="tab-content">
+  <div class="card" style="border:1px solid #d6b65a;">
+    <h3 style="color:var(--primary);">💳 Mi Plan y Suscripción</h3>
+    <div id="pscSaasTenantBox">Cargando información de tu plan...</div>
+  </div>
+  <div id="pscSaasOwnerBox" class="card" style="display:none;border:2px solid #d4af37;">
+    <h3 style="color:var(--primary);">👑 Centro de Suscripciones — Propietario de la Plataforma</h3>
+    <div id="pscSaasOwnerStats"></div>
+    <h4 style="margin-top:18px;">Empresas y planes</h4><div id="pscSaasCompanies">Cargando empresas...</div>
+    <h4 style="margin-top:18px;">Pagos pendientes de aprobación</h4><div id="pscSaasPendingPayments">Cargando pagos...</div>
+  </div>
+</div>
+<div id="superAdminTab" class="tab-content">
         <div class="card">
           <h3 style="color:var(--primary);">🏢 Panel de Gestión de Empresas (Super Admin)</h3>
           <p style="font-size:0.85rem; color:#475569; margin-bottom:15px;">Crea nuevas empresas, edita todos sus datos (nombre, usuario, contraseña, fecha de pago), y puedes tumbar o reactivar el sistema de cualquier empresa de forma remota por impago. El sistema avisa automáticamente 5 días antes del vencimiento y se bloquea solo si no pagan.</p>
@@ -9067,7 +9080,77 @@ document.getElementById('formPrestamo').reset();
         lector.onload = function(ev) {
           var ventana = window.open('', '_blank');
           if (ventana) {
-            ventana.document.write(`<!doctype html><html><head><meta name="viewport" content="width=device-width, initial-scale=1"><title>Recibo de pago</title><style>body{margin:0;padding:16px;background:#222;color:white;font-family:Arial;text-align:center}img{max-width:100%;height:auto;background:white}a{display:inline-block;margin:12px;padding:12px 18px;background:#d4af37;color:#111;text-decoration:none;border-radius:8px;font-weight:bold}</style></head><body><h3>Recibo listo</h3><img id="recibo" src="${ev.target.result}"><br><a href="${ev.target.result}" download="${nombreArchivo}">Guardar imagen</a><p>Mantén presionada la imagen para guardarla o compartirla.</p></body></html>`);
+            ventana.document.write(`<!doctype html><html><head><meta name="viewport" content="width=device-width, initial-scale=1"><title>Recibo de pago</title><style>body{margin:0;padding:16px;background:#222;color:white;font-family:Arial;text-align:center}img{max-width:100%;height:auto;background:white}a{display:inline-block;margin:12px;padding:12px 18px;background:#d4af37;color:#111;text-decoration:none;border-radius:8px;font-weight:bold}</style></head><body><h3>Recibo listo</h3><img id="recibo" src="${ev.target.result}"><br><a href="${ev.target.result}" download="${nombreArchivo}">Guardar imagen</a><p>Mantén presionada la imagen para guardarla o compartirla.</p><script>
+(function(){
+'use strict';
+function el(id){return document.getElementById(id);}
+function esc(v){return String(v==null?'':v).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
+function money(v){return 'RD$ '+Number(v||0).toLocaleString('es-DO',{minimumFractionDigits:2,maximumFractionDigits:2});}
+var plans=[],sub=null,user=null;
+window.pscSaasAbrir=async function(){if(typeof showTabFromMenu==='function')showTabFromMenu('pscSaasTab');await init();};
+async function init(){
+ var box=el('pscSaasTenantBox');
+ if(!window.supabase||!empresaIdActual){box.textContent='Inicia sesión en tu empresa para consultar tu suscripción.';return;}
+ try{
+  var ur=await supabase.auth.getUser();if(ur.error||!ur.data.user)throw new Error('No se pudo validar tu sesión.');user=ur.data.user;
+  var rs=await Promise.all([
+   supabase.from('psc_saas_planes').select('*').eq('activo',true).order('orden'),
+   supabase.from('psc_saas_suscripciones').select('id,empresa_id,plan_id,estado,modalidad,inicio,fin_periodo,fin_prueba,dias_gracia,renovar').eq('empresa_id',Number(empresaIdActual)).maybeSingle(),
+   supabase.from('psc_saas_admins').select('rol,activo').eq('auth_user_id',user.id).maybeSingle()
+  ]);
+  if(rs[0].error)throw rs[0].error;if(rs[1].error)throw rs[1].error;
+  plans=rs[0].data||[];sub=rs[1].data;if(!sub)throw new Error('Esta empresa todavía no tiene una suscripción asignada.');
+  var p=plans.find(function(x){return x.id===sub.plan_id;})||{};
+  var sr=await supabase.rpc('psc_saas_resumen_empresa',{p_empresa_id:Number(empresaIdActual)});if(sr.error)throw sr.error;var s=sr.data||{};
+  function limit(v){return v==null?'Sin límite':Number(v).toLocaleString('es-DO');}
+  function usage(label,used,max){var pct=max?Math.min(100,Number(used||0)/max*100):4;return '<div style="margin:9px 0"><div style="display:flex;justify-content:space-between"><b>'+label+'</b><span>'+Number(used||0)+' / '+limit(max)+'</span></div><div style="height:8px;background:#e5e7eb;border-radius:20px;overflow:hidden"><div style="height:8px;background:#d4af37;width:'+pct+'%"></div></div></div>';}
+  var end=sub.fin_periodo||sub.fin_prueba;
+  box.innerHTML='<div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:10px"><div><small>PLAN ACTUAL</small><h2>'+esc(p.nombre||'Sin plan')+'</h2><b>'+money(p.precio_mensual)+' / mes</b></div><b>'+esc(sub.estado.toUpperCase())+'</b></div>'+(end?'<p>Vencimiento: <b>'+new Date(end).toLocaleDateString('es-DO')+'</b></p>':'<p>Acceso sin vencimiento asignado.</p>')+'<div style="margin-top:15px">'+usage('Clientes',s.clientes_usados,s.max_clientes)+usage('Usuarios',s.usuarios_usados,s.max_usuarios)+usage('Cobradores',s.cobradores_usados,s.max_cobradores)+'</div><hr><h4>Solicitar renovación o cambiar de plan</h4><form id="pscSaasPayForm" style="display:grid;gap:10px"><label>Plan solicitado<select id="pscSaasPlanSelect" required style="width:100%;padding:10px">'+plans.filter(function(x){return x.codigo!=='legacy';}).map(function(x){return '<option value="'+esc(x.codigo)+'" '+(x.id===sub.plan_id?'selected':'')+'>'+esc(x.nombre)+' — '+money(x.precio_mensual)+'/mes</option>';}).join('')+'</select></label><label>Método de pago<select id="pscSaasPayMethod" style="width:100%;padding:10px"><option value="transferencia">Transferencia</option><option value="deposito">Depósito</option><option value="efectivo">Efectivo</option><option value="tarjeta">Tarjeta (solicitar enlace)</option></select></label><label>Referencia / número de operación<input id="pscSaasPayRef" maxlength="120" style="width:100%;padding:10px"></label><label>Comprobante JPG, PNG o PDF (máximo 5 MB)<input id="pscSaasPayFile" type="file" accept="image/jpeg,image/png,application/pdf"></label><button type="submit" style="padding:12px;background:#10243f;color:white;border:0;border-radius:9px;font-weight:800">Enviar solicitud de pago</button><small>El plan no cambia hasta que el propietario verifique y apruebe el pago.</small></form><div id="pscSaasPayMsg"></div><h4>Mis solicitudes de pago</h4><div id="pscSaasMyPayments">Cargando...</div>';
+  var isOwner=!!(rs[2].data&&rs[2].data.activo&&rs[2].data.rol==='propietario');
+  el('pscSaasOwnerBox').style.display=isOwner?'block':'none';if(isOwner)await renderOwner();
+  var mine=await supabase.from('psc_saas_pagos').select('id,monto,metodo,estado,referencia,creado_en').eq('empresa_id',Number(empresaIdActual)).order('creado_en',{ascending:false}).limit(20);
+  el('pscSaasMyPayments').innerHTML=mine.error?esc(mine.error.message):(mine.data||[]).map(function(x){return '<div style="padding:8px;border-bottom:1px solid #eee">'+money(x.monto)+' · '+esc(x.metodo)+' · <b>'+esc(x.estado)+'</b> · '+new Date(x.creado_en).toLocaleDateString('es-DO')+'</div>';}).join('')||'Todavía no hay solicitudes.';
+  el('pscSaasPayForm').addEventListener('submit',sendPayment);
+ }catch(e){box.innerHTML='<p style="color:#b91c1c">'+esc(e.message||e)+'</p>';}
+}
+async function sendPayment(ev){
+ ev.preventDefault();var msg=el('pscSaasPayMsg');msg.textContent='Enviando solicitud...';
+ try{
+  var plan=plans.find(function(x){return x.codigo===el('pscSaasPlanSelect').value;});if(!plan)throw new Error('Selecciona un plan válido.');
+  var file=el('pscSaasPayFile').files[0],proof=null;
+  if(file){
+   if(file.size>5*1024*1024)throw new Error('El comprobante supera 5 MB.');
+   if(['image/jpeg','image/png','application/pdf'].indexOf(file.type)<0)throw new Error('Formato de comprobante no permitido.');
+   var ext=file.name.split('.').pop().toLowerCase().replace(/[^a-z0-9]/g,'');
+   var path=Number(empresaIdActual)+'/'+Date.now()+'_'+Math.random().toString(36).slice(2)+'.'+ext;
+   var up=await supabase.storage.from('psc-saas-comprobantes').upload(path,file,{upsert:false,contentType:file.type});if(up.error)throw up.error;proof=up.data.path;
+  }
+  var sr=await supabase.from('psc_saas_suscripciones').select('id').eq('empresa_id',Number(empresaIdActual)).single();if(sr.error)throw sr.error;
+  var ins=await supabase.from('psc_saas_pagos').insert({empresa_id:Number(empresaIdActual),suscripcion_id:sr.data.id,monto:Number(plan.precio_mensual),moneda:'DOP',metodo:el('pscSaasPayMethod').value,referencia:el('pscSaasPayRef').value.trim()||null,comprobante_url:proof,enviado_por:user.id,estado:'pendiente'});
+  if(ins.error)throw ins.error;msg.style.color='#166534';msg.textContent='Solicitud enviada. La activación depende de verificar el pago.';await init();
+ }catch(e){msg.style.color='#b91c1c';msg.textContent=e.message||String(e);}
+}
+async function renderOwner(){
+ var pair=await Promise.all([
+  supabase.from('psc_saas_suscripciones').select('id,empresa_id,plan_id,estado,modalidad,fin_periodo,fin_prueba'),
+  supabase.from('psc_saas_pagos').select('id,empresa_id,monto,metodo,referencia,comprobante_url,creado_en').eq('estado','pendiente').order('creado_en')
+ ]);
+ if(pair[0].error)throw pair[0].error;if(pair[1].error)throw pair[1].error;
+ var subs=pair[0].data||[],pays=pair[1].data||[];
+ el('pscSaasOwnerStats').innerHTML='<div style="display:flex;gap:10px;flex-wrap:wrap"><div class="card">Empresas: <b>'+subs.length+'</b></div><div class="card">Pagos pendientes: <b>'+pays.length+'</b></div></div>';
+ var rows=await Promise.all(subs.map(async function(s){
+  var rr=await Promise.all([supabase.from('empresas').select('nombre').eq('id',s.empresa_id).maybeSingle(),supabase.from('psc_saas_planes').select('codigo,nombre').eq('id',s.plan_id).maybeSingle()]);
+  return {s:s,company:rr[0].data||{},plan:rr[1].data||{}};
+ }));
+ el('pscSaasCompanies').innerHTML=rows.map(function(x){return '<div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;padding:10px 0;border-bottom:1px solid #eee"><div><b>'+esc(x.company.nombre||('Empresa #'+x.s.empresa_id))+'</b><div>'+esc(x.plan.nombre||'')+' · '+esc(x.s.estado)+'</div></div><div><select id="pscPlan_'+x.s.empresa_id+'" style="padding:8px">'+plans.filter(function(p){return p.codigo!=='legacy';}).map(function(p){return '<option value="'+esc(p.codigo)+'" '+(p.id===x.s.plan_id?'selected':'')+'>'+esc(p.nombre)+'</option>';}).join('')+'</select> <button onclick="pscSaasCambiarPlan('+x.s.empresa_id+')" style="padding:8px;background:#10243f;color:white;border:0;border-radius:7px">Guardar</button></div></div>';}).join('')||'No hay empresas.';
+ el('pscSaasPendingPayments').innerHTML=pays.map(function(p){return '<div style="padding:12px;border:1px solid #ddd;border-radius:9px;margin:8px 0"><b>Empresa #'+p.empresa_id+' · '+money(p.monto)+'</b><div>'+esc(p.metodo)+' · '+esc(p.referencia||'Sin referencia')+'</div>'+(p.comprobante_url?'<div>Archivo: <code>'+esc(p.comprobante_url)+'</code></div>':'')+'<button onclick="pscSaasAprobarPago('+p.id+')" style="margin:8px 5px 0 0;padding:9px;background:#166534;color:white;border:0;border-radius:7px">Aprobar y activar</button><button onclick="pscSaasRechazarPago('+p.id+')" style="padding:9px;background:#991b1b;color:white;border:0;border-radius:7px">Rechazar</button></div>';}).join('')||'No hay pagos pendientes.';
+}
+window.pscSaasCambiarPlan=async function(id){var code=el('pscPlan_'+id).value;if(!confirm('¿Cambiar la empresa #'+id+' al plan '+code+'?'))return;var r=await supabase.rpc('psc_saas_admin_cambiar_plan',{p_empresa_id:id,p_codigo_plan:code});if(r.error){alert(r.error.message);return;}alert('Plan actualizado.');await renderOwner();};
+window.pscSaasAprobarPago=async function(id){if(!confirm('Confirma que recibiste el dinero y verificaste el comprobante.'))return;var r=await supabase.rpc('psc_saas_admin_aprobar_pago',{p_pago_id:id});if(r.error){alert(r.error.message);return;}alert('Pago aprobado y suscripción renovada por un mes.');await renderOwner();};
+window.pscSaasRechazarPago=async function(id){var note=prompt('Motivo del rechazo (opcional):')||null;var r=await supabase.rpc('psc_saas_admin_rechazar_pago',{p_pago_id:id,p_nota:note});if(r.error){alert(r.error.message);return;}alert('Solicitud rechazada.');await renderOwner();};
+})();
+</script>
+</body></html>`);
             ventana.document.close();
           } else {
             alert('Android bloqueó la ventana de la imagen. Permite ventanas emergentes o abre la app en Chrome para guardar el recibo.');
