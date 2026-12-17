@@ -13780,6 +13780,9 @@ async function init(){
   el('pscSaasOwnerBox').style.display=isOwner?'block':'none';if(isOwner)await renderOwner();
   var mine=await supabase.from('psc_saas_pagos').select('id,monto,metodo,estado,referencia,creado_en').eq('empresa_id',Number(empresaIdActual)).order('creado_en',{ascending:false}).limit(20);
   el('pscSaasMyPayments').innerHTML=mine.error?esc(mine.error.message):(mine.data||[]).map(function(x){return '<div style="padding:8px;border-bottom:1px solid #eee">'+money(x.monto)+' · '+esc(x.metodo)+' · <b>'+esc(x.estado)+'</b> · '+new Date(x.creado_en).toLocaleDateString('es-DO')+'</div>';}).join('')||'Todavía no hay solicitudes.';
+  var hist=await supabase.from('psc_saas_historial').select('evento,estado_anterior,estado_nuevo,plan_anterior,plan_nuevo,creado_en').eq('empresa_id',Number(empresaIdActual)).order('creado_en',{ascending:false}).limit(20);
+  var histBox=document.createElement('div');histBox.innerHTML='<h4 style="margin-top:16px">Historial de suscripción</h4><div id="pscSaasHistory"></div>';box.appendChild(histBox);
+  el('pscSaasHistory').innerHTML=hist.error?esc(hist.error.message):(hist.data||[]).map(function(h){return '<div style="padding:8px;border-bottom:1px solid #eee">'+esc(h.evento)+' · '+esc(h.plan_anterior||'')+' → '+esc(h.plan_nuevo||'')+' · '+esc(h.estado_anterior||'')+' → '+esc(h.estado_nuevo||'')+' · '+new Date(h.creado_en).toLocaleString('es-DO')+'</div>';}).join('')||'Sin movimientos todavía.';
   el('pscSaasPayForm').addEventListener('submit',sendPayment);
  }catch(e){box.innerHTML='<p style="color:#b91c1c">'+esc(e.message||e)+'</p>';}
 }
@@ -13807,7 +13810,10 @@ async function renderOwner(){
  ]);
  if(pair[0].error)throw pair[0].error;if(pair[1].error)throw pair[1].error;
  var subs=pair[0].data||[],pays=pair[1].data||[];
- el('pscSaasOwnerStats').innerHTML='<div style="display:flex;gap:10px;flex-wrap:wrap"><div class="card">Empresas: <b>'+subs.length+'</b></div><div class="card">Pagos pendientes: <b>'+pays.length+'</b></div></div>';
+ var monthStart=new Date();monthStart.setDate(1);monthStart.setHours(0,0,0,0);
+ var revenue=await supabase.from('psc_saas_pagos').select('monto').eq('estado','aprobado').gte('creado_en',monthStart.toISOString());
+ var revenueTotal=(revenue.data||[]).reduce(function(a,x){return a+Number(x.monto||0);},0);
+ el('pscSaasOwnerStats').innerHTML='<div style="display:flex;gap:10px;flex-wrap:wrap"><div class="card">Empresas: <b>'+subs.length+'</b></div><div class="card">Pagos pendientes: <b>'+pays.length+'</b></div><div class="card">Cobrado este mes: <b>'+money(revenueTotal)+'</b></div></div>';
  var rows=await Promise.all(subs.map(async function(s){
   var rr=await Promise.all([supabase.from('empresas').select('nombre').eq('id',s.empresa_id).maybeSingle(),supabase.from('psc_saas_planes').select('codigo,nombre').eq('id',s.plan_id).maybeSingle()]);
   return {s:s,company:rr[0].data||{},plan:rr[1].data||{}};
