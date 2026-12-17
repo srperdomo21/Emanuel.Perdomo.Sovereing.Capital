@@ -13762,7 +13762,25 @@ function el(id){return document.getElementById(id);}
 function esc(v){return String(v==null?'':v).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
 function money(v){return 'RD$ '+Number(v||0).toLocaleString('es-DO',{minimumFractionDigits:2,maximumFractionDigits:2});}
 var plans=[],sub=null,user=null;
-window.pscSaasAbrir=async function(){if(typeof showTabFromMenu==='function')showTabFromMenu('pscSaasTab');await init();};
+window.pscSaasAbrir=async function(){
+ try{
+  // Navegación explícita: no depender de una función que pueda quedar
+  // fuera del ámbito global en la página publicada.
+  var sidebar=el('sidebarMenu'),overlay=el('sidebarOverlay');
+  if(sidebar)sidebar.classList.remove('open');
+  if(overlay)overlay.style.display='none';
+  document.querySelectorAll('.tab-content').forEach(function(t){t.classList.remove('active');});
+  var target=el('pscSaasTab');
+  if(!target)throw new Error('No se encontró el panel Mi Plan y Suscripción en esta versión.');
+  target.classList.add('active');
+  try{localStorage.setItem('psc_ultima_pestana','pscSaasTab');}catch(storageError){}
+  await init();
+ }catch(e){
+  var box=el('pscSaasTenantBox');
+  if(box)box.innerHTML='<p style="color:#b91c1c">'+esc(e.message||e)+'</p>';
+  else alert(e.message||e);
+ }
+};
 async function init(){
  var box=el('pscSaasTenantBox'),ownerBox=el('pscSaasOwnerBox');
  if(!window.supabase){if(box)box.textContent='No se pudo conectar con Supabase.';return;}
