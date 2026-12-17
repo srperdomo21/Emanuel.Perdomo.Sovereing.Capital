@@ -7201,8 +7201,9 @@ window.iniciarPadFirma = iniciarPadFirma;
     
     var fechaInicioObj = new Date(p.fechaInicio + 'T00:00:00');
     var diffDiasInicio = Math.floor((hoy - fechaInicioObj) / (1000 * 60 * 60 * 24));
-    var cuotasEsperadasTranscurridas = Math.floor(diffDiasInicio / 7) + 1;
-    if (cuotasEsperadasTranscurridas > p.numCuotas) cuotasEsperadasTranscurridas = p.numCuotas;
+    // La primera cuota semanal vence al completar 7 días desde la entrega.
+    var cuotasEsperadasTranscurridas = diffDiasInicio < 7 ? 0 : Math.floor(diffDiasInicio / 7);
+    if (cuotasEsperadasTranscurridas > (parseInt(p.numCuotas, 10) || 13)) cuotasEsperadasTranscurridas = parseInt(p.numCuotas, 10) || 13;
 
     var cuotasPagadasEfectivas = Math.floor(totalPagado / p.valorCuota);
     var cuotasDebidasReal = cuotasEsperadasTranscurridas - cuotasPagadasEfectivas;
@@ -7703,7 +7704,8 @@ window.iniciarPadFirma = iniciarPadFirma;
           var diffDiasInicio = (fechaInicioObj && hoyParaCuotas)
             ? Math.floor((hoyParaCuotas.getTime() - fechaInicioObj.getTime()) / 86400000)
             : -1;
-          var cuotasEsperadasTranscurridas = diffDiasInicio < 0 ? 0 : Math.floor(diffDiasInicio / 7) + 1;
+          // La primera cuota semanal vence 7 días completos después de entregar el préstamo.
+          var cuotasEsperadasTranscurridas = diffDiasInicio < 7 ? 0 : Math.floor(diffDiasInicio / 7);
           if (cuotasEsperadasTranscurridas > totalNumCuotas) cuotasEsperadasTranscurridas = totalNumCuotas;
           if (cuotasEsperadasTranscurridas < 0) cuotasEsperadasTranscurridas = 0;
 
