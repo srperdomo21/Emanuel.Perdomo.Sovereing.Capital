@@ -13852,6 +13852,8 @@ async function sendPayment(ev){
  }catch(e){msg.style.color='#b91c1c';msg.textContent=e.message||String(e);}
 }
 async function renderOwner(){
+ var planResult=await supabase.from('psc_saas_planes').select('*').eq('activo',true).order('orden');
+ if(planResult.error)throw planResult.error;plans=planResult.data||[];
  var pair=await Promise.all([
   supabase.from('psc_saas_suscripciones').select('id,empresa_id,plan_id,estado,modalidad,fin_periodo,fin_prueba'),
   supabase.from('psc_saas_pagos').select('id,empresa_id,monto,metodo,referencia,comprobante_url,plan_solicitado_id,creado_en').eq('estado','pendiente').order('creado_en')
@@ -13865,6 +13867,7 @@ async function renderOwner(){
  var companiesResult=await supabase.from('empresas').select('id,nombre,rnc,telefono,direccion,email_contacto,colorPrimario,logo,activa,requierePago,sin_pago,fechaPago,limiteCobradores,limite_clientes,limite_prestamos').order('id');
  if(companiesResult.error)throw companiesResult.error;
  var companies=companiesResult.data||[];
+ el('pscSaasOwnerStats').innerHTML='<div style="display:flex;gap:10px;flex-wrap:wrap"><div class="card">Empresas: <b>'+companies.length+'</b></div><div class="card">Pagos pendientes: <b>'+pays.length+'</b></div><div class="card">Cobrado este mes: <b>'+money(revenueTotal)+'</b></div></div>';
  el('pscSaasCompanies').innerHTML=companies.map(function(c){
   var ss=subs.find(function(x){return Number(x.empresa_id)===Number(c.id);});
   var pp=ss?plans.find(function(x){return Number(x.id)===Number(ss.plan_id);}):null;
