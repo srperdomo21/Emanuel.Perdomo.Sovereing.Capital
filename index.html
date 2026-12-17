@@ -4589,7 +4589,8 @@ if (headerSpanNombre) {
         : /mensual|mes/.test(plazoNormalizado) ? 30 : 7;
 
       var diffDiasInicio = Math.floor((hoyFecha.getTime() - fechaInicioObj.getTime()) / 86400000);
-      var cuotasEsperadas = diffDiasInicio < 0 ? 0 : Math.floor(diffDiasInicio / diasPorCuota) + 1;
+      // La primera cuota vence después de completar el período (7 días en semanal).
+      var cuotasEsperadas = diffDiasInicio < diasPorCuota ? 0 : Math.floor(diffDiasInicio / diasPorCuota);
       cuotasEsperadas = Math.min(Math.max(0, cuotasEsperadas), totalCuotas);
 
       // Solo se cobran cuotas cuya fecha ya llegó; nunca cuotas futuras.
@@ -6996,7 +6997,8 @@ window.iniciarPadFirma = iniciarPadFirma;
       // 2. Cuotas esperadas vs pagadas
       var fechaInicioObj = new Date(p.fechaInicio + 'T00:00:00');
       var diffDias = Math.floor((hoy - fechaInicioObj) / (1000*60*60*24));
-      var cuotasEsperadas = Math.min(p.numCuotas || 13, Math.floor(diffDias / 7) + 1);
+      // La primera cuota semanal vence 7 días después de la fecha de entrega, no el mismo día.
+      var cuotasEsperadas = Math.min(p.numCuotas || 13, Math.max(0, Math.floor(diffDias / 7)));
       var totalPagado = pagos.reduce(function(a,c){ return a + (c.monto||0); }, 0);
       var cuotasPagadas = Math.floor(totalPagado / (p.valorCuota || 1));
       var cuotasAtrasadas = Math.max(0, cuotasEsperadas - cuotasPagadas);
