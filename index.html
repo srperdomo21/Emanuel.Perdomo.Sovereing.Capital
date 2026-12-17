@@ -3476,12 +3476,26 @@ img { max-width:100%; }
 
         <div id="camposDepositoDiv" style="display:none; background:#f8fafc; padding:10px; border-radius:6px; border:1px solid var(--border); margin-bottom:10px;">
           <div class="form-group">
-            <label>Número de Depósito</label>
-            <input type="text" id="depNumero" placeholder="Ej. 0045892">
+            <label>Banco desde donde se realizó el depósito</label>
+            <select id="depBanco" style="width:100%;padding:10px;border:1px solid var(--border);border-radius:8px">
+              <option value="">Selecciona el banco</option>
+              <option>Banreservas</option><option>Banco Popular Dominicano</option>
+              <option>Banco BHD</option><option>Banco Santa Cruz</option>
+              <option>Asociación Cibao de Ahorros y Préstamos</option>
+              <option>Banco Caribe</option><option>Banco Promerica</option>
+              <option>Banco Vimenca</option><option>Banco López de Haro</option>
+              <option>Banco Ademi</option><option>Banco Banfondesa</option>
+              <option>Asociación La Nacional</option><option>Qik Banco Digital</option>
+              <option>Otro banco</option>
+            </select>
           </div>
           <div class="form-group">
-            <label>Nombre de quien deposita</label>
-            <input type="text" id="depNombre" placeholder="Nombre completo">
+            <label>Número de depósito / transferencia</label>
+            <input type="text" id="depNumero" maxlength="80" placeholder="Número de referencia o autorización">
+          </div>
+          <div class="form-group">
+            <label>Nombre de quien realizó el depósito</label>
+            <input type="text" id="depNombre" maxlength="120" placeholder="Nombre completo del depositante">
           </div>
         </div>
 
@@ -8150,7 +8164,12 @@ setTimeout(function() {
 
     function toggleCamposDeposito() {
       var tipo = document.getElementById('cobroTipo').value;
-      document.getElementById('camposDepositoDiv').style.display = (tipo === 'Depósito') ? 'block' : 'none';
+      var visible = tipo === 'Depósito';
+      document.getElementById('camposDepositoDiv').style.display = visible ? 'block' : 'none';
+      ['depBanco','depNumero','depNombre'].forEach(function(id){
+        var field=document.getElementById(id);
+        if(field)field.required=visible;
+      });
     }
 
     function cerrarModalCobro() {
@@ -8162,6 +8181,12 @@ setTimeout(function() {
   var monto = parseFloat(document.getElementById('cobroMonto').value) || 0;
   var mora = parseFloat(document.getElementById('cobroMora').value) || 0;
   var tipo = document.getElementById('cobroTipo').value;
+  if(tipo==='Depósito'){
+    var banco=document.getElementById('depBanco').value;
+    var numero=document.getElementById('depNumero').value.trim();
+    var depositante=document.getElementById('depNombre').value.trim();
+    if(!banco||!numero||!depositante){alert('Para registrar un depósito o transferencia debes indicar el banco, el número de operación y el nombre de quien depositó.');return;}
+  }
   
   var notaFinal = document.getElementById('cobroNotaSelect').value;
   var notaPersonalizada = document.getElementById('cobroNotaInput').value.trim();
@@ -8223,6 +8248,9 @@ setTimeout(function() {
     timestamp: timestampPago,
     nota: notaFinal,
     tipoPago: tipo,
+    bancoDeposito: tipo === 'Depósito' ? document.getElementById('depBanco').value : null,
+    numeroDeposito: tipo === 'Depósito' ? document.getElementById('depNumero').value.trim() : null,
+    nombreDepositante: tipo === 'Depósito' ? document.getElementById('depNombre').value.trim() : null,
     gps: gpsStr,
     cobrador: nombreUsuarioActual // <-- AGREGA ESTA LÍNEA AQUÍ (Junto a las demás propiedades)
   };
@@ -8277,7 +8305,7 @@ document.getElementById('recMora').innerText = pago.mora.toFixed(2);
       document.getElementById('recFecha').innerText = pago.fecha;
       document.getElementById('recFechaInicio').innerText = prestamo ? (prestamo.fechaInicio || 'N/A') : 'N/A';
       document.getElementById('recFechaTermino').innerText = prestamo ? (prestamo.fechaTermino || 'N/A') : 'N/A';
-      document.getElementById('recNota').innerText = pago.nota;
+      document.getElementById('recNota').innerText = (pago.nota || '') + (pago.tipoPago === 'Depósito' ? '\nBanco: '+(pago.bancoDeposito||'N/D')+'\nTransferencia: '+(pago.numeroDeposito||'N/D')+'\nDepositante: '+(pago.nombreDepositante||'N/D') : '');
 
       document.getElementById('printRecibo').style.display = 'flex';
     }
