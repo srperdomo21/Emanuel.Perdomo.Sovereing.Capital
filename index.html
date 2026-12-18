@@ -8220,6 +8220,24 @@ setTimeout(function() {
   var cuotaInfoTexto = (cuotaInicio === cuotaFin) ? 
     (cuotaInicio + " de " + prestamo.numCuotas) : 
     (cuotaInicio + " a " + cuotaFin + " de " + prestamo.numCuotas);
+
+  // El excedente de un pago se conserva como crédito para la cuota siguiente.
+  // Se calcula sobre el total acumulado para respetar también abonos parciales anteriores.
+  var valorCuotaAbono = Math.max(0, parseFloat(prestamo.valorCuota) || 0);
+  var totalPagadoDespues = totalPagadoPrevio + monto;
+  var abonoProximaCuota = valorCuotaAbono > 0
+    ? Math.round((totalPagadoDespues % valorCuotaAbono) * 100) / 100
+    : 0;
+  var numeroProximaCuotaAbono = valorCuotaAbono > 0
+    ? Math.floor(totalPagadoDespues / valorCuotaAbono) + 1
+    : 0;
+  if (numeroProximaCuotaAbono > (parseInt(prestamo.numCuotas, 10) || 0)) {
+    abonoProximaCuota = 0;
+  }
+  if (abonoProximaCuota > 0) {
+    cuotaInfoTexto += " | Abono de RD$ " + abonoProximaCuota.toFixed(2) +
+      " a la cuota " + numeroProximaCuotaAbono;
+  }
   // -------------------------
 
   prestamo.balancePendiente -= monto;
@@ -8247,6 +8265,8 @@ setTimeout(function() {
     mora: mora,
     balanceRestante: prestamo.balancePendiente,
     cuotaInfo: cuotaInfoTexto,
+    abonoProximaCuota: abonoProximaCuota,
+    numeroProximaCuotaAbono: numeroProximaCuotaAbono,
     montoAtraso: atrasoRestante,
     fecha: fechaStr,
     timestamp: timestampPago,
