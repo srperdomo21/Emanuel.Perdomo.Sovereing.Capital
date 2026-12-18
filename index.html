@@ -3826,12 +3826,12 @@ img { max-width:100%; }
   <!-- IMPRESIÓN RECIBO -->
   <div id="printRecibo" class="modal-overlay">
     <div class="modal-box" style="font-family: monospace;">
-      <div id="reciboImagenBox" style="background: white; padding: 20px; border-radius: 8px; border: 2px solid var(--primary);">
-        <div style="text-align:center;">
-          <img src="Logosv.png" id="imgReciboLogo" style="width: 45px; height: 45px; object-fit: contain; display: block; margin: 0 auto 4px auto;">
-          <h3 style="color:var(--primary); font-size: 13px;">PERDOMO SOVEREIGN CAPITAL</h3>
-          <p style="font-size: 10px;">San Francisco de Macoris | Tel: 849-581-9150</p>
-          <p style="font-size: 10px; font-weight: bold; margin-top:2px;">RECIBO DE PAGO OFICIAL</p>
+      <div id="reciboImagenBox" style="background:#fff; color:#172033; padding:22px 20px; border-radius:12px; border:1.5px solid #cbd5e1; box-shadow:0 8px 24px rgba(15,23,42,.08); font-family:Arial,Helvetica,sans-serif; line-height:1.42; max-width:560px; margin:0 auto;">
+        <div style="text-align:center; padding-bottom:13px; border-bottom:2px solid #1e3a8a; margin-bottom:14px;">
+          <img src="Logosv.png" id="imgReciboLogo" crossorigin="anonymous" style="width:76px; height:76px; object-fit:contain; display:block; margin:0 auto 8px auto;">
+          <h3 style="color:#1e3a8a; font-size:17px; letter-spacing:.5px; margin:4px 0;">PERDOMO SOVEREIGN CAPITAL</h3>
+          <p style="font-size:11px; color:#475569; margin:3px 0;">San Francisco de Macoris | Tel: 849-581-9150</p>
+          <p style="font-size:12px; font-weight:800; letter-spacing:1px; margin:8px 0 0; color:#0f172a;">RECIBO DE PAGO OFICIAL</p>
         </div>
         <p>--------------------------------</p>
         <p><strong>Financiera:</strong> <span id="recEmpresa"></span></p>
@@ -4350,6 +4350,58 @@ if (headerSpanNombre) {
       enviarComandosBluetooth(ticketPrueba);
     }
 
+async function imprimirReciboBluetoothConLogo(texto) {
+  if (!bluetoothCharacteristic) {
+    alert("Primero debes conectar una impresora termica por Bluetooth.");
+    abrirModalImpresoraBluetooth();
+    return;
+  }
+  var encoder = new TextEncoder();
+  var pausa = function(ms) { return new Promise(function(resolve) { setTimeout(resolve, ms); }); };
+  try {
+    await bluetoothCharacteristic.writeValue(new Uint8Array([0x1B, 0x40]));
+    await pausa(80);
+    var logo = document.getElementById('imgReciboLogo');
+    if (logo && logo.complete && logo.naturalWidth > 0) {
+      try {
+        var ancho = 384;
+        var alto = Math.max(1, Math.round(logo.naturalHeight * ancho / logo.naturalWidth));
+        alto = Math.min(alto, 240);
+        var canvas = document.createElement('canvas');
+        canvas.width = ancho; canvas.height = alto;
+        var ctx = canvas.getContext('2d');
+        ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, ancho, alto);
+        ctx.drawImage(logo, 0, 0, ancho, alto);
+        var pixels = ctx.getImageData(0, 0, ancho, alto).data;
+        var bytesPorFila = Math.ceil(ancho / 8);
+        var raster = new Uint8Array(bytesPorFila * alto);
+        for (var y = 0; y < alto; y++) for (var x = 0; x < ancho; x++) {
+          var k = (y * ancho + x) * 4;
+          var gris = (pixels[k] * 299 + pixels[k + 1] * 587 + pixels[k + 2] * 114) / 1000;
+          if (gris < 170) raster[y * bytesPorFila + Math.floor(x / 8)] |= (0x80 >> (x % 8));
+        }
+        await bluetoothCharacteristic.writeValue(new Uint8Array([0x1D,0x76,0x30,0x00,bytesPorFila & 255,(bytesPorFila >> 8) & 255,alto & 255,(alto >> 8) & 255]));
+        for (var i = 0; i < raster.length; i += 180) {
+          await bluetoothCharacteristic.writeValue(raster.slice(i, Math.min(i + 180, raster.length)));
+          await pausa(25);
+        }
+        await bluetoothCharacteristic.writeValue(encoder.encode('\n'));
+        await pausa(100);
+      } catch (errorLogo) { console.warn('No se pudo imprimir el logo; se imprimira el texto:', errorLogo); }
+    }
+    var lineas = limpiarTextoParaImpresora(texto).split('\n');
+    for (var j = 0; j < lineas.length; j++) {
+      await bluetoothCharacteristic.writeValue(encoder.encode(lineas[j] + '\n'));
+      await pausa(45);
+    }
+    await bluetoothCharacteristic.writeValue(encoder.encode('\n\n\n\n'));
+    alert("Recibo enviado a la impresora.");
+  } catch (error) {
+    console.error(error);
+    alert("Error al imprimir el recibo por Bluetooth: " + error.message);
+  }
+}
+
     function imprimirPorBluetooth(tipo) {
   if (tipo === 'CONTRATO') {
     var texto = 
@@ -4411,7 +4463,7 @@ if (headerSpanNombre) {
       "--------------------------------\n" +
       "No somos responsables de dinero entregado sin recibo.\n" +
       "Gracias por su pago!";
-    enviarComandosBluetooth(texto);
+    imprimirReciboBluetoothConLogo(texto);
   }
 }
     function verificarModalidadNuevo() {
@@ -9122,8 +9174,13 @@ document.getElementById('formPrestamo').reset();
       }
 
       try {
+        var logoRecibo = document.getElementById('imgReciboLogo');
+        if (logoRecibo && !logoRecibo.complete) {
+          await new Promise(function(resolve) { logoRecibo.onload = resolve; logoRecibo.onerror = resolve; });
+        }
+        if (logoRecibo && logoRecibo.decode) { try { await logoRecibo.decode(); } catch (e) {} }
         var canvas = await html2canvas(elementoRecibo, {
-          scale: 2, useCORS: true, backgroundColor: '#ffffff', logging: false
+          scale: 2, useCORS: true, allowTaint: false, backgroundColor: '#ffffff', logging: false
         });
         var blob = await new Promise(function(resolve) {
           canvas.toBlob(resolve, 'image/png');
