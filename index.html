@@ -8231,7 +8231,9 @@ setTimeout(function() {
   var numeroProximaCuotaAbono = valorCuotaAbono > 0
     ? Math.floor(totalPagadoDespues / valorCuotaAbono) + 1
     : 0;
-  if (numeroProximaCuotaAbono > (parseInt(prestamo.numCuotas, 10) || 0)) {
+  var totalCuotasAbono = parseInt(prestamo.numCuotas, 10) ||
+    (valorCuotaAbono > 0 ? Math.round((parseFloat(prestamo.totalPagar) || 0) / valorCuotaAbono) : 0);
+  if (totalCuotasAbono > 0 && numeroProximaCuotaAbono > totalCuotasAbono) {
     abonoProximaCuota = 0;
   }
   if (abonoProximaCuota > 0) {
