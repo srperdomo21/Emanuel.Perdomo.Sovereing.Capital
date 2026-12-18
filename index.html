@@ -3842,8 +3842,12 @@ img { max-width:100%; }
         <p><strong>Cliente:</strong> <span id="recCliente"></span></p>
 <p><strong>Monto del Préstamo:</strong> $<span id="recMontoPrestamo"></span></p> <!-- AGREGADO AQUÍ -->
 <p><strong>Cuota:</strong> <span id="recCuotaInfo"></span></p>
+        <p style="font-weight:700; text-align:center; margin-top:8px;">DETALLE DE PAGO</p>
+        <p><strong>Aplicado a cuotas:</strong> RD$ <span id="recMontoAplicado"></span></p>
+        <p><strong>Abono a próxima cuota:</strong> RD$ <span id="recAbonoProxima">0.00</span></p>
+        <p><strong>Próxima cuota:</strong> <span id="recNumeroCuotaProxima">N/A</span></p>
         
-        <p><strong>Monto Pagado:</strong> $<span id="recMonto"></span></p>
+        <p><strong>Total recibido:</strong> $<span id="recMonto"></span></p>
 <p><strong>Monto en Atraso:</strong> $<span id="recAtraso" style="color:var(--danger); font-weight:700;">0.00</span></p>
 <p><strong>Semanas en Atraso:</strong> <span id="recSemanasAtraso" style="color:var(--danger); font-weight:700;"></span></p>
 <p><strong>Mora:</strong> $<span id="recMora" style="color:var(--danger); font-weight:700;"></span></p>
@@ -4385,7 +4389,11 @@ if (headerSpanNombre) {
       "Cliente: " + document.getElementById('recCliente').innerText + "\n" +
       "Monto del Prestamo: $" + document.getElementById('recMontoPrestamo').innerText + "\n" +
       "Cuota: " + document.getElementById('recCuotaInfo').innerText + "\n" +
-      "Monto Pagado: $" + document.getElementById('recMonto').innerText + "\n" +
+      "DETALLE DE PAGO\n" +
+      "Aplicado a cuotas: RD$ " + document.getElementById('recMontoAplicado').innerText + "\n" +
+      "Abono a proxima cuota: RD$ " + document.getElementById('recAbonoProxima').innerText + "\n" +
+      "Proxima cuota: " + document.getElementById('recNumeroCuotaProxima').innerText + "\n" +
+      "TOTAL RECIBIDO: RD$ " + document.getElementById('recMonto').innerText + "\n" +
       "Monto en Atraso: $" + document.getElementById('recAtraso').innerText + "\n" +
       
       "Semanas en Atraso: " + document.getElementById('recSemanasAtraso').innerText + "\n" +
@@ -8315,6 +8323,13 @@ setTimeout(function() {
       document.getElementById('recCliente').innerText = pago.clienteNombre;
          document.getElementById('recMontoPrestamo').innerText = prestamo ? prestamo.monto.toFixed(2) : '0.00';
           document.getElementById('recCuotaInfo').innerText = pago.cuotaInfo;
+      var abonoRecibo = Math.max(0, parseFloat(pago.abonoProximaCuota) || 0);
+      var aplicadoRecibo = Math.max(0, (parseFloat(pago.monto) || 0) - abonoRecibo);
+      document.getElementById('recMontoAplicado').innerText = aplicadoRecibo.toFixed(2);
+      document.getElementById('recAbonoProxima').innerText = abonoRecibo.toFixed(2);
+      document.getElementById('recNumeroCuotaProxima').innerText = abonoRecibo > 0
+        ? (pago.numeroProximaCuotaAbono || 'Siguiente')
+        : 'N/A';
       document.getElementById('recMonto').innerText = pago.monto.toFixed(2);
 document.getElementById('recAtraso').innerText = atrasoValor.toFixed(2);
 
