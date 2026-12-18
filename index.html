@@ -14022,11 +14022,13 @@ window.pscSaasEditarEmpresa=async function(id){
  var cr=await supabase.from('empresas').select('*').eq('id',id).single();if(cr.error){alert(cr.error.message);return;}
  var sr=await supabase.from('psc_saas_suscripciones').select('*').eq('empresa_id',id).maybeSingle();if(sr.error){alert(sr.error.message);return;}
  var c=cr.data,subrow=sr.data||{},dateVal=(c.fechaPago||'').slice(0,10),startVal=(subrow.inicio||'').slice(0,10);
+ window.pscCELogoData = c.logo || '';
  var modal=el('pscSaasCompanyEditor');if(!modal)return;
  modal.innerHTML='<div style="position:fixed;inset:0;background:#0009;z-index:99999;display:flex;align-items:center;justify-content:center;padding:12px"><div style="background:#fff;color:#172033;border-radius:14px;padding:18px;width:min(680px,100%);max-height:92vh;overflow:auto"><h3>Editar empresa #'+id+'</h3><div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:10px">'+
  '<label>Nombre<input id="pscCEName" value="'+esc(c.nombre||'')+'" style="width:100%;padding:10px"></label>'+
  '<label>RNC<input id="pscCERnc" value="'+esc(c.rnc||'')+'" style="width:100%;padding:10px"></label>'+
  '<label>Color principal<input id="pscCEColor" type="color" value="'+esc(c.colorPrimario||c.color_primario||'#10243f')+'" style="width:100%;height:42px"></label>'+
+ '<div style="grid-column:1/-1;border:1px solid #dbe2ea;border-radius:10px;padding:12px;background:#f8fafc"><b>🖼️ Logo de la empresa</b><div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:10px 0"><img id="pscCELogoPreview" alt="Vista previa del logo" style="width:88px;height:88px;object-fit:contain;background:white;border:1px solid #cbd5e1;border-radius:9px;padding:5px"><span id="pscCELogoStatus" style="font-size:12px;color:#64748b"></span></div><input id="pscCELogoFile" type="file" accept="image/png,image/jpeg,image/webp,image/gif" onchange="pscSaasPrevisualizarLogo(this)" style="width:100%;padding:8px;background:white;border:1px solid #cbd5e1;border-radius:8px"><button type="button" onclick="pscSaasEliminarLogoTemporal()" style="margin-top:9px;padding:9px 12px;background:#991b1b;color:white;border:0;border-radius:8px">Eliminar logo</button><small style="display:block;margin-top:7px;color:#64748b">El logo se guardará en la empresa y aparecerá en sus recibos.</small></div>'+
  '<label>Estado empresa<select id="pscCEActive" style="width:100%;padding:10px"><option value="true">Activa</option><option value="false">Suspendida</option></select></label>'+
  '<label>Facturación<select id="pscCEPaid" style="width:100%;padding:10px"><option value="true">De pago</option><option value="false">Exenta / Gratis</option></select></label>'+
  '<label>Plan<select id="pscCEPlan" style="width:100%;padding:10px">'+plans.map(function(p){return '<option value="'+esc(p.codigo)+'">'+esc(p.nombre)+' · '+money(p.precio_mensual)+'</option>';}).join('')+'</select></label>'+
@@ -14042,13 +14044,41 @@ window.pscSaasEditarEmpresa=async function(id){
  el('pscCEActive').value=String(c.activa!==false);el('pscCEPaid').value=String(c.requierePago!==false && c.sin_pago!==true);
  el('pscCEPlan').value=plans.find(function(p){return subrow.plan_id===p.id;})?.codigo|| (plans[0]&&plans[0].codigo)||'';
  el('pscCEStatus').value=subrow.estado||'active';el('pscCEMode').value=subrow.modalidad||'manual';
+ var logoPreview=el('pscCELogoPreview'),logoStatus=el('pscCELogoStatus');
+ if(logoPreview){logoPreview.src=window.pscCELogoData||'';logoPreview.style.display=window.pscCELogoData?'block':'none';}
+ if(logoStatus)logoStatus.textContent=window.pscCELogoData?'Logo actual cargado':'Esta empresa no tiene logo.';
+};
+window.pscSaasPrevisualizarLogo=async function(input){
+ var file=input&&input.files&&input.files[0];if(!file)return;
+ if(!/^image\/(png|jpeg|webp|gif)$/.test(file.type)){alert('Selecciona una imagen PNG, JPG, WEBP o GIF.');input.value='';return;}
+ if(file.size>8*1024*1024){alert('La imagen no puede superar 8 MB.');input.value='';return;}
+ try{
+  var data=await new Promise(function(resolve,reject){var reader=new FileReader();reader.onload=function(){resolve(reader.result);};reader.onerror=reject;reader.readAsDataURL(file);});
+  var img=await new Promise(function(resolve,reject){var im=new Image();im.onload=function(){resolve(im);};im.onerror=reject;im.src=data;});
+  var max=600,scale=Math.min(1,max/Math.max(img.width,img.height)),canvas=document.createElement('canvas');
+  canvas.width=Math.max(1,Math.round(img.width*scale));canvas.height=Math.max(1,Math.round(img.height*scale));
+  canvas.getContext('2d').drawImage(img,0,0,canvas.width,canvas.height);
+  window.pscCELogoData=canvas.toDataURL('image/jpeg',0.86);
+  var preview=el('pscCELogoPreview');if(preview){preview.src=window.pscCELogoData;preview.style.display='block';}
+  var status=el('pscCELogoStatus');if(status)status.textContent='Nuevo logo listo para guardar.';
+ }catch(e){alert('No se pudo leer la imagen: '+(e.message||e));}
+};
+window.pscSaasEliminarLogoTemporal=function(){
+ if(!confirm('¿Eliminar el logo de esta empresa?'))return;
+ window.pscCELogoData='';
+ var preview=el('pscCELogoPreview');if(preview){preview.removeAttribute('src');preview.style.display='none';}
+ var status=el('pscCELogoStatus');if(status)status.textContent='El logo se eliminará al guardar los cambios.';
+ var input=el('pscCELogoFile');if(input)input.value='';
 };
 window.pscSaasGuardarEmpresa=async function(id){
  var val=function(k){return el(k).value;},due=val('pscCEDue'),start=val('pscCEStart');
  var args={p_empresa_id:id,p_nombre:val('pscCEName'),p_rnc:val('pscCERnc'),p_color:val('pscCEColor'),p_activa:val('pscCEActive')==='true',p_requiere_pago:val('pscCEPaid')==='true',p_plan_codigo:val('pscCEPlan'),p_estado_suscripcion:val('pscCEStatus'),p_modalidad:val('pscCEMode'),p_limite_clientes:Number(val('pscCEClients')),p_limite_prestamos:Number(val('pscCELoans')),p_limite_cobradores:Number(val('pscCECollectors')),p_fecha_pago:due||null,p_inicio:start||null,p_dias_gracia:Number(val('pscCEGrace'))};
  if(!confirm('¿Guardar toda la configuración de esta empresa?'))return;
  var r=await supabase.rpc('psc_saas_admin_configurar_empresa',args);if(r.error){alert('No se guardó: '+r.error.message);return;}
- el('pscSaasCompanyEditor').innerHTML='';alert('Configuración de empresa guardada.');await renderOwner();
+ var logoUpdate=await supabase.from('empresas').update({logo:window.pscCELogoData||null}).eq('id',id).select('id').maybeSingle();
+ if(logoUpdate.error||!logoUpdate.data){alert('La configuración general se guardó, pero el logo no pudo actualizarse: '+(logoUpdate.error?logoUpdate.error.message:'sin permiso para actualizar la empresa')+'.');return;}
+ window.pscCELogoData='';
+ el('pscSaasCompanyEditor').innerHTML='';alert('Configuración y logo de empresa guardados.');await renderOwner();
 };
 window.pscSaasCambiarEstadoEmpresa=async function(id,active){if(!confirm((active?'¿Reactivar':'¿Suspender')+' la empresa #'+id+'? Sus datos se conservarán.'))return;var r=await supabase.rpc('psc_saas_admin_cambiar_estado_empresa',{p_empresa_id:id,p_activa:active});if(r.error){alert(r.error.message);return;}alert(active?'Empresa reactivada.':'Empresa suspendida sin borrar datos.');await renderOwner();};
 window.pscSaasAbrirComprobante=async function(path){try{var r=await supabase.storage.from('psc-saas-comprobantes').createSignedUrl(path,300);if(r.error)throw r.error;window.open(r.data.signedUrl,'_blank','noopener');}catch(e){alert('No se pudo abrir el comprobante: '+(e.message||e));}};
