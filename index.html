@@ -3935,6 +3935,8 @@ async function sincronizarConNube() {
     if (!empresaTenant) throw new Error('La sesión no tiene acceso a su empresa.');
     empresasGlobalesDB = [empresaTenant];
     empresaActual = empresaTenant.nombre || empresaActual;
+    // Refrescar la identidad visual desde Supabase en cada sincronización.
+    if (typeof aplicarTemaEmpresa === 'function') aplicarTemaEmpresa(empresaTenant);
     if (typeof actualizarSelectsLoginEmpresa === 'function') actualizarSelectsLoginEmpresa();
 
     // 2. Cargar TODAS las tablas en paralelo
@@ -4079,19 +4081,19 @@ const resultados = resultadosRaw.map((r, i) => {
   document.documentElement.style.setProperty('--primary-dark', color);
   document.documentElement.style.setProperty('--accent', color);
 
-  // Logo de la empresa (login, header, recibos, contratos)
-var logoSrc = emp.logo || 'Logosv.png';
-['headerLogoImg', 'imgLoginLogo', 'imgContratoLogo', 'imgReciboLogo'].forEach(function(id) {
-  var el = document.getElementById(id);
-  if (el) {
-    if (emp.logo) {
-      el.src = emp.logo;
-      el.style.display = 'block'; // Mostrar el logo subido
-    } else {
-      el.style.display = 'none'; // Ocultar el logo si no se subió ninguno
-    }
-  }
-});
+  // Identidad visual de la empresa activa: sistema, login, contrato y todos los recibos.
+  // Usar siempre el logo guardado en la fila de empresas de Supabase.
+  var logoSrc = (emp.logo && String(emp.logo).trim()) ? emp.logo : 'Logosv.png';
+  ['headerLogoImg', 'imgLoginLogo', 'imgContratoLogo', 'imgReciboLogo'].forEach(function(id) {
+    var img = document.getElementById(id);
+    if (!img) return;
+    img.onerror = function() {
+      if (this.src.indexOf('Logosv.png') === -1) this.src = 'Logosv.png';
+    };
+    img.src = logoSrc;
+    img.style.display = 'block';
+    img.style.objectFit = 'contain';
+  });
   
   
   
