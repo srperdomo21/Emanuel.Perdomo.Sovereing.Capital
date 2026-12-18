@@ -14016,7 +14016,11 @@ window.pscSaasEliminarEmpresa=async function(id,nombre){
  if(r.error){alert('No se pudo eliminar: '+r.error.message);return;}
  var d=r.data||{};
  if(!d.ok){alert((d.mensaje||'No se eliminó la empresa.')+'\n\nDatos que impiden el borrado:\n'+(d.datos_bloqueantes||[]).map(function(x){return x.tabla+': '+x.registros;}).join('\n'));return;}
- alert('Empresa eliminada definitivamente: '+(d.empresa||nombre));await renderOwner();
+ var verificacion=await supabase.from('empresas').select('id').eq('id',id).maybeSingle();
+ if(verificacion.error){alert('La operación respondió correctamente, pero no se pudo verificar el borrado: '+verificacion.error.message+'. Actualiza la lista antes de repetir.');return;}
+ if(verificacion.data){alert('La empresa todavía existe en la base de datos. No se marcará como eliminada. Revisa las relaciones y los registros asociados.');await renderOwner();return;}
+ alert('Empresa eliminada definitivamente: '+(d.empresa||nombre));
+ await renderOwner();
 };
 window.pscSaasEditarEmpresa=async function(id){
  var cr=await supabase.from('empresas').select('*').eq('id',id).single();if(cr.error){alert(cr.error.message);return;}
