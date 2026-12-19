@@ -14265,6 +14265,29 @@ function klausDatosPermitidos(){
  }
  return {clientes:cs,prestamos:ps,cobros:cbs};
 }
+async function klausObtenerDireccionGPS(){
+  return new Promise(function(resolve){
+    if(!navigator.geolocation){resolve({ok:false,motivo:'Este dispositivo no ofrece GPS desde el navegador.'});return;}
+    navigator.geolocation.getCurrentPosition(async function(pos){
+      var out={ok:true,lat:pos.coords.latitude,lng:pos.coords.longitude,precision:pos.coords.accuracy};
+      try{
+        var url='https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat='+encodeURIComponent(out.lat)+'&lon='+encodeURIComponent(out.lng)+'&zoom=18&addressdetails=1';
+        var res=await fetch(url,{headers:{'Accept':'application/json'}});
+        if(!res.ok)throw new Error('No se pudo consultar la dirección.');
+        var data=await res.json(),a=data.address||{};
+        out.provincia=a.state||a.province||'';
+        out.ciudad=a.city||a.town||a.village||a.municipality||a.county||'';
+        out.sector=a.suburb||a.neighbourhood||a.quarter||a.city_district||'';
+        out.calle=a.road||a.pedestrian||a.residential||'';
+        out.numero=a.house_number||'';
+        out.display=data.display_name||'';
+        out.attribution='OpenStreetMap';
+      }catch(err){out.lookupError=err.message||'No se pudo convertir GPS en dirección.';}
+      resolve(out);
+    },function(err){resolve({ok:false,motivo:err&&err.code===1?'Permiso de ubicación denegado. Activa la ubicación y permite el acceso a Klaus.':'No se pudo obtener GPS. Verifica la señal y los permisos.'});},{enableHighAccuracy:true,timeout:15000,maximumAge:0});
+  });
+}
+
 async function klausProcess(raw){
  var q=String(raw||'').trim();if(!q)return;
  klausAddMessage(q,'user');
@@ -14289,22 +14312,31 @@ async function klausProcess(raw){
      if(/^(no|editar|cambiar)$/i.test(normalized)){draft.confirm=false;draft.step=1;klausAddMessage('Vamos a revisar los datos. ¿Cuál es el nombre completo del cliente?');return;}
      klausAddMessage('Responde «sí, guardar» para confirmar o «no» para corregir los datos.');return;
    }
-   var steps=[['nombre','nombre completo'],['cedula','cédula'],['telefono','teléfono'],['provincia','provincia'],['ciudad','ciudad o municipio'],['sector','barrio o sector'],['calle','calle'],['numero','número de casa'],['zona','zona asignada']];
+   var steps=[['cedula','cédula'],['nombre','nombre completo'],['telefono','teléfono'],['provincia','provincia'],['ciudad','ciudad o municipio'],['sector','barrio o sector'],['calle','calle'],['numero','número de casa'],['zona','zona asignada']];
    var current=steps[draft.step];
    if(!current){klausAddMessage('El registro quedó incompleto. Escribe «cancelar» para salir.');return;}
    if(!q.trim()){klausAddMessage('Necesito '+current[1]+'.');return;}
    if(current[0]==='cedula' && q.replace(/\D/g,'').length<9){klausAddMessage('La cédula parece incompleta. Envíala con sus números y guiones.');return;}
    if(current[0]==='telefono' && q.replace(/\D/g,'').length<10){klausAddMessage('El teléfono parece incompleto. Envíalo con código de área.');return;}
    draft[current[0]]=q.trim();draft.step++;
-   if(draft.step<steps.length){klausAddMessage('Anotado. Ahora dime '+steps[draft.step][1]+'.');return;}
+   if(draft.step<steps.length){while(draft.step<steps.length && draft[steps[draft.step][0]])draft.step++;if(draft.step<steps.length){klausAddMessage('Anotado. Ahora dime '+steps[draft.step][1]+'.');return;}}
    draft.apodo='';
    draft.confirm=true;
-   klausAddMessage('Revisa el registro:\nNombre: '+draft.nombre+'\nCédula: '+draft.cedula+'\nTeléfono: '+draft.telefono+'\nProvincia: '+draft.provincia+'\nMunicipio: '+draft.ciudad+'\nSector: '+draft.sector+'\nCalle: '+draft.calle+'\nCasa: '+draft.numero+'\nZona: '+draft.zona+'\n\n¿Confirmas que guarde este cliente? Responde «sí, guardar» o «no».');
+   klausAddMessage('Revisa el registro:\nNombre: '+draft.nombre+'\nCédula: '+draft.cedula+'\nTeléfono: '+draft.telefono+'\nProvincia: '+draft.provincia+'\nMunicipio: '+draft.ciudad+'\nSector: '+draft.sector+'\nCalle: '+draft.calle+'\nCasa: '+draft.numero+'\nZona: '+draft.zona+'\nGPS: '+(draft.lat!=null?draft.lat+', '+draft.lng:'No capturado')+'\n\nPuedes corregir cualquier dato antes de confirmar. ¿Confirmas que guarde este cliente? Responde «sí, guardar» o «no».');
    return;
  }
  if(/^(crear|registrar|agregar|nuevo)\\s+(un\\s+)?(cliente|clientes)$/i.test(normalized) || /\\b(crear|registrar|agregar)\\s+(un\\s+)?cliente\\b/.test(normalized)){
    window.klausClientDraft={step:0,apodo:''};
-   klausAddMessage('Vamos a registrar un cliente. Primero dime su nombre completo. Puedes escribir «cancelar» en cualquier momento.');
+   klausAddMessage('Voy a solicitar permiso para usar el GPS y completar automáticamente la dirección. La ubicación se compartirá con OpenStreetMap para intentar identificar la calle y el sector. Puedes corregir los datos antes de guardar.');
+   var gpsDir=await klausObtenerDireccionGPS();
+   if(gpsDir.ok){
+     Object.assign(window.klausClientDraft,{lat:gpsDir.lat,lng:gpsDir.lng,precision:gpsDir.precision,provincia:gpsDir.provincia,ciudad:gpsDir.ciudad,sector:gpsDir.sector,calle:gpsDir.calle,numero:gpsDir.numero});
+     var partes=[gpsDir.provincia,gpsDir.ciudad,gpsDir.sector,gpsDir.calle,gpsDir.numero].filter(Boolean);
+     klausAddMessage('GPS capturado (precisión aproximada '+Math.round(gpsDir.precision)+' m). Dirección detectada: '+(partes.join(', ')||'no se pudo identificar la dirección')+'. '+(gpsDir.lookupError||'Revisa y corrige cualquier dato incorrecto.')+' Ahora dime el número de cédula. Si la cédula ya existe en tu propia base de clientes, te avisaré para evitar duplicados; no consulto el registro civil.');
+   }else{
+     klausAddMessage(gpsDir.motivo+' Podemos continuar y completar la dirección manualmente. Primero dime el número de cédula.');
+   }
+   window.klausClientDraft.step=0;
    return;
  }
  var action='',term='',reminderIntent=false;
