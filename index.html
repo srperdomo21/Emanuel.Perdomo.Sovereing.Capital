@@ -14387,6 +14387,20 @@ async function klausProcess(raw){
  function klausClientSummary(d){return 'Revisa el cliente antes de guardarlo:\nNombre: '+(d.nombre||'')+'\nCédula: '+(d.cedula||'')+'\nTeléfono: '+(d.telefono||'')+'\nProvincia: '+(d.provincia||'Pendiente')+'\nMunicipio: '+(d.ciudad||'Pendiente')+'\nSector: '+(d.sector||'Pendiente')+'\nCalle: '+(d.calle||'Pendiente')+'\nNúmero: '+(d.numero||'Pendiente')+'\nZona: '+(d.zona||'Pendiente')+'\nGPS: '+(d.lat!=null?d.lat+', '+d.lng:'No capturado')+'\nFotografía: '+(window.klausClientPhotoDataUrl?'Adjunta':'No adjunta')+'\n\nPuedes adjuntar/cambiar la foto o corregir datos. Escribe «sí, guardar» para confirmar o «no» para corregir.';}
  if(draft){
    if(/^(cancelar|cancela|salir)$/i.test(q)){window.klausClientDraft=null;try{sessionStorage.removeItem('psc_klaus_client_draft');}catch(_){}klausAddMessage('Registro cancelado. No se guardó ningún cliente.');return;}
+   if(draft.editMode){
+     var editMap=[['nombre','nombre'],['cedula','cédula'],['telefono','teléfono'],['provincia','provincia'],['ciudad','municipio'],['sector','sector'],['calle','calle'],['numero','número'],['zona','zona']];
+     var editChoice=editMap.find(function(x){return normalized===x[0]||normalized===x[1]||normalized.indexOf(x[0])>=0;});
+     if(!editChoice){klausAddMessage('Escribe qué dato deseas corregir: nombre, cédula, teléfono, provincia, municipio, sector, calle, número o zona.');return;}
+     draft.editField=editChoice[0];draft.editMode=false;klausPersistClientDraft(draft);
+     klausAddMessage('Escribe el nuevo valor para '+editChoice[1]+'.');return;
+   }
+   if(draft.editField){
+     var editKey=draft.editField;
+     if(editKey==='cedula'&&q.replace(/\\D/g,'').length<9){klausAddMessage('La cédula parece incompleta. Envíala nuevamente.');return;}
+     if(editKey==='telefono'&&q.replace(/\\D/g,'').length<10){klausAddMessage('El teléfono parece incompleto. Envíalo nuevamente.');return;}
+     draft[editKey]=q.trim();draft.editField=null;draft.confirm=true;klausPersistClientDraft(draft);
+     klausAddMessage('Dato actualizado. '+klausClientSummary(draft));return;
+   }
    if(draft.confirm){
      if(/^(si|sí|confirmar|confirmo|guardar|si guardar|sí guardar)$/i.test(normalized)){
        if(typeof cargarSelectsGenerales==='function')cargarSelectsGenerales();
@@ -14396,7 +14410,8 @@ async function klausProcess(raw){
        var missing=[];
        Object.keys(fields).forEach(function(id){var el=document.getElementById(id);if(el){el.value=fields[id]||'';if(el.required&&!String(fields[id]||'').trim())missing.push(id);}});
        if(missing.length){klausAddMessage('Faltan datos obligatorios: '+missing.join(', ')+'. No guardé el cliente.');klausPersistClientDraft(draft);return;}
-       if(window.klausClientPhotoDataUrl){fotoBase64Temporal=window.klausClientPhotoDataUrl;var pv=document.getElementById('previewCedula');if(pv){pv.src=fotoBase64Temporal;pv.style.display='block';}}
+       fotoBase64Temporal=window.klausClientPhotoDataUrl||'';
+       if(fotoBase64Temporal){var pv=document.getElementById('previewCedula');if(pv){pv.src=fotoBase64Temporal;pv.style.display='block';}}
        window.klausClientGpsDraft={lat:draft.lat,lng:draft.lng,precision:draft.precision};
        window.klausClientLastSaveResult=null;
        if(typeof guardarCliente==='function'){
@@ -14412,7 +14427,7 @@ async function klausProcess(raw){
        }else{klausAddMessage('No encuentro el formulario oficial de registro. No se guardó nada.');}
        return;
      }
-     if(/^(no|editar|cambiar|corregir)$/i.test(normalized)){draft.step=0;draft.confirm=false;klausAdvanceClientDraft(draft);var st=klausClientSteps();klausAddMessage('Vamos a corregir los datos. Dime '+(st[draft.step]?st[draft.step][1]:'el dato que deseas cambiar')+'.');return;}
+     if(/^(no|editar|cambiar|corregir)$/i.test(normalized)){draft.editMode=true;klausPersistClientDraft(draft);klausAddMessage('¿Qué dato deseas corregir? Escribe: nombre, cédula, teléfono, provincia, municipio, sector, calle, número o zona.');return;}
      klausAddMessage('Responde «sí, guardar» para confirmar o «no» para corregir. También puedes adjuntar una fotografía antes de guardar.');return;
    }
    var steps=klausClientSteps();
