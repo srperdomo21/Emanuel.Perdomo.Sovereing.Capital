@@ -14303,8 +14303,15 @@ async function klausProcess(raw){
      answer='Cobros de '+(m.periodo||'este mes')+' en '+(m.empresa||'la empresa')+':\n'
        +'• Total cobrado: '+klausMoney(m.total)+'\n'
        +'• Cantidad de pagos: '+(m.registros||0)+'\n'
-       +'• Promedio por pago: '+klausMoney(m.promedio||0)+'\n'
-       +'\nConsulta directa a la base de datos. Solo incluye cobros guardados; no incluye operaciones pendientes de sincronización.';
+       +'• Promedio por pago: '+klausMoney(m.promedio||0)+'\n';
+     var details=Array.isArray(m.detalles)?m.detalles:[];
+     if(details.length){
+       answer+='\nDetalle de cobros:\n';
+       details.forEach(function(p,index){
+         answer+=(index+1)+'. '+(p.fecha||'Fecha no disponible')+' — '+(p.cliente||'Cliente no identificado')+' — '+klausMoney(p.monto)+'\n';
+       });
+     }
+     answer+='\nConsulta directa a la base de datos. Solo incluye cobros guardados; no incluye operaciones pendientes de sincronización.';
    }else if(action==='summary'){
      var s=data.summary||{};
      answer='Resumen de '+(s.empresa||'la empresa')+':\n'
