@@ -14428,7 +14428,7 @@ async function klausProcess(raw){
      loanDraft.tasa=rateInput;loanDraft.step='plazo';saveLoanDraft();klausAddMessage('¿Cuál será la frecuencia? Escribe: diario, semanal, 10 semanas, quincenal, mensual o capital final.');return;
    }
    if(loanDraft.step==='plazo'){
-     var ptxt=normalized.replace(/\\s+/g,' ').trim();
+     var ptxt=normalized.replace(/\s+/g,' ').trim();
      var pmap={'diario':'diario','diaria':'diario','semanal':'semanal','semanalmente':'semanal','10 semanas':'10_semanas','diez semanas':'10_semanas','quincenal':'quincenal','quincena':'quincenal','mensual':'mensual','capital final':'capital_final','al final':'capital_final'};
      var period=pmap[ptxt];
      if(!period){klausAddMessage('Frecuencia no reconocida. Elige diario, semanal, 10 semanas, quincenal, mensual o capital final.');return;}
@@ -14436,7 +14436,7 @@ async function klausProcess(raw){
    }
    if(loanDraft.step==='fecha'){
      var dateValue=normalized==='hoy'?new Date(Date.now()-new Date().getTimezoneOffset()*60000).toISOString().slice(0,10):q.trim();
-     if(!/^\\d{4}-\\d{2}-\\d{2}$/.test(dateValue)||Number.isNaN(Date.parse(dateValue+'T12:00:00Z'))){klausAddMessage('Fecha no válida. Usa AAAA-MM-DD o escribe «hoy».');return;}
+     if(!/^\d{4}-\d{2}-\d{2}$/.test(dateValue)||Number.isNaN(Date.parse(dateValue+'T12:00:00Z'))){klausAddMessage('Fecha no válida. Usa AAAA-MM-DD o escribe «hoy».');return;}
      loanDraft.fechaInicio=dateValue;loanDraft.gastoCierre=0;
      klausAddMessage('Voy a intentar capturar el GPS del lugar del desembolso para adjuntarlo al préstamo.');
      var loanGps=await klausObtenerDireccionGPS();
@@ -14444,21 +14444,21 @@ async function klausProcess(raw){
      loanDraft.step='confirm';saveLoanDraft();
      var cuotas=({diario:30,semanal:13,'10_semanas':10,quincenal:6,mensual:3,capital_final:1})[loanDraft.plazo];
      var total=loanDraft.monto*(1+loanDraft.tasa/100);
-     klausAddMessage('Revisa antes de registrar:\\nCliente: '+loanDraft.clientName+'\\nMonto: '+klausMoney(loanDraft.monto)+'\\nInterés: '+loanDraft.tasa+'%\\nFrecuencia: '+loanDraft.plazo+' ('+cuotas+' cuotas)\\nValor por cuota: '+klausMoney(total/cuotas)+'\\nTotal a pagar: '+klausMoney(total)+'\\nFecha inicial: '+loanDraft.fechaInicio+'\\nGasto de cierre: RD$0.00\\nGPS: '+(loanDraft.lat!=null?'capturado':'no disponible')+'\\n\\n¿Confirmas que registre este préstamo? Responde «sí, guardar» o «cancelar».');return;
+     klausAddMessage('Revisa antes de registrar:\nCliente: '+loanDraft.clientName+'\nMonto: '+klausMoney(loanDraft.monto)+'\nInterés: '+loanDraft.tasa+'%\nFrecuencia: '+loanDraft.plazo+' ('+cuotas+' cuotas)\nValor por cuota: '+klausMoney(total/cuotas)+'\nTotal a pagar: '+klausMoney(total)+'\nFecha inicial: '+loanDraft.fechaInicio+'\nGasto de cierre: RD$0.00\nGPS: '+(loanDraft.lat!=null?'capturado':'no disponible')+'\n\n¿Confirmas que registre este préstamo? Responde «sí, guardar» o «cancelar».');return;
    }
    if(loanDraft.step==='confirm'){
-     if(!/^(si|sí|confirmar|confirmo|guardar|si guardar|sí guardar)$/i.test(normalized)){klausAddMessage('Para registrar responde «sí, guardar». Si no deseas continuar, escribe «cancelar».');return;}
+     if(!/^(si|confirmar|confirmo|guardar|si,? guardar)$/i.test(normalized)){klausAddMessage('Para registrar responde «sí, guardar». Si no deseas continuar, escribe «cancelar».');return;}
      var pendingLoan=Object.assign({},loanDraft);clearLoanDraft();
      var createResult=await api.functions.invoke('klaus-core',{body:{action:'create_loan',loan:pendingLoan}});
      if(createResult.error)throw createResult.error;
      var createdData=createResult.data||{};
      if(!createdData.ok||!createdData.loan)throw new Error(createdData.error||'El servidor no confirmó el registro. No intentes repetirlo hasta revisar la cartera.');
      var saved=createdData.loan;
-     klausAddMessage('Préstamo registrado y confirmado en Supabase.\\nNúmero: '+saved.id+'\\nCliente: '+saved.clienteNombre+'\\nMonto: '+klausMoney(saved.monto)+'\\nTotal: '+klausMoney(saved.totalPagar)+'\\nCuota: '+klausMoney(saved.valorCuota)+' ('+saved.numCuotas+' cuotas).');
+     klausAddMessage('Préstamo registrado y confirmado en Supabase.\nNúmero: '+saved.id+'\nCliente: '+saved.clienteNombre+'\nMonto: '+klausMoney(saved.monto)+'\nTotal: '+klausMoney(saved.totalPagar)+'\nCuota: '+klausMoney(saved.valorCuota)+' ('+saved.numCuotas+' cuotas).');
      return;
    }
  }
- if(/\\b(?:crear|hacer|dar|registrar|iniciar)\\s+(?:un\\s+)?prestamos?\\b/.test(normalized)||/^(?:nuevo|nueva)\\s+prestamos?$/i.test(normalized)){
+ if(/\b(?:crear|hacer|dar|registrar|iniciar)\s+(?:un\s+)?prestamos?\b/.test(normalized)||/^(?:nuevo|nueva)\s+prestamos?$/i.test(normalized)){
    loanDraft={step:'cliente'};saveLoanDraft();
    klausAddMessage('Vamos a preparar el préstamo. Dime el nombre, apodo o cédula del cliente registrado. Escribe «cancelar» si quieres salir.');return;
  }
