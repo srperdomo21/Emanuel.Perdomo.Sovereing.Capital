@@ -8006,15 +8006,16 @@ window.iniciarPadFirma = iniciarPadFirma;
 
             '<div class="loan-grid-table">' +
               '<div class="loan-grid-row"><div class="loan-grid-label">MODALIDAD</div><div class="loan-grid-val">' + String(p.plazo || '').replace(/_/g, ' ').toUpperCase() + '</div></div>' +
+              (Array.isArray(p.calendarioPagos) && p.calendarioPagos.length ? '<div class="loan-grid-row"><div class="loan-grid-label">FECHAS DE PAGO</div><div class="loan-grid-val" style="white-space:normal;">' + p.calendarioPagos.join(' · ') + '</div></div>' : '') +
               '<div class="loan-grid-row"><div class="loan-grid-label">CAPITAL $</div><div class="loan-grid-val">' + capitalPrestado.toFixed(2) + '</div></div>' +
               '<div class="loan-grid-row"><div class="loan-grid-label">MONTO CUOTA $</div><div class="loan-grid-val" style="color:var(--primary); font-weight:700;">' + valorCuotaReal.toFixed(2) + '</div></div>' +
-              '<div class="loan-grid-row"><div class="loan-grid-label">SEM. PAGADAS</div><div class="loan-grid-val" style="color:var(--success); font-weight:700;">' + cuotasPagadasEfectivas + ' / ' + totalNumCuotas + ' sem.</div></div>' +
+              '<div class="loan-grid-row"><div class="loan-grid-label">' + (Array.isArray(p.calendarioPagos) && p.calendarioPagos.length ? 'CUOTAS PAGADAS' : 'SEM. PAGADAS') + '</div><div class="loan-grid-val" style="color:var(--success); font-weight:700;">' + cuotasPagadasEfectivas + ' / ' + totalNumCuotas + (Array.isArray(p.calendarioPagos) && p.calendarioPagos.length ? ' cuotas' : ' sem.') + '</div></div>' +
               '<div class="loan-grid-row"><div class="loan-grid-label">CUOTA ACTUAL</div><div class="loan-grid-val" style="color:var(--primary); font-weight:700;">#' + numCuotaActual + ' de ' + totalNumCuotas + '</div></div>' +
               '<div class="loan-grid-row"><div class="loan-grid-label">TOTAL PAGADO $</div><div class="loan-grid-val" style="color:var(--success); font-weight:700;">' + totalPagado.toFixed(2) + '</div></div>' +
               '<div class="loan-grid-row"><div class="loan-grid-label">BALANCE PEND. $</div><div class="loan-grid-val" style="color:var(--danger); font-weight:700;">' + balanceRealPendiente.toFixed(2) + '</div></div>' +
               '<div class="loan-grid-row"><div class="loan-grid-label">MORA $</div><div class="loan-grid-val" style="color:var(--danger); font-weight:700;">' + moraCalculada.toFixed(2) + '</div></div>' +
               '<div class="loan-grid-row"><div class="loan-grid-label">MONTO EN ATRASO $</div><div class="loan-grid-val" style="font-size:0.95rem; font-weight:800;">' + montoEnAtrasoActual.toFixed(2) + '</div></div>' +
-'<div class="loan-grid-row"><div class="loan-grid-label">SEMANAS ATRASO</div><div class="loan-grid-val">' + semanasAtrasoCliente + ' sem.</div></div>' +
+'<div class="loan-grid-row"><div class="loan-grid-label">' + (Array.isArray(p.calendarioPagos) && p.calendarioPagos.length ? 'CUOTAS ATRASADAS' : 'SEMANAS ATRASO') + '</div><div class="loan-grid-val">' + semanasAtrasoCliente + (Array.isArray(p.calendarioPagos) && p.calendarioPagos.length ? ' cuotas' : ' sem.') + '</div></div>' +
               
               
                
