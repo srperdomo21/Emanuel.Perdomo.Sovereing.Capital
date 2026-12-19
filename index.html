@@ -14375,6 +14375,8 @@ async function klausProcess(raw){
  var api=window.pscSupabaseClient;
  if(!api||!api.functions){klausAddMessage('No encuentro la conexión segura con el servidor. Cierra sesión, vuelve a entrar e inténtalo otra vez.');return;}
  var normalized=q.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');
+ var pendingLoanLookup=false;
+ try{pendingLoanLookup=sessionStorage.getItem('psc_klaus_pending_loan_lookup')==='1';}catch(_){}
  // Flujo conversacional de alta de clientes. No busca ni guarda hasta confirmar todos los datos.
  var draft=window.klausClientDraft;
  if(!draft){try{draft=JSON.parse(sessionStorage.getItem('psc_klaus_client_draft')||'null');if(draft)window.klausClientDraft=draft;}catch(_){}}
@@ -14533,14 +14535,15 @@ async function klausProcess(raw){
    reminderIntent=true;action='search_client';
    term=normalized.split(/\ba\b/).slice(1).join('a').trim().replace(/^(?:el|la|los|las)\s+/,'');
    if(term.length<2){klausAddMessage('Dime el nombre del cliente al que quieres enviar el recordatorio.');return;}
- }else if(/como va|como esta|estado (?:del|de) (?:prestamo|credito)|situacion (?:del|de) (?:prestamo|credito)|detalle(?:s)? (?:del|de) (?:prestamo|credito)|prestamo de/.test(normalized) && /prestamo|credito|cuota|balance|deuda/.test(normalized)){
+ }else if(pendingLoanLookup || (/como va|como esta|estado (?:del|de) (?:prestamo|credito)|situacion (?:del|de) (?:prestamo|credito)|detalle(?:s)? (?:del|de) (?:prestamo|credito)|prestamo de/.test(normalized) && /prestamo|credito|cuota|balance|deuda/.test(normalized))){
    loanStatusIntent=true;action='search_client';
-   term=normalized
+   term=pendingLoanLookup?normalized:normalized
      .replace(/^.*?\b(?:como va|como esta|estado (?:del|de) (?:prestamo|credito)|situacion (?:del|de) (?:prestamo|credito)|detalles? (?:del|de) (?:prestamo|credito))\b/,'')
      .replace(/^\s*(?:el|la|los|las)?\s*(?:prestamo|credito)?\s*(?:de|del)\s*/,'')
      .replace(/\s+en su (?:prestamo|credito).*$/,'')
      .replace(/\s+(?:en|con) (?:el )?(?:prestamo|credito).*$/,'')
      .replace(/^\s*(?:de|del)\s+/,'').trim();
+   if(pendingLoanLookup){try{sessionStorage.removeItem('psc_klaus_pending_loan_lookup');}catch(_){}}
    if(term.length<2){klausAddMessage('Dime el nombre, apodo o cédula del cliente cuyo préstamo quieres consultar.');return;}
  }else if(/\\b(cliente|clientes|buscar|telefono|direccion)\\b/.test(normalized)){
    action='search_client';
@@ -14614,6 +14617,7 @@ async function klausProcess(raw){
        }
      }else if(loanStatusIntent){
        if(found.length!==1){
+         if(found.length){try{sessionStorage.setItem('psc_klaus_pending_loan_lookup','1');}catch(_){}}
          answer=found.length?'Encontré varias personas con ese nombre. Para evitar mostrar el préstamo equivocado, escribe el nombre completo, apodo o cédula.':'No encontré ese cliente dentro de los registros y zonas que tienes autorizados.';
        }else{
          var borrower=found[0], activeDetails=(borrower.detallesPrestamos||[]).filter(function(p){return Number(p.balance)>0;});
