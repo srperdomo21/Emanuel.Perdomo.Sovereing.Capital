@@ -5457,6 +5457,61 @@ async function pscRecuperarCedulaDesdeLogin() {
   } catch (err) { alert(err.message || 'No se pudo solicitar la recuperación.'); }
 }
 
+// Credencial local derivada (PBKDF2); permite reingreso sin red solo en este dispositivo.
+async function pscCrearVerificadorOffline(password, saltB64) {
+  if (!window.crypto || !crypto.subtle) throw new Error('Este dispositivo no permite validar el acceso sin conexión.');
+  var enc = new TextEncoder();
+  var salt = saltB64 ? Uint8Array.from(atob(saltB64), function(ch){return ch.charCodeAt(0);}) : crypto.getRandomValues(new Uint8Array(16));
+  var material = await crypto.subtle.importKey('raw', enc.encode(String(password)), 'PBKDF2', false, ['deriveBits']);
+  var bits = await crypto.subtle.deriveBits({name:'PBKDF2',salt:salt,iterations:150000,hash:'SHA-256'},material,256);
+  var bytes = new Uint8Array(bits), binary = '';
+  bytes.forEach(function(b){binary += String.fromCharCode(b);});
+  var saltBinary = '';
+  salt.forEach(function(b){saltBinary += String.fromCharCode(b);});
+  return {salt:btoa(saltBinary),hash:btoa(binary)};
+}
+async function pscGuardarAccesoOffline(password, username, profile, company) {
+  try {
+    var verifier = await pscCrearVerificadorOffline(password);
+    localStorage.setItem('psc_offline_login_v1', JSON.stringify({
+      username:String(username || '').trim().toLowerCase(),
+      verifier:verifier,
+      profile:{auth_user_id:profile.auth_user_id || null,usuario_id:profile.usuario_id || null,empresa_id:profile.empresa_id,empresa_nombre:profile.empresa_nombre,username:profile.username || username,nombre:profile.nombre || profile.username || username,rol:profile.rol,zonas:Array.isArray(profile.zonas)?profile.zonas:[],color:profile.color || '#1e3a8a',plan:profile.plan || 'premium'},
+      company:company,
+      exp:Date.now()+12*60*60*1000
+    }));
+  } catch(e) { console.warn('No se pudo preparar el acceso sin conexión:',e); }
+}
+async function pscIntentarLoginOffline(username, password) {
+  var raw = localStorage.getItem('psc_offline_login_v1');
+  if (!raw) throw new Error('Este usuario todavía no tiene acceso sin conexión. Conéctate a internet e inicia sesión una vez para habilitarlo en este dispositivo.');
+  var saved;
+  try { saved=JSON.parse(raw); } catch(e) { throw new Error('La credencial local está dañada. Conéctate a internet para volver a validar el acceso.'); }
+  if (!saved || Date.now()>Number(saved.exp||0) || String(saved.username||'')!==String(username||'').trim().toLowerCase()) throw new Error('No hay una sesión sin conexión vigente para este usuario. Conéctate a internet e inicia sesión primero.');
+  var check=await pscCrearVerificadorOffline(password,saved.verifier && saved.verifier.salt);
+  if (!saved.verifier || check.hash!==saved.verifier.hash) throw new Error('Usuario o contraseña incorrectos.');
+  var p=saved.profile, company=saved.company;
+  if (!p || !p.empresa_id || !company) throw new Error('Faltan datos locales de la empresa. Conéctate a internet e inicia sesión para actualizarlos.');
+  empresaActual=p.empresa_nombre || company.nombre || '';
+  empresaIdActual=p.empresa_id;
+  var rr=String(p.rol||'').toLowerCase();
+  rolUsuarioActual=rr==='superadmin'?'SuperAdmin':(rr==='admin'||rr==='administrador'?'admin':rr);
+  nombreUsuarioActual=p.nombre || p.username || username;
+  zonaUsuarioActual=Array.isArray(p.zonas)&&p.zonas.length?p.zonas[0]:(rolUsuarioActual==='SuperAdmin'?'Todas las Zonas (Global)':'Todas las Zonas (Oficina)');
+  if (!Array.isArray(empresasGlobalesDB)) empresasGlobalesDB=[];
+  if (!empresasGlobalesDB.some(function(e){return String(e.id)===String(company.id);})) empresasGlobalesDB.push(company);
+  localStorage.setItem('psc_empresas_globales',JSON.stringify(empresasGlobalesDB));
+  localStorage.setItem('psc_sesion',JSON.stringify({empresa_id:p.empresa_id,empresa_nombre:empresaActual,usuario:p.username || username,rol:rolUsuarioActual,color:p.color || '#1e3a8a',plan:p.plan || 'premium'}));
+  localStorage.setItem('psc_empresa_activa',empresaActual);
+  if (typeof pscSaveSession==='function') pscSaveSession({auth_user_id:p.auth_user_id,usuario_id:p.usuario_id,empresa_id:p.empresa_id,empresa_nombre:empresaActual,rol:rolUsuarioActual,username:p.username || username});
+  if (typeof aplicarTemaEmpresa==='function') aplicarTemaEmpresa(company);
+  if (typeof guardarSesionLocal==='function') guardarSesionLocal();
+  var legal=document.getElementById('loginAceptaLegal');
+  if (legal) legal.checked=false;
+  if (typeof actualizarBadgeSync==='function') actualizarBadgeSync('error');
+  alert('Acceso local autorizado. Estás trabajando sin internet; los cambios se sincronizarán cuando vuelva la conexión.');
+}
+
 async function realizarLogin(e) {
   if (e) { e.preventDefault(); e.stopPropagation(); }
   var userInput = document.getElementById('loginUsuario');
@@ -5467,8 +5522,14 @@ async function realizarLogin(e) {
   var password = passwordInput ? passwordInput.value : '';
   if (legal && !legal.checked) { alert('Debes aceptar los Términos de Uso y el Aviso de Privacidad para continuar.'); return; }
   if (!username || !password) { alert('Escribe tu usuario o cédula y tu contraseña.'); return; }
-  if (!window.supabase || typeof window.pscInvokeEdge !== 'function') { alert('La conexión segura no está disponible. Recarga e inténtalo nuevamente.'); return; }
   if (button) { button.disabled = true; button.textContent = 'Verificando acceso…'; }
+  if (navigator.onLine === false) {
+    try { await pscIntentarLoginOffline(username,password); }
+    catch (offlineError) { alert(offlineError.message || 'No fue posible validar el acceso sin conexión.'); }
+    finally { if (button) { button.disabled=false; button.textContent='Entrar al sistema'; } }
+    return;
+  }
+  if (!window.supabase || typeof window.pscInvokeEdge !== 'function') { alert('La conexión segura no está disponible. Recarga e inténtalo nuevamente.'); if (button) {button.disabled=false;button.textContent='Entrar al sistema';} return; }
   try {
     var digits = username.replace(/[^0-9]/g,'');
     var isCedula = /^[0-9.\- ]+$/.test(username) && digits.length >= 9 && digits.length <= 11;
@@ -5518,6 +5579,7 @@ async function realizarLogin(e) {
     if (company.error) throw company.error;
     if (!company.data) throw new Error('No se pudo cargar la empresa autorizada para esta cuenta.');
     var normalizedCompany = typeof normalizarClavesEmpresa === 'function' ? normalizarClavesEmpresa(company.data) : company.data;
+    await pscGuardarAccesoOffline(password, username, profile, normalizedCompany);
     if (typeof empresasGlobalesDB !== 'undefined' && Array.isArray(empresasGlobalesDB) &&
         !empresasGlobalesDB.some(function(x){return String(x.id)===String(normalizedCompany.id);})) {
       empresasGlobalesDB.push(normalizedCompany);
