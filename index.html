@@ -14260,6 +14260,8 @@ async function klausProcess(raw){
    if(term.length<2){klausAddMessage('Dime el nombre o apodo del cliente que quieres localizar.');return;}
  }else if(/atras|mora|vencid/.test(normalized)){
    klausAddMessage('El cálculo de atrasos todavía no está conectado al motor oficial de cuotas y pagos. No voy a darte una cifra aproximada que pueda confundirte.');return;
+ }else if(/\b(mes|mensual|mensuales)\b/.test(normalized) && /cobrad|recaud|ingres|pagos|recibid/.test(normalized)){
+   action='monthly_collections';
  }else if(/resumen|informe|estado financiero|como vamos|cartera|calle|prestado|pendiente|balance|cobrad|recaud|ingres|pagos hoy|hoy/.test(normalized)){
    action='summary';
  }else{
@@ -14274,7 +14276,14 @@ async function klausProcess(raw){
    var data=result.data||{};
    if(!data.ok)throw new Error(data.error||'No se pudo completar la consulta.');
    var answer='';
-   if(action==='summary'){
+   if(action==='monthly_collections'){
+     var m=data.monthly||{};
+     answer='Cobros de '+(m.periodo||'este mes')+' en '+(m.empresa||'la empresa')+':\n'
+       +'• Total cobrado: '+klausMoney(m.total)+'\n'
+       +'• Cantidad de pagos: '+(m.registros||0)+'\n'
+       +'• Promedio por pago: '+klausMoney(m.promedio||0)+'\n'
+       +'\nConsulta directa a la base de datos. Solo incluye cobros guardados; no incluye operaciones pendientes de sincronización.';
+   }else if(action==='summary'){
      var s=data.summary||{};
      answer='Resumen de '+(s.empresa||'la empresa')+':\n'
        +'• Cartera pendiente: '+klausMoney(s.cartera)+'\n'
