@@ -14210,39 +14210,52 @@ function klausDatosPermitidos(){
  }
  return {clientes:cs,prestamos:ps,cobros:cbs};
 }
-function klausProcess(raw){
+async function klausProcess(raw){
  var q=String(raw||'').trim();if(!q)return;
  klausAddMessage(q,'user');
- var role=String(rolUsuarioActual||'').toLowerCase();
- if(!empresaIdActual||!role){klausAddMessage('No puedo consultar información financiera porque no detecto una sesión de empresa activa. Inicia sesión y vuelve a intentarlo.');return;}
- var d=klausDatosPermitidos(),hoy=klausFechaHoy();
- var cartera=d.prestamos.reduce(function(s,p){return s+Math.max(0,Number(p.balancePendiente)||0);},0);
- var cobrosHoy=d.cobros.filter(function(c){return String(c.fecha||'')===hoy;}).reduce(function(s,c){return s+(Number(c.monto)||0);},0);
- var atrasado=0,prestamosAtrasados=0;
- d.prestamos.forEach(function(p){if((Number(p.balancePendiente)||0)>0){var m=0;try{m=typeof calcularMontoAtrasoPrestamo==='function'?calcularMontoAtrasoPrestamo(p,new Date()):0;}catch(e){}if(m>0){atrasado+=m;prestamosAtrasados++;}}});
- var activos=d.prestamos.filter(function(p){return (Number(p.balancePendiente)||0)>0;}).length;
- var saldados=d.prestamos.filter(function(p){return (Number(p.balancePendiente)||0)<=0;}).length;
- var nq=q.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');
- var answer='';
- if(/\b(cliente|clientes|buscar|telefono|direccion)\b/.test(nq)){
-  var term=nq.replace(/.*\b(cliente|clientes|buscar|telefono|direccion)\b/,'').replace(/^(de|a|al|la|el)\s+/,'').trim();
-  if(term.length<2) answer='Dime el nombre o apodo del cliente que quieres localizar.';
-  else {var found=d.clientes.filter(function(c){return (String(c.nombre||'')+' '+String(c.apodo||'')+' '+String(c.telefono||'')).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').includes(term);}).slice(0,8);
-   answer=found.length?'Encontré '+found.length+' coincidencia(s):\n'+found.map(function(c){var p=d.prestamos.filter(function(x){return String(x.clienteId)===String(c.id);});var bal=p.reduce(function(s,x){return s+(Number(x.balancePendiente)||0);},0);return '• '+(c.nombre||'Sin nombre')+(c.apodo?' ('+c.apodo+')':'')+' · '+(c.telefono||'Sin teléfono')+' · Balance: '+klausMoney(bal);}).join('\n'):'No encontré ese cliente en los datos disponibles para tu usuario.';}
- } else if(/cobrad|recaud|ingres|pagos hoy|hoy/.test(nq)&&!/atras/.test(nq)){
-  answer='Cobros registrados hoy ('+hoy+'): '+klausMoney(cobrosHoy)+'.\nRegistros visibles: '+d.cobros.filter(function(c){return String(c.fecha||'')===hoy;}).length+'.';
- } else if(/atras|mora|vencid/.test(nq)){
-  answer='Monto estimado de cuotas en atraso: '+klausMoney(atrasado)+'.\nPréstamos con atraso calculado: '+prestamosAtrasados+'.\nNota: es el cálculo del sistema sobre los préstamos cargados, no una confirmación de pagos bancarios.';
- } else if(/calle|cartera|prestado|pendiente|balance/.test(nq)){
-  answer='Balance pendiente de la cartera visible: '+klausMoney(cartera)+'.\nPréstamos activos: '+activos+'.';
- } else if(/resumen|informe|estado financiero|como vamos/.test(nq)){
-  answer='Resumen de '+(empresaActual||'la empresa')+':\n• Cartera pendiente: '+klausMoney(cartera)+'\n• Cobros de hoy: '+klausMoney(cobrosHoy)+'\n• Atrasos calculados: '+klausMoney(atrasado)+'\n• Préstamos activos: '+activos+'\n• Préstamos saldados: '+saldados+'\n• Clientes visibles: '+d.clientes.length+'.';
- } else if(/ayuda|que puedes|qué puedes/.test(nq)){
-  answer='Por ahora puedo consultar cartera, cobros de hoy, atrasos, resumen financiero y buscar clientes. Esta primera versión no crea préstamos, registra pagos ni borra recibos. Esas operaciones se habilitarán después con permisos y confirmación de oficina cuando corresponda.';
- } else {
-  answer='Todavía no tengo una IA generativa conectada. En esta versión gratuita puedo responder consultas financieras específicas: cartera, cobros de hoy, atrasos, resumen o búsqueda de clientes. Para otras instrucciones no voy a inventar respuestas ni ejecutar operaciones.';
+ var api=window.pscSupabaseClient;
+ if(!api||!api.functions){klausAddMessage('No encuentro la conexión segura con el servidor. Cierra sesión, vuelve a entrar e inténtalo otra vez.');return;}
+ var normalized=q.toLowerCase().normalize('NFD').replace(/[\\u0300-\\u036f]/g,'');
+ var action='',term='';
+ if(/\\b(cliente|clientes|buscar|telefono|direccion)\\b/.test(normalized)){
+   action='search_client';
+   term=normalized.replace(/^.*?\\b(?:buscar|cliente|clientes)\\b/,'').replace(/^(?:de|a|al|la|el)\\s+/,'').trim();
+   if(term.length<2){klausAddMessage('Dime el nombre o apodo del cliente que quieres localizar.');return;}
+ }else if(/resumen|informe|estado financiero|como vamos|cartera|calle|prestado|pendiente|balance|cobrad|recaud|ingres|pagos hoy|hoy|atras|mora|vencid/.test(normalized)){
+   action='summary';
+ }else{
+   klausAddMessage('Puedo consultar cartera, cobros de hoy, préstamos activos, saldados y buscar clientes. Todavía no ejecuto pagos, préstamos, eliminaciones ni envíos de WhatsApp.');return;
  }
- klausAddMessage(answer,'bot');
+ var loading=document.createElement('div');loading.className='klaus-msg bot';loading.textContent='Consultando datos autorizados en el servidor…';
+ var box=document.getElementById('klausMessages');if(box){box.appendChild(loading);box.scrollTop=box.scrollHeight;}
+ try{
+   var result=await api.functions.invoke('klaus-core',{body:{action:action,term:term}});
+   if(loading&&loading.parentNode)loading.parentNode.removeChild(loading);
+   if(result.error)throw result.error;
+   var data=result.data||{};
+   if(!data.ok)throw new Error(data.error||'No se pudo completar la consulta.');
+   var answer='';
+   if(action==='summary'){
+     var s=data.summary||{};
+     answer='Resumen de '+(s.empresa||'la empresa')+':\\n'
+       +'• Cartera pendiente: '+klausMoney(s.cartera)+'\\n'
+       +'• Cobros de hoy: '+klausMoney(s.cobrosHoy)+' ('+(s.registrosCobroHoy||0)+' registros)\\n'
+       +'• Préstamos activos: '+(s.prestamosActivos||0)+'\\n'
+       +'• Préstamos saldados: '+(s.prestamosSaldados||0)+'\\n'
+       +'• Clientes dentro de tu permiso: '+(s.clientesVisibles||0)+'.\\n'
+       +'\\nConsulta directa a la base de datos. No incluye operaciones pendientes de sincronización.';
+   }else{
+     var found=data.results||[];
+     answer=found.length?'Encontré '+found.length+' coincidencia(s):\\n'+found.map(function(c){
+       return '• '+c.nombre+(c.apodo?' ('+c.apodo+')':'')+' · '+(c.telefono||'Sin teléfono')+' · Balance: '+klausMoney(c.balance)+' · Préstamos: '+c.prestamos;
+     }).join('\\n'):'No encontré ese cliente dentro de los registros y zonas que tienes autorizados.';
+   }
+   klausAddMessage(answer,'bot');
+ }catch(err){
+   if(loading&&loading.parentNode)loading.parentNode.removeChild(loading);
+   console.error('Klaus backend:',err);
+   klausAddMessage((err&&err.message)?String(err.message):'No pude conectar con el servicio seguro de Klaus. Verifica tu sesión e inténtalo de nuevo.');
+ }
 }
 function klausSubmit(e){if(e)e.preventDefault();var i=document.getElementById('klausInput');if(!i)return;var t=i.value.trim();if(!t)return;i.value='';klausProcess(t);}
 
