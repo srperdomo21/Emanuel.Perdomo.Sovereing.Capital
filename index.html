@@ -14483,6 +14483,7 @@ async function klausProcess(raw){
          mesOffset++;
          calendario=Array.from(new Set(calendario)).sort();
        }
+       calendario=calendario.slice(0,objetivoCuotas);
        if(calendario.length!==objetivoCuotas){klausAddMessage('No pude construir el calendario de pagos. Revisa la fecha inicial e inténtalo otra vez.');return;}
        loanDraft.calendarioPagos=calendario;
      }
