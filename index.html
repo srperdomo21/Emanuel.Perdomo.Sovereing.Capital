@@ -14282,7 +14282,7 @@ async function klausProcess(raw){
    if(term.length<2){klausAddMessage('Dime el nombre o apodo del cliente que quieres localizar.');return;}
  }else if(/atras|mora|vencid/.test(normalized)){
    klausAddMessage('El cálculo de atrasos todavía no está conectado al motor oficial de cuotas y pagos. No voy a darte una cifra aproximada que pueda confundirte.');return;
- }else if(/\b(mes|mensual|mensuales)\b/.test(normalized) && /cobrad|recaud|ingres|pagos|recibid/.test(normalized)){
+ }else if(/\b(mes|mensual|mensuales)\b/.test(normalized) && /cobr|recaud|ingres|pagos|recibid/.test(normalized)){
    action='monthly_collections';
  }else if(/resumen|informe|estado financiero|como vamos|cartera|calle|prestado|pendiente|balance|cobrad|recaud|ingres|pagos hoy|hoy/.test(normalized)){
    action='summary';
