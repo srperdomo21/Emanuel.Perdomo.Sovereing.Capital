@@ -14454,6 +14454,16 @@ async function klausProcess(raw){
      var createdData=createResult.data||{};
      if(!createdData.ok||!createdData.loan)throw new Error(createdData.error||'El servidor no confirmó el registro. No intentes repetirlo hasta revisar la cartera.');
      var saved=createdData.loan;
+     // Reflejar el registro confirmado en la pantalla y preparar su contrato.
+     if(Array.isArray(prestamosDB)&&!prestamosDB.some(function(p){return String(p.id)===String(saved.id);})){
+       prestamosDB.push(saved);
+       if(typeof guardarEnLocalStorageLocal==='function')guardarEnLocalStorageLocal();
+     }
+     try{if(typeof actualizarMetricas==='function')actualizarMetricas();}catch(e){}
+     try{if(typeof renderListadoGeneral==='function')renderListadoGeneral();}catch(e){}
+     try{if(typeof renderContratos==='function')renderContratos();}catch(e){}
+     try{if(typeof generarMiniContrato==='function')generarMiniContrato(saved.id,false);}catch(e){console.warn('Contrato de Klaus:',e);}
+
      klausAddMessage('Préstamo registrado y confirmado en Supabase.\nNúmero: '+saved.id+'\nCliente: '+saved.clienteNombre+'\nMonto: '+klausMoney(saved.monto)+'\nTotal: '+klausMoney(saved.totalPagar)+'\nCuota: '+klausMoney(saved.valorCuota)+' ('+saved.numCuotas+' cuotas).');
      return;
    }
