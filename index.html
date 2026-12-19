@@ -1415,6 +1415,58 @@ nav button.active span{filter:drop-shadow(0 1px 1px rgba(0,0,0,.2))}
 }
 </style>
 
+<style id="psc-premium-visual-refresh">
+:root{--psc-navy:#08264d;--psc-navy2:#164f83;--psc-gold:#d6ad3c;--psc-ink:#17243a;--psc-line:#dce5ef;--psc-shadow:0 8px 24px rgba(8,38,77,.08)}
+html{background:#edf2f8}body{color:var(--psc-ink);background:linear-gradient(180deg,#eaf1f9,#f7f9fc 42%,#edf2f8);font-family:Inter,Roboto,"Segoe UI",Arial,sans-serif;-webkit-font-smoothing:antialiased}
+header:not(#klausHead){background:linear-gradient(112deg,#061b39,#0b315e 58%,#174f82)!important;color:white!important;border-bottom:4px solid var(--psc-gold)!important;box-shadow:0 5px 18px #051a3733!important}
+.tab-content{padding:clamp(10px,2vw,20px)!important;color:var(--psc-ink)}
+.card,#cardContenedorClientes,.loan-detail-header-card{background:#fff!important;border:1px solid #e0e7ef!important;border-radius:17px!important;box-shadow:var(--psc-shadow)!important}
+.card h2,.card h3,#tituloListaClientes,.loan-title-bar{color:var(--psc-navy2);font-weight:800;letter-spacing:-.02em}
+input:not([type=checkbox]):not([type=radio]):not([type=file]),select,textarea{min-height:46px;border:1.5px solid #d8e1eb!important;border-radius:12px!important;background:#fbfcfe!important;color:var(--psc-ink)!important;padding:10px 13px!important}
+input:focus,select:focus,textarea:focus{outline:0!important;border-color:#3c78ad!important;box-shadow:0 0 0 3px #1e5b911f!important;background:white!important}
+label{color:#25364d;font-weight:700;line-height:1.35}.form-group{min-width:0}.form-row{gap:12px}
+#clientes .client-subtabs{padding:4px 2px 10px;gap:9px}
+#clientes .client-subtab-btn{min-height:43px;border:1px solid var(--psc-line);background:white;color:#46566b;border-radius:24px;padding:10px 16px;font-weight:750}
+#clientes .client-subtab-btn.active,#clientes .client-subtab-btn[aria-selected=true]{color:white!important;background:linear-gradient(120deg,var(--psc-navy),var(--psc-navy2))!important;border-color:var(--psc-gold)!important;box-shadow:0 5px 14px #08264d29}
+#clientes #cardContenedorClientes{padding:clamp(14px,2.5vw,24px)!important}
+#clientes #cardContenedorClientes>h3{display:flex;align-items:center;gap:9px;margin:0 0 15px!important;padding:12px 14px;border-radius:12px;color:white!important;background:linear-gradient(110deg,var(--psc-navy),var(--psc-navy2))}
+#clientes #listaClientesGeneral{gap:10px}
+#clientes #listaClientesGeneral .client-card{min-height:78px;padding:12px 15px;border-radius:15px;border:1px solid #e0e7ef;border-left:3px solid var(--psc-gold);background:linear-gradient(115deg,#fff,#fbfdff);box-shadow:0 3px 10px #08264d0b}
+#clientes #listaClientesGeneral .client-card:hover{border-color:#9db5cf;box-shadow:0 7px 18px #08264d17;transform:translateY(-1px)}
+#clientes #listaClientesGeneral .client-card.client-selected{border:2px solid #1e5b91;background:#f0f6fc}
+#clientes #listaClientesGeneral .client-avatar{width:52px;height:52px;flex-basis:52px;border:2px solid #d6e2ef}
+#clientes #listaClientesGeneral .client-header{font-size:1rem;color:#142b49}#clientes #listaClientesGeneral .client-apodo{font-size:.82rem;color:#68788d}
+#nuevoPrestamo{border:1px solid var(--psc-line)!important;border-radius:18px!important;background:white!important;box-shadow:var(--psc-shadow)!important}
+#nuevoPrestamo h3,#nuevoPrestamo h2{color:white!important;background:linear-gradient(110deg,var(--psc-navy),var(--psc-navy2));border-radius:12px;padding:12px 14px}
+#nuevoPrestamo .form-group{margin-bottom:12px}#nuevoPrestamo .form-group label{display:block;margin-bottom:6px}#nuevoPrestamo input,#nuevoPrestamo select{width:100%;box-sizing:border-box}
+#nuevoPrestamo [style*="background:#f8fafc"],#nuevoPrestamo [style*="background: #f8fafc"]{border:1px solid #d9e4ef!important;border-left:4px solid var(--psc-gold)!important;border-radius:14px!important;background:linear-gradient(135deg,#f1f6fc,#fff)!important;padding:15px!important;line-height:1.65}
+#nuevoPrestamo button[type=submit],#nuevoPrestamo .btn-primary{min-height:54px;border:0!important;border-radius:13px!important;background:linear-gradient(115deg,#0b315d,#1c6097)!important;color:white!important;box-shadow:0 7px 17px #08264d2e!important;font-weight:800}
+#modalRenovacionBox{backdrop-filter:blur(5px);background:#0512249e!important}
+#modalRenovacionBox .modal-box{width:min(720px,100%)!important;max-width:720px!important;border:1px solid #d9e4ef!important;border-radius:21px!important;padding:clamp(16px,3vw,27px)!important;background:linear-gradient(180deg,#fff,#f9fbfe)!important;box-shadow:0 22px 65px #0212284d!important}
+#modalRenovacionBox .modal-box>h2,#modalRenovacionBox .modal-box>h3{color:var(--psc-navy2)!important;font-weight:850}
+#modalRenovacionBox .form-row{gap:12px}#modalRenovacionBox .form-group label{font-size:.9rem;color:#263b56}
+#modalRenovacionBox form>div[style*="background:#f8fafc"]{border:1px solid #e1c66d!important;border-left:5px solid var(--psc-gold)!important;border-radius:14px!important;background:linear-gradient(130deg,#fff9e9,#fff)!important}
+#modalRenovacionBox #btnProcesarRenovacion{min-height:54px;background:linear-gradient(115deg,#c99a20,#f0c84c)!important;color:#102744!important;border:1px solid #c99a20!important;border-radius:13px!important;font-weight:850}
+#modalRenovacionBox .btn-secondary{min-height:54px;border-radius:13px!important;background:linear-gradient(115deg,#0b2b55,#174f87)!important}
+.loan-detail-header-card{padding:clamp(15px,2.5vw,23px)!important}.loan-grid-row{border:1px solid #e0e7ef!important;border-radius:13px!important;background:linear-gradient(145deg,#fff,#f5f9fd)!important;box-shadow:0 3px 9px #08264d0b!important}
+.loan-grid-label{color:#6b7b8e;font-weight:750}.loan-grid-val{color:#153d68;font-weight:850}
+nav{min-height:78px!important;background:#fffffff7!important;border-top:1px solid var(--psc-line)!important;box-shadow:0 -7px 24px #08264d1a!important;backdrop-filter:blur(16px)}
+nav button{min-height:64px!important;border-radius:14px!important;margin:2px 4px!important;color:#63748a!important;font-weight:750!important}
+nav button.active{color:white!important;background:linear-gradient(135deg,#08264d,#155487)!important;box-shadow:inset 0 -3px 0 var(--psc-gold),0 5px 13px #08264d29!important}
+#sidebarMenu{background:#f8fafc!important}.sidebar-header{background:linear-gradient(110deg,#061b39,#174f82)!important;border-bottom:4px solid var(--psc-gold)!important}.sidebar-btn{border-radius:12px!important;border:1px solid var(--psc-line)!important}
+#klausFab{background:linear-gradient(145deg,#b9e8ff,#39b9f0)!important;color:#08264d!important;border:2px solid #e7f7ff!important;box-shadow:0 8px 25px #08264d40!important}
+#klausPanel{border:1px solid var(--psc-gold)!important;box-shadow:0 20px 60px #02122861!important}
+@media(min-width:769px){.tab-content{max-width:1500px;margin-inline:auto}#modalRenovacionBox .modal-box{max-height:calc(100dvh - 36px);overflow-y:auto}}
+@media(max-width:768px){body{padding-bottom:calc(88px + env(safe-area-inset-bottom,0px))}.tab-content{padding:10px!important}.card,#cardContenedorClientes{padding:13px!important;border-radius:15px!important}
+#nuevoPrestamo .form-row{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 10px}#nuevoPrestamo .form-group label{font-size:.82rem}
+#modalRenovacionBox{padding:9px!important;align-items:center!important}#modalRenovacionBox .modal-box{max-height:calc(100dvh - 18px)!important;overflow-y:auto!important;margin:auto 0!important;border-radius:18px!important;padding:16px!important}
+#modalRenovacionBox .form-row{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 10px}#modalRenovacionBox .form-group{min-width:0}#modalRenovacionBox .form-group label{font-size:.8rem}
+#modalRenovacionBox form>div[style*="display:flex"][style*="margin-top:15px"]{display:grid!important;grid-template-columns:1fr 1fr;gap:9px!important}
+#modalRenovacionBox form>div[style*="display:flex"][style*="margin-top:15px"] .btn{min-height:51px;padding:10px 8px;font-size:.85rem}
+nav{min-height:76px!important}nav button{font-size:.73rem!important;padding:7px 2px!important;gap:3px!important}nav button span{font-size:1.35rem}}
+@media(max-width:390px){#nuevoPrestamo .form-row,#modalRenovacionBox .form-row{grid-template-columns:minmax(0,1fr)}#modalRenovacionBox form>div[style*="display:flex"][style*="margin-top:15px"]{grid-template-columns:1fr}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;transition:none!important;animation:none!important}}
+</style>
 </head> -->
 
 <style id="klausStylesActive">
