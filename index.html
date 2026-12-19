@@ -14332,14 +14332,17 @@ async function klausProcess(raw){
          answer=found.length?'Encontré varias coincidencias. Para evitar enviar el mensaje a la persona equivocada, busca por el nombre completo o apodo.':'No encontré ese cliente dentro de los registros y zonas que tienes autorizados.';
        }else{
          var target=found[0];
-         answer='Encontré a '+target.nombre+(target.apodo?' ('+target.apodo+')':'')+'.\\nTeléfono: '+(target.telefono||'No registrado')+'\\nBalance pendiente registrado: '+klausMoney(target.balance)+'.';
+         var loanInfo=(target.detallesPrestamos||[]).filter(function(p){return Number(p.balance)>0;});
+         var greeting=(new Date().getHours()<12?'buenos días':(new Date().getHours()<19?'buenas tardes':'buenas noches'));
+         answer='Encontré a '+target.nombre+(target.apodo?' ('+target.apodo+')':'')+'.\\nTeléfono: '+(target.telefono||'No registrado')+'\\nBalance pendiente: '+klausMoney(target.balance)+'.';
          if(!target.telefono){answer+='\\nNo puedo preparar WhatsApp porque el cliente no tiene teléfono registrado.';}
          else if(Number(target.balance)<=0){answer+='\\nNo prepararé un recordatorio de deuda porque no aparece balance pendiente.';}
          else{
            answer+='\\nRevisa el destinatario y pulsa el botón para abrir WhatsApp con un borrador. El mensaje no se envía automáticamente.';
            var phone=String(target.telefono).replace(/\\D/g,'');
            if(phone.length===10)phone='1'+phone;
-           var message='Hola '+target.nombre+', te recordamos cordialmente que tienes un pago pendiente con '+(data.empresa||'la oficina')+'. Por favor, comunícate con nosotros para confirmar tu próximo pago. Gracias.';
+           var detailLines=loanInfo.map(function(p){return 'Préstamo '+p.id+':\\n• Días en atraso: '+p.diasAtraso+'\\n• Monto en atraso: '+klausMoney(p.montoAtraso)+'\\n• Cuotas pagadas: '+p.cuotasPagadas+' de '+p.totalCuotas+'\\n• Mora registrada: '+klausMoney(p.mora)+'\\n• Monto de cada cuota: '+klausMoney(p.valorCuota);});
+           var message='Hola, '+greeting+' '+target.nombre+'. Le escribimos de '+(data.empresa||'nuestra oficina')+' para recordarle el pago correspondiente al día de hoy.'+(detailLines.length?'\\n\\nDetalle de su préstamo:\\n'+detailLines.join('\\n\\n'):'')+'\\n\\nGracias por su atención.';
            window.klausPendingWhatsApp={url:'https://wa.me/'+phone+'?text='+encodeURIComponent(message),name:target.nombre};
          }
        }
