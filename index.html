@@ -14271,8 +14271,12 @@ async function klausProcess(raw){
  var api=window.pscSupabaseClient;
  if(!api||!api.functions){klausAddMessage('No encuentro la conexión segura con el servidor. Cierra sesión, vuelve a entrar e inténtalo otra vez.');return;}
  var normalized=q.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');
- var action='',term='';
- if(/\b(cliente|clientes|buscar|telefono|direccion)\b/.test(normalized)){
+ var action='',term='',reminderIntent=false;
+ if(/(recordatorio|recordar).*(pago|cuota)|(envia|manda|enviar|mandar).*(recordatorio|aviso).*(pago|cuota)/.test(normalized)){
+   reminderIntent=true;action='search_client';
+   term=normalized.split(/\ba\b/).slice(1).join('a').trim().replace(/^(?:el|la|los|las)\s+/,'');
+   if(term.length<2){klausAddMessage('Dime el nombre del cliente al que quieres enviar el recordatorio.');return;}
+ }else if(/\b(cliente|clientes|buscar|telefono|direccion)\b/.test(normalized)){
    action='search_client';
    if(/\bbuscar\b/.test(normalized)){
      term=normalized.split(/\bbuscar\b/).slice(1).join('buscar').replace(/^\s*(?:el|la)?\s*clientes?\b/,'').trim();
@@ -14323,11 +14327,36 @@ async function klausProcess(raw){
        +'\nConsulta directa a la base de datos. No incluye operaciones pendientes de sincronización.';
    }else{
      var found=data.results||[];
-     answer=found.length?'Encontré '+found.length+' coincidencia(s):\n'+found.map(function(c){
-       return '• '+c.nombre+(c.apodo?' ('+c.apodo+')':'')+' · '+(c.telefono||'Sin teléfono')+' · Balance: '+klausMoney(c.balance)+' · Préstamos: '+c.prestamos;
-     }).join('\n'):'No encontré ese cliente dentro de los registros y zonas que tienes autorizados.';
+     if(reminderIntent){
+       if(found.length!==1){
+         answer=found.length?'Encontré varias coincidencias. Para evitar enviar el mensaje a la persona equivocada, busca por el nombre completo o apodo.':'No encontré ese cliente dentro de los registros y zonas que tienes autorizados.';
+       }else{
+         var target=found[0];
+         answer='Encontré a '+target.nombre+(target.apodo?' ('+target.apodo+')':'')+'.\\nTeléfono: '+(target.telefono||'No registrado')+'\\nBalance pendiente registrado: '+klausMoney(target.balance)+'.';
+         if(!target.telefono){answer+='\\nNo puedo preparar WhatsApp porque el cliente no tiene teléfono registrado.';}
+         else if(Number(target.balance)<=0){answer+='\\nNo prepararé un recordatorio de deuda porque no aparece balance pendiente.';}
+         else{
+           answer+='\\nRevisa el destinatario y pulsa el botón para abrir WhatsApp con un borrador. El mensaje no se envía automáticamente.';
+           var phone=String(target.telefono).replace(/\\D/g,'');
+           if(phone.length===10)phone='1'+phone;
+           var message='Hola '+target.nombre+', te recordamos cordialmente que tienes un pago pendiente con '+(data.empresa||'la oficina')+'. Por favor, comunícate con nosotros para confirmar tu próximo pago. Gracias.';
+           window.klausPendingWhatsApp={url:'https://wa.me/'+phone+'?text='+encodeURIComponent(message),name:target.nombre};
+         }
+       }
+     }else{
+       answer=found.length?'Encontré '+found.length+' coincidencia(s):\\n'+found.map(function(c){
+         return '• '+c.nombre+(c.apodo?' ('+c.apodo+')':'')+' · '+(c.telefono||'Sin teléfono')+' · Balance: '+klausMoney(c.balance)+' · Préstamos: '+c.prestamos;
+       }).join('\\n'):'No encontré ese cliente dentro de los registros y zonas que tienes autorizados.';
+     }
    }
    klausAddMessage(answer,'bot');
+   if(reminderIntent&&window.klausPendingWhatsApp){
+     var pending=window.klausPendingWhatsApp;window.klausPendingWhatsApp=null;
+     var actionBtn=document.createElement('button');actionBtn.type='button';actionBtn.textContent='Abrir WhatsApp para enviar recordatorio';
+     actionBtn.style.cssText='display:block;margin:8px 0 12px auto;padding:11px 14px;border:0;border-radius:10px;background:#16a34a;color:white;font-weight:700;cursor:pointer;max-width:90%;';
+     actionBtn.addEventListener('click',function(){if(confirm('¿Abrir WhatsApp para enviar el recordatorio a '+pending.name+'?'))window.open(pending.url,'_blank','noopener');});
+     var messages=document.getElementById('klausMessages');if(messages){messages.appendChild(actionBtn);messages.scrollTop=messages.scrollHeight;}
+   }
  }catch(err){
    if(loading&&loading.parentNode)loading.parentNode.removeChild(loading);
    console.error('Klaus backend:',err);
