@@ -8995,6 +8995,7 @@ window.ocultarFormularioCliente = ocultarFormularioCliente;
       if (typeof renderClientes === 'function') renderClientes();
       if (typeof cargarSelectClientes === 'function') cargarSelectClientes();
 
+      window.klausClientLastSaveResult={ok:clienteSincronizado,id:nuevo.id,error:errorSincronizacionCliente&&errorSincronizacionCliente.message?errorSincronizacionCliente.message:null};
       if (clienteSincronizado) {
         document.getElementById('formCliente').reset();
         var prevCed = document.getElementById('previewCedula');
@@ -14377,29 +14378,46 @@ async function klausProcess(raw){
  var normalized=q.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');
  var pendingLoanLookup=false;
  try{pendingLoanLookup=sessionStorage.getItem('psc_klaus_pending_loan_lookup')==='1';}catch(_){}
- // Flujo conversacional de alta de clientes. No busca ni guarda hasta confirmar todos los datos.
+ // Alta conversacional de clientes: datos, GPS, fotografía opcional y confirmación.
  var draft=window.klausClientDraft;
  if(!draft){try{draft=JSON.parse(sessionStorage.getItem('psc_klaus_client_draft')||'null');if(draft)window.klausClientDraft=draft;}catch(_){}}
+ function klausPersistClientDraft(d){window.klausClientDraft=d;try{sessionStorage.setItem('psc_klaus_client_draft',JSON.stringify(d));}catch(_){}}
+ function klausClientSteps(){return [['nombre','nombre y apellido'],['cedula','cédula'],['telefono','número de teléfono'],['provincia','provincia'],['ciudad','municipio'],['sector','sector o barrio'],['calle','calle'],['numero','número de casa'],['zona','zona asignada']];}
+ function klausAdvanceClientDraft(d){var ss=klausClientSteps();while(d.step<ss.length&&String(d[ss[d.step][0]]||'').trim())d.step++;d.confirm=d.step>=ss.length;klausPersistClientDraft(d);return d.confirm;}
+ function klausClientSummary(d){return 'Revisa el cliente antes de guardarlo:\nNombre: '+(d.nombre||'')+'\nCédula: '+(d.cedula||'')+'\nTeléfono: '+(d.telefono||'')+'\nProvincia: '+(d.provincia||'Pendiente')+'\nMunicipio: '+(d.ciudad||'Pendiente')+'\nSector: '+(d.sector||'Pendiente')+'\nCalle: '+(d.calle||'Pendiente')+'\nNúmero: '+(d.numero||'Pendiente')+'\nZona: '+(d.zona||'Pendiente')+'\nGPS: '+(d.lat!=null?d.lat+', '+d.lng:'No capturado')+'\nFotografía: '+(window.klausClientPhotoDataUrl?'Adjunta':'No adjunta')+'\n\nPuedes adjuntar/cambiar la foto o corregir datos. Escribe «sí, guardar» para confirmar o «no» para corregir.';}
  if(draft){
    if(/^(cancelar|cancela|salir)$/i.test(q)){window.klausClientDraft=null;try{sessionStorage.removeItem('psc_klaus_client_draft');}catch(_){}klausAddMessage('Registro cancelado. No se guardó ningún cliente.');return;}
    if(draft.confirm){
-     if(/^(si|sí|confirmar|confirmo|guardar)$/i.test(normalized)){
-       var fields={cliNombre:draft.nombre,cliApodo:draft.apodo,cliCedula:draft.cedula,cliTelefono:draft.telefono,cliProvincia:draft.provincia,cliCiudad:draft.ciudad,cliSector:draft.sector,cliCalle:draft.calle,cliNumeroCasa:draft.numero,cliZonaAsignada:draft.zona};
+     if(/^(si|sí|confirmar|confirmo|guardar|si guardar|sí guardar)$/i.test(normalized)){
+       if(typeof cargarSelectsGenerales==='function')cargarSelectsGenerales();
+       var zoneEl=document.getElementById('cliZonaAsignada');
+       if(!draft.zona&&zoneEl&&zoneEl.options.length)draft.zona=zonaUsuarioActual||zoneEl.options[0].value;
+       var fields={cliNombre:draft.nombre,cliApodo:draft.apodo||'',cliCedula:draft.cedula,cliTelefono:draft.telefono,cliProvincia:draft.provincia,cliCiudad:draft.ciudad,cliSector:draft.sector,cliCalle:draft.calle,cliNumeroCasa:draft.numero,cliZonaAsignada:draft.zona};
        var missing=[];
-       Object.keys(fields).forEach(function(id){var el=document.getElementById(id);if(el){el.value=fields[id];if(el.required&&!String(fields[id]||'').trim())missing.push(id);}});
-       if(missing.length){klausAddMessage('Faltan datos obligatorios: '+missing.join(', ')+'. No guardé el cliente.');return;}
+       Object.keys(fields).forEach(function(id){var el=document.getElementById(id);if(el){el.value=fields[id]||'';if(el.required&&!String(fields[id]||'').trim())missing.push(id);}});
+       if(missing.length){klausAddMessage('Faltan datos obligatorios: '+missing.join(', ')+'. No guardé el cliente.');klausPersistClientDraft(draft);return;}
+       if(window.klausClientPhotoDataUrl){fotoBase64Temporal=window.klausClientPhotoDataUrl;var pv=document.getElementById('previewCedula');if(pv){pv.src=fotoBase64Temporal;pv.style.display='block';}}
        window.klausClientGpsDraft={lat:draft.lat,lng:draft.lng,precision:draft.precision};
-       window.klausClientDraft=null;try{sessionStorage.removeItem('psc_klaus_client_draft');}catch(_){}
-       if(typeof guardarCliente==='function'){await guardarCliente({preventDefault:function(){}});klausAddMessage('Intenté registrar el cliente usando el formulario oficial. Revisa la confirmación de Supabase antes de crear otro registro.');}
-       else{klausAddMessage('No encuentro el formulario oficial de registro. No se guardó nada.');}
+       window.klausClientLastSaveResult=null;
+       if(typeof guardarCliente==='function'){
+         await guardarCliente({preventDefault:function(){}});
+         var saved=window.klausClientLastSaveResult;
+         if(saved&&saved.ok){
+           window.klausClientDraft=null;window.klausClientPhotoDataUrl=null;try{sessionStorage.removeItem('psc_klaus_client_draft');}catch(_){}
+           klausAddMessage('✅ Cliente registrado y confirmado en Supabase. ID: '+saved.id+'. Fotografía: '+(fotoBase64Temporal?'adjuntada':'no adjuntada')+'. Ya puedes buscarlo en Clientes.');
+         }else{
+           window.klausClientDraft=null;try{sessionStorage.removeItem('psc_klaus_client_draft');}catch(_){}
+           klausAddMessage('⚠️ El sistema no confirmó el guardado en Supabase. No repitas el registro para evitar duplicados. Revisa la sincronización y busca el cliente antes de volver a intentarlo.');
+         }
+       }else{klausAddMessage('No encuentro el formulario oficial de registro. No se guardó nada.');}
        return;
      }
-     if(/^(no|editar|cambiar)$/i.test(normalized)){draft.confirm=false;draft.step=1;klausAddMessage('Vamos a revisar los datos. ¿Cuál es el nombre completo del cliente?');return;}
-     klausAddMessage('Responde «sí, guardar» para confirmar o «no» para corregir los datos.');return;
+     if(/^(no|editar|cambiar|corregir)$/i.test(normalized)){draft.step=0;draft.confirm=false;klausAdvanceClientDraft(draft);var st=klausClientSteps();klausAddMessage('Vamos a corregir los datos. Dime '+(st[draft.step]?st[draft.step][1]:'el dato que deseas cambiar')+'.');return;}
+     klausAddMessage('Responde «sí, guardar» para confirmar o «no» para corregir. También puedes adjuntar una fotografía antes de guardar.');return;
    }
-   var steps=[['cedula','cédula'],['nombre','nombre completo'],['telefono','teléfono'],['provincia','provincia'],['ciudad','ciudad o municipio'],['sector','barrio o sector'],['calle','calle'],['numero','número de casa'],['zona','zona asignada']];
+   var steps=klausClientSteps();
    var current=steps[draft.step];
-   if(!current){klausAddMessage('El registro quedó incompleto. Escribe «cancelar» para salir.');return;}
+   if(!current){draft.confirm=true;klausPersistClientDraft(draft);klausAddMessage(klausClientSummary(draft));return;}
    if(!q.trim()){klausAddMessage('Necesito '+current[1]+'.');return;}
    if(current[0]==='cedula' && q.replace(/\D/g,'').length<9){klausAddMessage('La cédula parece incompleta. Envíala con sus números y guiones.');return;}
    if(current[0]==='telefono' && q.replace(/\D/g,'').length<10){klausAddMessage('El teléfono parece incompleto. Envíalo con código de área.');return;}
@@ -14407,33 +14425,35 @@ async function klausProcess(raw){
    if(current[0]==='cedula' && Array.isArray(clientesDB)){
      var cedulaDigits=q.replace(/\D/g,'');
      var clienteExistente=clientesDB.find(function(x){return String(x.cedula||'').replace(/\D/g,'')===cedulaDigits;});
-     if(clienteExistente){window.klausClientDraft=null;try{sessionStorage.removeItem('psc_klaus_client_draft');}catch(_){}klausAddMessage('Esta cédula ya aparece registrada a nombre de '+(clienteExistente.nombre||'un cliente')+'. No voy a crear un duplicado. Busca ese cliente en la lista y verifica sus datos.');return;}
+     if(clienteExistente){window.klausClientDraft=null;try{sessionStorage.removeItem('psc_klaus_client_draft');}catch(_){}klausAddMessage('Esta cédula ya aparece registrada a nombre de '+(clienteExistente.nombre||'un cliente')+'. No voy a crear un duplicado.');return;}
    }
-   draft.step++;
-   try{sessionStorage.setItem('psc_klaus_client_draft',JSON.stringify(draft));}catch(_){}
-   if(draft.step<steps.length){while(draft.step<steps.length && draft[steps[draft.step][0]])draft.step++;if(draft.step<steps.length){klausAddMessage('Anotado. Ahora dime '+steps[draft.step][1]+'.');return;}}
-   draft.apodo='';
-   draft.confirm=true;
-   klausAddMessage('Revisa el registro:\nNombre: '+draft.nombre+'\nCédula: '+draft.cedula+'\nTeléfono: '+draft.telefono+'\nProvincia: '+draft.provincia+'\nMunicipio: '+draft.ciudad+'\nSector: '+draft.sector+'\nCalle: '+draft.calle+'\nCasa: '+draft.numero+'\nZona: '+draft.zona+'\nGPS: '+(draft.lat!=null?draft.lat+', '+draft.lng:'No capturado')+'\n\nPuedes corregir cualquier dato antes de confirmar. ¿Confirmas que guarde este cliente? Responde «sí, guardar» o «no».');
+   draft.step++;klausAdvanceClientDraft(draft);
+   if(draft.confirm){klausAddMessage(klausClientSummary(draft));return;}
+   klausAddMessage('Anotado. Ahora dime '+steps[draft.step][1]+'.');
    return;
  }
- if(/\b(?:vamos\s+a\s+)?(?:crear|registrar|agregar|iniciar)\s+(?:un\s+)?clientes?\b/.test(normalized) || /^(?:nuevo|nueva)\s+clientes?$/i.test(normalized)){
-   window.klausClientDraft={step:0,apodo:''};
-   try{sessionStorage.setItem('psc_klaus_client_draft',JSON.stringify(window.klausClientDraft));}catch(_){}
-   klausAddMessage('Voy a solicitar permiso para usar el GPS y completar automáticamente la dirección. La ubicación se compartirá con OpenStreetMap para intentar identificar la calle y el sector. Puedes corregir los datos antes de guardar.');
+ if(/\b(?:vamos\s+a\s+)?(?:crear|creame|créame|registrar|agregar|iniciar)\s+(?:un\s+)?clientes?\b/.test(normalized) || /^(?:nuevo|nueva)\s+clientes?$/i.test(normalized)){
+   var extractClientField=function(re){var m=q.match(re);return m&&m[1]?m[1].trim().replace(/[.;,]+$/,''):'';};
+   window.klausClientDraft={step:0,apodo:'',
+     nombre:extractClientField(/(?:nombre(?:\s+y\s+apellido)?|nombre\s+completo)\s*[:=]\s*([^,;\n.]+)/i),
+     cedula:extractClientField(/(?:c[eé]dula|documento)\s*[:=]\s*([0-9-]+)/i),
+     telefono:extractClientField(/(?:tel[eé]fono|celular|m[oó]vil)\s*[:=]\s*([0-9+()\s-]+)/i),
+     zona:zonaUsuarioActual||''
+   };
+   klausPersistClientDraft(window.klausClientDraft);
+   klausAddMessage('Voy a pedir permiso para usar el GPS del teléfono y completar provincia, municipio, sector, calle y número cuando el servicio de mapas pueda identificarlos. La ubicación se comparte con OpenStreetMap para convertir las coordenadas en dirección. Puedes corregir todo antes de guardar.');
    var gpsDir=await klausObtenerDireccionGPS();
    if(gpsDir.ok){
-     Object.assign(window.klausClientDraft,{lat:gpsDir.lat,lng:gpsDir.lng,precision:gpsDir.precision,provincia:gpsDir.provincia,ciudad:gpsDir.ciudad,sector:gpsDir.sector,calle:gpsDir.calle,numero:gpsDir.numero});
+     Object.assign(window.klausClientDraft,{lat:gpsDir.lat,lng:gpsDir.lng,precision:gpsDir.precision,provincia:gpsDir.provincia||'',ciudad:gpsDir.ciudad||'',sector:gpsDir.sector||'',calle:gpsDir.calle||'',numero:gpsDir.numero||''});
      var partes=[gpsDir.provincia,gpsDir.ciudad,gpsDir.sector,gpsDir.calle,gpsDir.numero].filter(Boolean);
-     klausAddMessage('GPS capturado (precisión aproximada '+Math.round(gpsDir.precision)+' m). Dirección detectada: '+(partes.join(', ')||'no se pudo identificar la dirección')+'. '+(gpsDir.lookupError||'Revisa y corrige cualquier dato incorrecto.')+' Ahora dime el número de cédula. Si la cédula ya existe en tu propia base de clientes, te avisaré para evitar duplicados; no consulto el registro civil.');
-   }else{
-     klausAddMessage(gpsDir.motivo+' Podemos continuar y completar la dirección manualmente. Primero dime el número de cédula.');
-   }
-   window.klausClientDraft.step=0;
-   try{sessionStorage.setItem('psc_klaus_client_draft',JSON.stringify(window.klausClientDraft));}catch(_){}
+     klausAddMessage('GPS capturado (precisión aproximada '+Math.round(gpsDir.precision)+' m). Dirección detectada: '+(partes.join(', ')||'sin dirección detallada')+'. '+(gpsDir.lookupError||'Revisa y corrige cualquier dato incorrecto.'));
+   }else{klausAddMessage(gpsDir.motivo+' Continuaremos y podrás completar manualmente la dirección.');}
+   klausAdvanceClientDraft(window.klausClientDraft);
+   var clientSteps=klausClientSteps();
+   if(window.klausClientDraft.confirm)klausAddMessage(klausClientSummary(window.klausClientDraft));
+   else klausAddMessage('Ahora dime '+clientSteps[window.klausClientDraft.step][1]+'. También puedes adjuntar la fotografía con el botón 📎.');
    return;
  }
-
  // Creación conversacional de préstamos. El servidor vuelve a validar rol, empresa y cliente.
  var loanDraft=window.klausLoanDraft;
  if(!loanDraft){try{loanDraft=JSON.parse(sessionStorage.getItem('psc_klaus_loan_draft')||'null');if(loanDraft)window.klausLoanDraft=loanDraft;}catch(_){}}
@@ -14720,6 +14740,16 @@ function klausVoiceToggle(){
  }catch(e){klausListening=false;klausVoiceStatus('No pude abrir el micrófono: '+(e.message||e),true);}
 }
 
+window.klausClientPhotoDataUrl=window.klausClientPhotoDataUrl||null;
+function klausAttachClientPhoto(input){
+ var file=input&&input.files&&input.files[0];if(!file)return;
+ if(!/^image\\//i.test(file.type)){klausAddMessage('El archivo debe ser una fotografía o imagen.');input.value='';return;}
+ if(file.size>2*1024*1024){klausAddMessage('La fotografía supera 2 MB. Reduce el tamaño de la imagen y vuelve a adjuntarla.');input.value='';return;}
+ var reader=new FileReader();
+ reader.onload=function(ev){window.klausClientPhotoDataUrl=String(ev.target.result||'');klausAddMessage('📎 Fotografía adjunta: '+file.name+'. Quedará asociada al cliente que estás creando. Si todavía no iniciaste el registro, inicia con «créame un cliente».');};
+ reader.onerror=function(){klausAddMessage('No pude leer esa fotografía. Intenta adjuntarla otra vez.');};
+ reader.readAsDataURL(file);
+}
 function klausSubmit(e){
  if(e)e.preventDefault();
  var i=document.getElementById('klausInput');if(!i)return;
@@ -14739,7 +14769,7 @@ function klausSubmit(e){
  <header id="klausHead"><div><strong>♛ KLAUS</strong><small>Asistente financiero · modo gratuito</small></div><button id="klausClose" type="button" onclick="klausToggle()">×</button></header>
  <div id="klausMessages"><div class="klaus-msg bot">Estoy aquí. Puedo consultar los datos que ya están cargados en esta empresa y que tu rol tiene permiso para ver. Prueba: «¿Cuánto tenemos en la calle?» o «¿Cuánto cobramos hoy?»</div></div>
  <div id="klausQuick"><button type="button" onclick="klausQuick('¿Cuánto tenemos en la calle?')">Cartera</button><button type="button" onclick="klausQuick('¿Cuánto cobramos hoy?')">Cobros hoy</button><button type="button" onclick="klausQuick('¿Cuánto está atrasado?')">Atrasos</button><button type="button" onclick="klausQuick('Resumen financiero')">Resumen</button></div>
- <form id="klausForm" onsubmit="klausSubmit(event)"><input id="klausInput" autocomplete="off" placeholder="Escribe tu pregunta o usa el micrófono..." maxlength="500"><button id="klausVoiceButton" type="button" aria-label="Hablar con Klaus" title="Hablar con Klaus" onclick="klausVoiceToggle()">🎙️</button><button id="klausSend" type="submit">Enviar</button></form><div id="klausVoiceStatus" aria-live="polite">Pulsa el micrófono para hablar. Klaus responderá con voz.</div>
+ <form id="klausForm" onsubmit="klausSubmit(event)"><input id="klausInput" autocomplete="off" placeholder="Escribe tu pregunta o usa el micrófono..." maxlength="500"><input id="klausPhotoInput" type="file" accept="image/*" style="display:none" onchange="klausAttachClientPhoto(this)"><button id="klausPhotoButton" type="button" aria-label="Adjuntar fotografía del cliente" title="Adjuntar fotografía del cliente" onclick="document.getElementById('klausPhotoInput').click()" style="flex:0 0 42px;border:1px solid #d4af37;border-radius:12px;background:#24344b;color:#f5d979;font-size:20px;">📎</button><button id="klausVoiceButton" type="button" aria-label="Hablar con Klaus" title="Hablar con Klaus" onclick="klausVoiceToggle()">🎙️</button><button id="klausSend" type="submit">Enviar</button></form><div id="klausVoiceStatus" aria-live="polite">Pulsa el micrófono para hablar. Klaus responderá con voz.</div>
 </section>
 
 <script id="klausDragBehavior">
