@@ -14403,6 +14403,12 @@ async function klausProcess(raw){
    }
    if(draft.confirm){
      if(/^(si|sí|confirmar|confirmo|guardar|si guardar|sí guardar)$/i.test(normalized)){
+       var klausPhotoWasAttached=!!window.klausClientPhotoDataUrl;
+       if(Array.isArray(clientesDB)&&draft.cedula){
+         var draftCedula=draft.cedula.replace(/\D/g,'');
+         var duplicateClient=clientesDB.find(function(x){return String(x.cedula||'').replace(/\D/g,'')===draftCedula;});
+         if(duplicateClient){klausAddMessage('No guardé el cliente: esa cédula ya aparece registrada a nombre de '+(duplicateClient.nombre||'un cliente')+'. Busca la ficha existente para evitar duplicados.');return;}
+       }
        if(typeof cargarSelectsGenerales==='function')cargarSelectsGenerales();
        var zoneEl=document.getElementById('cliZonaAsignada');
        if(!draft.zona&&zoneEl&&zoneEl.options.length)draft.zona=zonaUsuarioActual||zoneEl.options[0].value;
@@ -14419,7 +14425,7 @@ async function klausProcess(raw){
          var saved=window.klausClientLastSaveResult;
          if(saved&&saved.ok){
            window.klausClientDraft=null;window.klausClientPhotoDataUrl=null;try{sessionStorage.removeItem('psc_klaus_client_draft');}catch(_){}
-           klausAddMessage('✅ Cliente registrado y confirmado en Supabase. ID: '+saved.id+'. Fotografía: '+(fotoBase64Temporal?'adjuntada':'no adjuntada')+'. Ya puedes buscarlo en Clientes.');
+           klausAddMessage('✅ Cliente registrado y confirmado en Supabase. ID: '+saved.id+'. Fotografía: '+(klausPhotoWasAttached?'adjuntada':'no adjuntada')+'. Ya puedes buscarlo en Clientes.');
          }else{
            window.klausClientDraft=null;try{sessionStorage.removeItem('psc_klaus_client_draft');}catch(_){}
            klausAddMessage('⚠️ El sistema no confirmó el guardado en Supabase. No repitas el registro para evitar duplicados. Revisa la sincronización y busca el cliente antes de volver a intentarlo.');
