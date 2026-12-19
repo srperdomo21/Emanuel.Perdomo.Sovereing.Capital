@@ -8863,11 +8863,17 @@ window.ocultarFormularioCliente = ocultarFormularioCliente;
       if(!sel||!box)return;
       var c=(clientesDB||[]).find(function(x){return String(x.id)===String(sel.value);});
       if(!c){box.style.display='none';box.innerHTML='';return;}
-      var parts=[c.calle?(c.calle+(c.numCasa?' #'+c.numCasa:'')):'',c.sector,c.ciudad,c.provincia].filter(Boolean);
+      var esc=function(v){return String(v==null?'':v).replace(/[&<>"']/g,function(ch){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch];});};
       box.style.display='block';
-      box.innerHTML='<strong>📍 Dirección registrada del cliente</strong><div style="margin-top:5px;">'+(parts.join(', ')||c.direccion||'Dirección no registrada')+'</div>'+
-        '<small style="display:block;color:#64748b;margin-top:5px;">'+(c.lat!=null&&c.lng!=null?'GPS: '+c.lat+', '+c.lng:'Sin coordenadas GPS')+'</small>'+
-        '<small style="display:block;color:#64748b;">Esta dirección pertenece a la ficha del cliente. Puedes corregirla desde Editar cliente.</small>';
+      box.innerHTML='<strong>📍 Ubicación del cliente (editable para este préstamo)</strong>'+
+        '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(135px,1fr));gap:8px;margin-top:9px;">'+
+        '<label>Provincia<input id="pDirProvincia" value="'+esc(c.provincia)+'" style="width:100%;padding:8px;border:1px solid #cbd5e1;border-radius:7px;"></label>'+
+        '<label>Municipio<input id="pDirCiudad" value="'+esc(c.ciudad)+'" style="width:100%;padding:8px;border:1px solid #cbd5e1;border-radius:7px;"></label>'+
+        '<label>Sector<input id="pDirSector" value="'+esc(c.sector)+'" style="width:100%;padding:8px;border:1px solid #cbd5e1;border-radius:7px;"></label>'+
+        '<label>Calle<input id="pDirCalle" value="'+esc(c.calle)+'" style="width:100%;padding:8px;border:1px solid #cbd5e1;border-radius:7px;"></label>'+
+        '<label>Número de casa<input id="pDirNumero" value="'+esc(c.numCasa)+'" style="width:100%;padding:8px;border:1px solid #cbd5e1;border-radius:7px;"></label></div>'+
+        '<small style="display:block;color:#64748b;margin-top:7px;">'+(c.lat!=null&&c.lng!=null?'GPS del cliente: '+esc(c.lat)+', '+esc(c.lng):'Este cliente no tiene coordenadas GPS guardadas.')+'</small>'+
+        '<small style="display:block;color:#64748b;">Los cambios se guardan como dirección de este préstamo; no modifican la ficha original del cliente.</small>';
     }
 
     async function guardarCliente(e) {
@@ -8905,15 +8911,18 @@ window.ocultarFormularioCliente = ocultarFormularioCliente;
       var gpsClienteActual=window.klausClientGpsDraft||window.pscClienteGpsTemporal;
       if (gpsClienteActual && gpsClienteActual.lat != null) { nuevo.lat = gpsClienteActual.lat; nuevo.lng = gpsClienteActual.lng; nuevo.precision = gpsClienteActual.precision; }
       window.klausClientGpsDraft = null; window.pscClienteGpsTemporal=null;
-      // 🛰️ Capturar GPS exacto del cliente
-      try {
-        await new Promise(function(resolve) {
-          capturarUbicacionGPS(function(lat, lng, precision) {
-            if (lat != null) { nuevo.lat = lat; nuevo.lng = lng; nuevo.precision = precision; }
-            resolve();
+      // Si el formulario/Klaus ya capturó la ubicación del cliente, no sustituirla
+      // por la ubicación del prestamista. Solo solicitar GPS si todavía no existe.
+      if (nuevo.lat == null || nuevo.lng == null) {
+        try {
+          await new Promise(function(resolve) {
+            capturarUbicacionGPS(function(lat, lng, precision) {
+              if (lat != null) { nuevo.lat = lat; nuevo.lng = lng; nuevo.precision = precision; }
+              resolve();
+            });
           });
-        });
-      } catch(eGps) { console.warn('GPS cliente:', eGps); }
+        } catch(eGps) { console.warn('GPS cliente:', eGps); }
+      }
 
       clientesDB.push(nuevo);
       if (typeof _clearPurgeFlagIfNeeded === 'function') _clearPurgeFlagIfNeeded();
@@ -9052,6 +9061,13 @@ window.ocultarFormularioCliente = ocultarFormularioCliente;
         cedula: cliente.cedula,
         telefono: cliente.telefono,
         direccion: cliente.direccion,
+        provincia: cliente.provincia || '',
+        ciudad: cliente.ciudad || '',
+        sector: cliente.sector || '',
+        calle: cliente.calle || '',
+        numCasa: cliente.numCasa || '',
+        clienteLat: cliente.lat != null ? cliente.lat : null,
+        clienteLng: cliente.lng != null ? cliente.lng : null,
         monto: monto,
         gastoCierre: gastoCierre,
         montoNeto: montoNetoEntrega,
@@ -9068,6 +9084,11 @@ window.ocultarFormularioCliente = ocultarFormularioCliente;
         estado: 'Activo'
       };
 
+      // Guardar la dirección revisada en el formulario como fotografía del domicilio
+      // al momento de crear el préstamo, sin alterar la ficha del cliente.
+      var pDirIds={provincia:'pDirProvincia',ciudad:'pDirCiudad',sector:'pDirSector',calle:'pDirCalle',numCasa:'pDirNumero'};
+      Object.keys(pDirIds).forEach(function(k){var el=document.getElementById(pDirIds[k]);if(el)nuevoPrestamo[k]=el.value.trim();});
+      nuevoPrestamo.direccion=[nuevoPrestamo.calle+(nuevoPrestamo.numCasa?' #'+nuevoPrestamo.numCasa:''),nuevoPrestamo.sector,nuevoPrestamo.ciudad,nuevoPrestamo.provincia].filter(Boolean).join(', ') || cliente.direccion || '';
       // 🛰️ Capturar GPS exacto del desembolso
       try {
         await new Promise(function(resolve) {
