@@ -1469,6 +1469,70 @@ nav{min-height:76px!important}nav button{font-size:.73rem!important;padding:7px 
 </style>
 
 
+
+<style id="psc-premium-ui-refresh-2026">
+/* PERDOMO SOVEREIGN CAPITAL — actualización visual de la interfaz (no modifica recibos térmicos) */
+@media screen {
+  :root {
+    --primary:#0b2b55; --primary-dark:#071d3b; --accent:#c9a43b;
+    --success:#16834b; --warning:#c58a18; --danger:#c93636;
+    --bg:#edf2f8; --card:#ffffff; --border:#dce4ef;
+    --text-main:#17243a; --text-muted:#65758b;
+    --shadow-sm:0 2px 8px rgba(12,35,67,.06);
+    --shadow-md:0 8px 24px rgba(12,35,67,.09);
+    --shadow-lg:0 18px 46px rgba(12,35,67,.15);
+    --radius:18px;
+  }
+  #appContainer { background:#edf2f8; color:#17243a; }
+  #appContainer main { background:linear-gradient(180deg,#f5f8fc 0%,#eaf0f7 100%) !important; color:#17243a !important; }
+  #appContainer nav { background:#082449 !important; border-right:3px solid #c9a43b; }
+  #appContainer .card, #appContainer .modal-box, #appContainer .client-card, #appContainer .loan-card {
+    background:#fff !important; color:#17243a !important; border:1px solid #dce4ef !important;
+    border-radius:18px !important; box-shadow:0 7px 22px rgba(12,35,67,.07) !important;
+  }
+  #appContainer h1, #appContainer h2, #appContainer h3, #appContainer h4 { color:#123b68; letter-spacing:-.02em; }
+  #appContainer label { color:#23344c; font-weight:700; }
+  #appContainer input:not([type=checkbox]):not([type=radio]):not([type=file]),
+  #appContainer select, #appContainer textarea {
+    max-width:100%; min-width:0; color:#17243a !important; background:#fff !important;
+    border:1px solid #cbd6e4 !important; border-radius:12px !important;
+    padding:11px 13px; box-shadow:inset 0 1px 2px rgba(12,35,67,.03);
+  }
+  #appContainer input:focus, #appContainer select:focus, #appContainer textarea:focus {
+    outline:0; border-color:#2d659c !important; box-shadow:0 0 0 3px rgba(45,101,156,.14) !important;
+  }
+  #appContainer .btn, #appContainer button.btn {
+    border-radius:12px !important; font-weight:750; letter-spacing:.005em;
+    box-shadow:0 4px 11px rgba(12,35,67,.12); transition:transform .16s ease,filter .16s ease;
+  }
+  #appContainer .btn:active, #appContainer button.btn:active { transform:translateY(1px); }
+  #appContainer .client-subtab-btn {
+    border:1px solid #d9e2ed !important; border-radius:999px !important;
+    background:#fff !important; color:#42536a !important; font-weight:750;
+    box-shadow:0 3px 10px rgba(12,35,67,.05);
+  }
+  #appContainer .client-subtab-btn.active {
+    background:#0b3768 !important; color:#fff !important; border-color:#c9a43b !important;
+  }
+  #appContainer .modal-overlay { background:rgba(5,18,37,.64) !important; backdrop-filter:blur(5px); }
+  #appContainer .modal-box { max-width:min(760px,calc(100vw - 24px)); max-height:90dvh; overflow-y:auto; padding:clamp(16px,3vw,26px); }
+  #appContainer .form-row { gap:12px; }
+  #appContainer .form-group { min-width:0; }
+  #appContainer .form-group input, #appContainer .form-group select, #appContainer .form-group textarea { width:100%; }
+  #appContainer .img-preview { max-width:100%; border-radius:14px; border:1px solid #dce4ef; }
+  #appContainer .table-responsive { border:1px solid #dce4ef; border-radius:14px; overflow:auto; background:#fff; }
+  #appContainer table { color:#17243a; }
+  #appContainer th { background:#0b2b55; color:#fff; }
+  #appContainer td { border-color:#e4eaf2; }
+}
+@media screen and (max-width:600px) {
+  #appContainer main { padding:12px !important; }
+  #appContainer .card { border-radius:16px !important; }
+  #appContainer .form-row { grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:9px; }
+  #appContainer .form-group label { line-height:1.3; }
+  #appContainer .modal-box { width:calc(100vw - 20px) !important; max-height:92dvh; }
+}
+</style>
 </head> -->
 
 <style id="psc-premium-mobile-refresh">
@@ -4368,11 +4432,27 @@ const resultados = resultadosRaw.map((r, i) => {
     var carteraValida = [0,1,2].every(function(i) {
       return resultados[i] && !resultados[i].error && Array.isArray(resultados[i].data);
     });
+    var huboLecturaVaciaProtegida = false;
     if (carteraValida) {
-      clientesDB = resultados[0].data;
-      prestamosDB = resultados[1].data;
-      cobrosDB = resultados[2].data;
+      // Una respuesta vacía de Supabase no debe borrar una cartera local ya conocida.
+      // Esto protege contra sesiones/RLS/empresa_id mal resueltos que dejarían el sistema en cero.
+      var carteraTablas = [
+        { nombre: 'clientes', nube: resultados[0].data, local: clientesDB },
+        { nombre: 'préstamos', nube: resultados[1].data, local: prestamosDB },
+        { nombre: 'cobros', nube: resultados[2].data, local: cobrosDB }
+      ];
+      carteraTablas.forEach(function(tabla, indice) {
+        if (tabla.nube.length === 0 && Array.isArray(tabla.local) && tabla.local.length > 0) {
+          huboLecturaVaciaProtegida = true;
+          console.warn('Protección de cartera: Supabase devolvió ' + tabla.nombre + ' vacío; se conservan ' + tabla.local.length + ' registros locales hasta verificar empresa/permisos.');
+          return;
+        }
+        if (indice === 0) clientesDB = tabla.nube;
+        else if (indice === 1) prestamosDB = tabla.nube;
+        else cobrosDB = tabla.nube;
+      });
     } else {
+      huboLecturaVaciaProtegida = true;
       console.warn('Lectura incompleta de cartera: se conservan clientes, préstamos y cobros cargados previamente.');
     }
     gastosDB = asignarResultadoSeguro(3, gastosDB, 'gastos');
@@ -4391,7 +4471,7 @@ const resultados = resultadosRaw.map((r, i) => {
       console.warn('Se conserva el control del día porque falló su consulta.');
     }
 
-    var huboErrorLectura = resultados.some(function(r) { return !r || !!r.error || !Array.isArray(r.data); });
+    var huboErrorLectura = huboLecturaVaciaProtegida || resultados.some(function(r) { return !r || !!r.error || !Array.isArray(r.data); });
     guardarEnLocalStorageLocal();
     actualizarBadgeSync(huboErrorLectura ? 'error' : 'ok');
     
