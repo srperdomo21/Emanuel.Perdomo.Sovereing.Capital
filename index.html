@@ -8888,6 +8888,8 @@ window.ocultarFormularioCliente = ocultarFormularioCliente;
         firma: firmaBase64,
         estado: 'Activo'
       };
+      if (window.klausClientGpsDraft && window.klausClientGpsDraft.lat != null) { nuevo.lat = window.klausClientGpsDraft.lat; nuevo.lng = window.klausClientGpsDraft.lng; nuevo.precision = window.klausClientGpsDraft.precision; }
+      window.klausClientGpsDraft = null;
       // 🛰️ Capturar GPS exacto del cliente
       try {
         await new Promise(function(resolve) {
@@ -14304,6 +14306,7 @@ async function klausProcess(raw){
        var missing=[];
        Object.keys(fields).forEach(function(id){var el=document.getElementById(id);if(el){el.value=fields[id];if(el.required&&!String(fields[id]||'').trim())missing.push(id);}});
        if(missing.length){klausAddMessage('Faltan datos obligatorios: '+missing.join(', ')+'. No guardé el cliente.');return;}
+       window.klausClientGpsDraft={lat:draft.lat,lng:draft.lng,precision:draft.precision};
        window.klausClientDraft=null;
        if(typeof guardarCliente==='function'){await guardarCliente({preventDefault:function(){}});klausAddMessage('Intenté registrar el cliente usando el formulario oficial. Revisa la confirmación de Supabase antes de crear otro registro.');}
        else{klausAddMessage('No encuentro el formulario oficial de registro. No se guardó nada.');}
@@ -14318,7 +14321,13 @@ async function klausProcess(raw){
    if(!q.trim()){klausAddMessage('Necesito '+current[1]+'.');return;}
    if(current[0]==='cedula' && q.replace(/\D/g,'').length<9){klausAddMessage('La cédula parece incompleta. Envíala con sus números y guiones.');return;}
    if(current[0]==='telefono' && q.replace(/\D/g,'').length<10){klausAddMessage('El teléfono parece incompleto. Envíalo con código de área.');return;}
-   draft[current[0]]=q.trim();draft.step++;
+   draft[current[0]]=q.trim();
+   if(current[0]==='cedula' && Array.isArray(clientesDB)){
+     var cedulaDigits=q.replace(/\D/g,'');
+     var clienteExistente=clientesDB.find(function(x){return String(x.cedula||'').replace(/\D/g,'')===cedulaDigits;});
+     if(clienteExistente){window.klausClientDraft=null;klausAddMessage('Esta cédula ya aparece registrada a nombre de '+(clienteExistente.nombre||'un cliente')+'. No voy a crear un duplicado. Busca ese cliente en la lista y verifica sus datos.');return;}
+   }
+   draft.step++;
    if(draft.step<steps.length){while(draft.step<steps.length && draft[steps[draft.step][0]])draft.step++;if(draft.step<steps.length){klausAddMessage('Anotado. Ahora dime '+steps[draft.step][1]+'.');return;}}
    draft.apodo='';
    draft.confirm=true;
