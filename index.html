@@ -14553,14 +14553,14 @@ async function klausProcess(raw){
      term=normalized.replace(/^.*?\bclientes?\b/,'').replace(/^(?:de|a|al|la|el)\s+/,'').trim();
    }
    if(term.length<2){klausAddMessage('Dime el nombre o apodo del cliente que quieres localizar.');return;}
- }else if(/atras|mora|vencid/.test(normalized)){
+ }else if(/(?:como va|como esta|estado|situacion|detalle|cuanto debe|cuanto adeuda|cuanto ha pagado|cuanto le falta|saldo pendiente).*(?:prestamo|credito|cliente)|(?:prestamo|credito).*(?:deuda|balance|saldo|estado)/.test(normalized)){\n   loanStatusIntent=true;action='search_client';\n   term=normalized.replace(/^.*?(?:como va|como esta|estado (?:del|de) prestamo|situacion (?:del|de) prestamo|detalle(?:s)? (?:del|de) prestamo|cuanto debe|cuanto adeuda|cuanto ha pagado|cuanto le falta|saldo pendiente)\\s*/,'').replace(/^.*?\\b(?:de|del|a)\\s+/,'').replace(/\\s+(?:en su|del) (?:prestamo|credito).*$/,'').trim();\n   if(term.length<2){klausAddMessage('Dime el nombre, apodo o cédula del cliente cuyo préstamo quieres consultar.');return;}\n }else if(/atras|mora|vencid/.test(normalized)){
    klausAddMessage('El cálculo de atrasos todavía no está conectado al motor oficial de cuotas y pagos. No voy a darte una cifra aproximada que pueda confundirte.');return;
  }else if(/\b(mes|mensual|mensuales)\b/.test(normalized) && /cobr|recaud|ingres|pagos|recibid/.test(normalized)){
    action='monthly_collections';
  }else if(/resumen|informe|estado financiero|como vamos|cartera|calle|prestado|pendiente|balance|cobrad|recaud|ingres|pagos hoy|hoy/.test(normalized)){
    action='summary';
  }else{
-   klausAddMessage('Puedo consultar cartera, cobros de hoy, préstamos activos, saldados y buscar clientes. Todavía no ejecuto pagos, préstamos, eliminaciones ni envíos de WhatsApp.');return;
+   klausAddMessage('Puedo crear clientes y préstamos, buscar clientes, consultar el estado de un préstamo, ver el resumen financiero y consultar cobros mensuales. Registrar pagos, editar registros, eliminar, solicitar autorizaciones, generar cartas, reimprimir recibos y exportar Excel todavía requieren habilitación. No he realizado ningún cambio.');return;
  }
  var loading=document.createElement('div');loading.className='klaus-msg bot';loading.textContent='Consultando datos autorizados en el servidor…';
  var box=document.getElementById('klausMessages');if(box){box.appendChild(loading);box.scrollTop=box.scrollHeight;}
