@@ -14468,7 +14468,7 @@ async function klausProcess(raw){
      return;
    }
  }
- if(/\b(?:crear|hacer|dar|registrar|iniciar)\s+(?:un\s+)?prestamos?\b/.test(normalized)||/^(?:nuevo|nueva)\s+prestamos?$/i.test(normalized)){
+ if(/\b(?:(?:vamos\s+a?\s+)?(?:crear|hacer|dar|registrar|iniciar))\s+(?:un\s+)?prestamos?\b/.test(normalized)||/^(?:nuevo|nueva)\s+prestamos?$/i.test(normalized)){
    loanDraft={step:'cliente'};saveLoanDraft();
    klausAddMessage('Vamos a preparar el préstamo. Dime el nombre, apodo o cédula del cliente registrado. Escribe «cancelar» si quieres salir.');return;
  }
