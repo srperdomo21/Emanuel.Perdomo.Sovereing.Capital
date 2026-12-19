@@ -14299,7 +14299,7 @@ async function klausProcess(raw){
    if(draft.step<steps.length){klausAddMessage('Anotado. Ahora dime '+steps[draft.step][1]+'.');return;}
    draft.apodo='';
    draft.confirm=true;
-   klausAddMessage('Revisa el registro:\\nNombre: '+draft.nombre+'\\nCédula: '+draft.cedula+'\\nTeléfono: '+draft.telefono+'\\nProvincia: '+draft.provincia+'\\nMunicipio: '+draft.ciudad+'\\nSector: '+draft.sector+'\\nCalle: '+draft.calle+'\\nCasa: '+draft.numero+'\\nZona: '+draft.zona+'\\n\\n¿Confirmas que guarde este cliente? Responde «sí, guardar» o «no».');
+   klausAddMessage('Revisa el registro:\nNombre: '+draft.nombre+'\nCédula: '+draft.cedula+'\nTeléfono: '+draft.telefono+'\nProvincia: '+draft.provincia+'\nMunicipio: '+draft.ciudad+'\nSector: '+draft.sector+'\nCalle: '+draft.calle+'\nCasa: '+draft.numero+'\nZona: '+draft.zona+'\n\n¿Confirmas que guarde este cliente? Responde «sí, guardar» o «no».');
    return;
  }
  if(/^(crear|registrar|agregar|nuevo)\\s+(un\\s+)?(cliente|clientes)$/i.test(normalized) || /\\b(crear|registrar|agregar)\\s+(un\\s+)?cliente\\b/.test(normalized)){
