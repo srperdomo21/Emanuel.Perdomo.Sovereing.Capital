@@ -14624,12 +14624,18 @@ async function klausProcess(raw){
            answer+='Préstamos con balance pendiente: '+activeDetails.length+'\\n';
            activeDetails.forEach(function(p,index){
              answer+='\\nPréstamo '+p.prestamoId+':\\n'
+               +'• Capital prestado: '+klausMoney(p.montoPrestado)+'\\n'
+               +'• Total pactado: '+klausMoney(p.totalPagar)+'\\n'
+               +'• Total pagado registrado: '+klausMoney(p.totalPagado)+'\\n'
                +'• Balance pendiente: '+klausMoney(p.balance)+'\\n'
                +'• Cuota: '+klausMoney(p.valorCuota)+'\\n'
                +'• Cuotas pagadas: '+p.cuotasPagadas+' de '+p.totalCuotas+'\\n'
                +'• Monto vencido calculado: '+klausMoney(p.montoAtraso)+'\\n'
                +'• Días de atraso: '+p.diasAtraso+'\\n'
-               +'• Mora fija registrada: '+klausMoney(p.mora);
+               +'• Mora fija registrada: '+klausMoney(p.mora)+'\\n'
+               +'• Frecuencia: '+(p.plazo||'No registrada')+'\\n'
+               +'• Inicio: '+(p.fechaInicio||'No registrada')+' · Término: '+(p.fechaTermino||'No registrado')+'\\n'
+               +'• Estado: '+(p.estado||'No registrado');
            });
            answer+='\\nBalance pendiente total: '+klausMoney(borrower.balance)+'.';
          }
