@@ -14528,12 +14528,21 @@ async function klausProcess(raw){
    loanDraft={step:'cliente'};saveLoanDraft();
    klausAddMessage('Vamos a preparar el préstamo. Dime el nombre, apodo o cédula del cliente registrado. Escribe «cancelar» si quieres salir.');return;
  }
- var action='',term='',reminderIntent=false;
+ var action='',term='',reminderIntent=false,loanStatusIntent=false;
  if(/(recordatorio|recordar).*(pago|cuota)|(envia|manda|enviar|mandar).*(recordatorio|aviso).*(pago|cuota)/.test(normalized)){
    reminderIntent=true;action='search_client';
    term=normalized.split(/\ba\b/).slice(1).join('a').trim().replace(/^(?:el|la|los|las)\s+/,'');
    if(term.length<2){klausAddMessage('Dime el nombre del cliente al que quieres enviar el recordatorio.');return;}
- }else if(/\b(cliente|clientes|buscar|telefono|direccion)\b/.test(normalized)){
+ }else if(/como va|como esta|estado (?:del|de) (?:prestamo|credito)|situacion (?:del|de) (?:prestamo|credito)|detalle(?:s)? (?:del|de) (?:prestamo|credito)|prestamo de/.test(normalized) && /prestamo|credito|cuota|balance|deuda/.test(normalized)){
+   loanStatusIntent=true;action='search_client';
+   term=normalized
+     .replace(/^.*?\\b(?:como va|como esta|estado (?:del|de) (?:prestamo|credito)|situacion (?:del|de) (?:prestamo|credito)|detalles? (?:del|de) (?:prestamo|credito))\\b/,'')
+     .replace(/^\\s*(?:el|la|los|las)?\\s*(?:prestamo|credito)?\\s*(?:de|del)\\s*/,'')
+     .replace(/\\s+en su (?:prestamo|credito).*$/,'')
+     .replace(/\\s+(?:en|con) (?:el )?(?:prestamo|credito).*$/,'')
+     .replace(/^\\s*(?:de|del)\\s+/,'').trim();
+   if(term.length<2){klausAddMessage('Dime el nombre, apodo o cédula del cliente cuyo préstamo quieres consultar.');return;}
+ }else if(/\\b(cliente|clientes|buscar|telefono|direccion)\\b/.test(normalized)){
    action='search_client';
    if(/\bbuscar\b/.test(normalized)){
      term=normalized.split(/\bbuscar\b/).slice(1).join('buscar').replace(/^\s*(?:el|la)?\s*clientes?\b/,'').trim();
@@ -14602,6 +14611,29 @@ async function klausProcess(raw){
            var message='Hola, '+greeting+' '+target.nombre+'. Le escribimos de '+(data.empresa||'nuestra oficina')+' para recordarle el pago correspondiente al día de hoy.'+(detailLines.length?'\\n\\nDetalle de su préstamo:\\n'+detailLines.join('\\n\\n'):'')+'\\n\\nGracias por su atención.';
            window.klausPendingWhatsApp={url:'https://wa.me/'+phone+'?text='+encodeURIComponent(message),name:target.nombre};
          }
+       }
+     }else if(loanStatusIntent){
+       if(found.length!==1){
+         answer=found.length?'Encontré varias personas con ese nombre. Para evitar mostrar el préstamo equivocado, escribe el nombre completo, apodo o cédula.':'No encontré ese cliente dentro de los registros y zonas que tienes autorizados.';
+       }else{
+         var borrower=found[0], activeDetails=(borrower.detallesPrestamos||[]).filter(function(p){return Number(p.balance)>0;});
+         answer='Estado de préstamos de '+borrower.nombre+(borrower.apodo?' ('+borrower.apodo+')':'')+':\\n';
+         if(!activeDetails.length){
+           answer+='No aparece ningún préstamo con balance pendiente. Balance total: '+klausMoney(borrower.balance)+'.';
+         }else{
+           answer+='Préstamos con balance pendiente: '+activeDetails.length+'\\n';
+           activeDetails.forEach(function(p,index){
+             answer+='\\nPréstamo '+p.prestamoId+':\\n'
+               +'• Balance pendiente: '+klausMoney(p.balance)+'\\n'
+               +'• Cuota: '+klausMoney(p.valorCuota)+'\\n'
+               +'• Cuotas pagadas: '+p.cuotasPagadas+' de '+p.totalCuotas+'\\n'
+               +'• Monto vencido calculado: '+klausMoney(p.montoAtraso)+'\\n'
+               +'• Días de atraso: '+p.diasAtraso+'\\n'
+               +'• Mora fija registrada: '+klausMoney(p.mora);
+           });
+           answer+='\\nBalance pendiente total: '+klausMoney(borrower.balance)+'.';
+         }
+         answer+='\\n\\nConsulta de solo lectura con los datos guardados en Supabase.';
        }
      }else{
        answer=found.length?'Encontré '+found.length+' coincidencia(s):\\n'+found.map(function(c){
