@@ -1467,7 +1467,74 @@ nav{min-height:76px!important}nav button{font-size:.73rem!important;padding:7px 
 @media(max-width:390px){#nuevoPrestamo .form-row,#modalRenovacionBox .form-row{grid-template-columns:minmax(0,1fr)}#modalRenovacionBox form>div[style*="display:flex"][style*="margin-top:15px"]{grid-template-columns:1fr}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;transition:none!important;animation:none!important}}
 </style>
+
+
 </head> -->
+
+<style id="psc-premium-mobile-refresh">
+/* PERDOMO SOVEREIGN CAPITAL — refinamiento visual. No modifica impresión térmica. */
+:root{
+  --primary:#082653;--primary-dark:#041a3b;--accent:#d5ad36;
+  --success:#159653;--warning:#e6a817;--danger:#c92c35;
+  --bg:#eef3f9;--card:#ffffff;--border:#dce4ee;--text-main:#12213a;
+  --text-muted:#68778c;--shadow-sm:0 2px 8px rgba(7,31,66,.06);
+  --shadow-md:0 8px 24px rgba(7,31,66,.10);--shadow-lg:0 18px 48px rgba(7,31,66,.18);
+  --radius:18px;
+}
+body{background:linear-gradient(180deg,#eaf0f8 0%,#f7f9fc 55%,#edf2f8 100%);color:var(--text-main);}
+header{background:linear-gradient(110deg,#041a3b 0%,#0b3970 65%,#15528c 100%)!important;border-bottom:3px solid #d5ad36;min-height:58px;height:auto;padding:8px 12px;box-shadow:0 5px 18px rgba(4,26,59,.2);}
+header *{color:#fff;}
+.card,.modal-box,.metric-item,.client-card,.prestamo-card,.loan-card{
+  border:1px solid #dce4ee;border-radius:18px;box-shadow:var(--shadow-md);background:#fff;
+}
+.card{padding:18px;margin-bottom:16px;}
+.card h3,.card h2{color:#174879;font-weight:800;letter-spacing:-.02em;}
+.form-group{margin-bottom:14px;min-width:0;}
+.form-group label{display:block;color:#20334e;font-weight:700;font-size:.94rem;line-height:1.3;margin-bottom:7px;}
+input:not([type=checkbox]):not([type=radio]):not([type=file]),select,textarea{
+  width:100%;min-height:48px;padding:11px 13px;border:1.5px solid #d5deea;border-radius:13px;
+  background:#fff;color:#12213a;font-size:1rem;box-shadow:inset 0 1px 2px rgba(10,35,70,.03);
+  transition:border-color .18s,box-shadow .18s;
+}
+input:focus,select:focus,textarea:focus{outline:none;border-color:#2b69a2;box-shadow:0 0 0 3px rgba(43,105,162,.13);}
+input::placeholder,textarea::placeholder{color:#91a0b3;opacity:1;}
+input[type=file]{width:100%;max-width:100%;padding:10px;border:1px dashed #aebfd3;border-radius:13px;background:#f4f7fc;color:#40536d;}
+.form-row{gap:12px;}
+.btn,button.btn{border:0;border-radius:13px;font-weight:800;letter-spacing:.01em;min-height:46px;box-shadow:0 4px 10px rgba(7,31,66,.12);transition:transform .15s,filter .15s,box-shadow .15s;}
+.btn:active,button:active{transform:translateY(1px);}
+.btn-primary,.btn:not(.btn-secondary):not(.btn-danger):not(.btn-warning):not(.btn-success){background:linear-gradient(135deg,#0b376b,#15548c);color:#fff;}
+.btn-secondary{background:linear-gradient(135deg,#40516a,#293b54);color:#fff;}
+.btn-success{background:linear-gradient(135deg,#159653,#08753d);color:#fff;}
+.btn-danger{background:linear-gradient(135deg,#d83b43,#b91f2a);color:#fff;}
+.btn-warning{background:linear-gradient(135deg,#e8bd43,#c38d13);color:#14243d;}
+.modal-overlay{padding:14px;backdrop-filter:blur(5px);background:rgba(3,16,36,.68);}
+.modal-box{width:min(100%,720px);max-height:calc(100dvh - 28px);overflow-y:auto;padding:20px;background:#fff;border:1px solid #dce5ef;border-radius:22px;box-shadow:0 24px 70px rgba(0,0,0,.28);}
+#modalRenovacionBox .modal-box{border-top:5px solid #d5ad36;}
+#modalRenovacionBox h3{font-size:clamp(1.25rem,4vw,1.65rem);font-weight:850;color:#124879;}
+#modalRenovacionBox [style*="background:#f8fafc"]{background:#f1f6fd!important;border:1px solid #d6e4f4!important;border-radius:14px!important;padding:14px!important;}
+#modalRenovacionBox #renPrevNuevoCap,#modalRenovacionBox #renPrevNeto,#modalRenovacionBox #renPrevCuota,#modalRenovacionBox #renPrevTotal{font-weight:850;color:#10294b;}
+#modalRenovacionBox #renPrevNeto{color:#13834a;}
+#renFotosPreview img{box-shadow:0 2px 8px rgba(7,31,66,.12);}
+.metric-item{padding:14px;background:linear-gradient(180deg,#fff,#f8fafd);}
+.tab-content{padding-bottom:18px;}
+/* Controles inferiores y tarjetas en pantallas pequeñas */
+@media(max-width:640px){
+  body{padding-bottom:94px;}
+  .card{padding:15px;border-radius:17px;margin:10px 0 14px;}
+  .form-row{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;}
+  .form-group label{font-size:.88rem;}
+  input:not([type=checkbox]):not([type=radio]):not([type=file]),select,textarea{min-height:46px;padding:10px 11px;font-size:16px;}
+  .modal-overlay{align-items:center;justify-content:center;padding:10px;}
+  .modal-box{padding:16px;border-radius:19px;max-height:calc(100dvh - 20px);}
+  #modalRenovacionBox .form-row{grid-template-columns:repeat(2,minmax(0,1fr));}
+  #modalRenovacionBox .form-group{margin-bottom:11px;}
+  #modalRenovacionBox button{min-height:48px;}
+}
+@media(max-width:380px){
+  .form-row,#modalRenovacionBox .form-row{grid-template-columns:1fr;}
+}
+</style>
+
 
 <style id="klausStylesActive">
 #klausFab{
@@ -8397,9 +8464,19 @@ window.iniciarPadFirma = iniciarPadFirma;
       var p = prestamosDB.find(function(item) { return item.id == prestamoId; });
       if(!p) return;
 
-      var pagosP = cobrosDB.filter(function(cp) { return cp.prestamoId == p.id; });
-      var totalPagado = pagosP.reduce(function(acc, curr) { return acc + curr.monto; }, 0);
-      var totalConInteres = p.totalPagar || (p.monto + (p.monto * ((p.tasa || 30) / 100)));
+      var pagosP = (cobrosDB || []).filter(function(cp) { return cp.prestamoId == p.id; });
+      // Normalizar montos a número: si Supabase/localStorage entrega strings,
+      // la suma anterior concatenaba valores y terminaba mostrando balance RD$0.00.
+      var totalPagado = pagosP.reduce(function(acc, curr) {
+        return acc + (parseFloat(curr.monto) || 0);
+      }, 0);
+      var capitalBase = parseFloat(p.monto) || 0;
+      var tasaBase = parseFloat(p.tasa);
+      if (!Number.isFinite(tasaBase)) tasaBase = 30;
+      var totalConInteres = parseFloat(p.totalPagar);
+      if (!Number.isFinite(totalConInteres) || totalConInteres <= 0) {
+        totalConInteres = capitalBase + (capitalBase * (tasaBase / 100));
+      }
       var balanceRealCalculado = Math.max(0, totalConInteres - totalPagado);
 
       document.getElementById('renBalancePendiente').value = balanceRealCalculado.toFixed(2);
