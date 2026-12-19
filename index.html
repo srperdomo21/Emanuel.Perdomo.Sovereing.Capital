@@ -14536,11 +14536,11 @@ async function klausProcess(raw){
  }else if(/como va|como esta|estado (?:del|de) (?:prestamo|credito)|situacion (?:del|de) (?:prestamo|credito)|detalle(?:s)? (?:del|de) (?:prestamo|credito)|prestamo de/.test(normalized) && /prestamo|credito|cuota|balance|deuda/.test(normalized)){
    loanStatusIntent=true;action='search_client';
    term=normalized
-     .replace(/^.*?\\b(?:como va|como esta|estado (?:del|de) (?:prestamo|credito)|situacion (?:del|de) (?:prestamo|credito)|detalles? (?:del|de) (?:prestamo|credito))\\b/,'')
-     .replace(/^\\s*(?:el|la|los|las)?\\s*(?:prestamo|credito)?\\s*(?:de|del)\\s*/,'')
-     .replace(/\\s+en su (?:prestamo|credito).*$/,'')
-     .replace(/\\s+(?:en|con) (?:el )?(?:prestamo|credito).*$/,'')
-     .replace(/^\\s*(?:de|del)\\s+/,'').trim();
+     .replace(/^.*?\b(?:como va|como esta|estado (?:del|de) (?:prestamo|credito)|situacion (?:del|de) (?:prestamo|credito)|detalles? (?:del|de) (?:prestamo|credito))\b/,'')
+     .replace(/^\s*(?:el|la|los|las)?\s*(?:prestamo|credito)?\s*(?:de|del)\s*/,'')
+     .replace(/\s+en su (?:prestamo|credito).*$/,'')
+     .replace(/\s+(?:en|con) (?:el )?(?:prestamo|credito).*$/,'')
+     .replace(/^\s*(?:de|del)\s+/,'').trim();
    if(term.length<2){klausAddMessage('Dime el nombre, apodo o cédula del cliente cuyo préstamo quieres consultar.');return;}
  }else if(/\\b(cliente|clientes|buscar|telefono|direccion)\\b/.test(normalized)){
    action='search_client';
