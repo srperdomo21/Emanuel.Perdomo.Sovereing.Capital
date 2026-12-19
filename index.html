@@ -14547,7 +14547,9 @@ async function klausProcess(raw){
    if(term.length<2){klausAddMessage('Dime el nombre, apodo o cédula del cliente cuyo préstamo quieres consultar.');return;}
  }else if(/\b(cliente|clientes|buscar|telefono|direccion|cedula|ficha|perfil|localiza|encuentra)\b/.test(normalized)){
    action='search_client';
-   if(/\bbuscar\b/.test(normalized)){
+   if(/\b(?:cedula|telefono|direccion|datos|ficha|perfil|informacion)\b/.test(normalized)){
+     term=normalized.replace(/^.*?\b(?:cedula|telefono|direccion|datos|ficha|perfil|informacion)\b/,'').replace(/^\s*(?:de|del|para|sobre)\s+/,'').replace(/^\s*(?:el|la)?\s*cliente\s+/,'').trim();
+   }else if(/\bbuscar\b/.test(normalized)){
      term=normalized.split(/\bbuscar\b/).slice(1).join('buscar').replace(/^\s*(?:el|la)?\s*clientes?\b/,'').trim();
    }else{
      term=normalized.replace(/^.*?\bclientes?\b/,'').replace(/^(?:de|a|al|la|el)\s+/,'').trim();
@@ -14647,7 +14649,7 @@ async function klausProcess(raw){
        }
      }else{
        answer=found.length?'Encontré '+found.length+' coincidencia(s):\\n'+found.map(function(c){
-         return '• '+c.nombre+(c.apodo?' ('+c.apodo+')':'')+' · '+(c.telefono||'Sin teléfono')+' · Balance: '+klausMoney(c.balance)+' · Préstamos: '+c.prestamos;
+         return '• '+c.nombre+(c.apodo?' ('+c.apodo+')':'')+' · Cédula: '+(c.cedula||'No registrada')+' · Teléfono: '+(c.telefono||'Sin teléfono')+' · Balance: '+klausMoney(c.balance)+' · Préstamos: '+c.prestamos;
        }).join('\\n'):'No encontré ese cliente dentro de los registros y zonas que tienes autorizados.';
      }
    }
