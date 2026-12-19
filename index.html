@@ -14396,8 +14396,8 @@ async function klausProcess(raw){
    }
    if(draft.editField){
      var editKey=draft.editField;
-     if(editKey==='cedula'&&q.replace(/\\D/g,'').length<9){klausAddMessage('La cédula parece incompleta. Envíala nuevamente.');return;}
-     if(editKey==='telefono'&&q.replace(/\\D/g,'').length<10){klausAddMessage('El teléfono parece incompleto. Envíalo nuevamente.');return;}
+     if(editKey==='cedula'&&q.replace(/\D/g,'').length<9){klausAddMessage('La cédula parece incompleta. Envíala nuevamente.');return;}
+     if(editKey==='telefono'&&q.replace(/\D/g,'').length<10){klausAddMessage('El teléfono parece incompleto. Envíalo nuevamente.');return;}
      draft[editKey]=q.trim();draft.editField=null;draft.confirm=true;klausPersistClientDraft(draft);
      klausAddMessage('Dato actualizado. '+klausClientSummary(draft));return;
    }
@@ -14758,7 +14758,7 @@ function klausVoiceToggle(){
 window.klausClientPhotoDataUrl=window.klausClientPhotoDataUrl||null;
 function klausAttachClientPhoto(input){
  var file=input&&input.files&&input.files[0];if(!file)return;
- if(!/^image\\//i.test(file.type)){klausAddMessage('El archivo debe ser una fotografía o imagen.');input.value='';return;}
+ if(!String(file.type||'').toLowerCase().startsWith('image/')){klausAddMessage('El archivo debe ser una fotografía o imagen.');input.value='';return;}
  if(file.size>2*1024*1024){klausAddMessage('La fotografía supera 2 MB. Reduce el tamaño de la imagen y vuelve a adjuntarla.');input.value='';return;}
  var reader=new FileReader();
  reader.onload=function(ev){window.klausClientPhotoDataUrl=String(ev.target.result||'');klausAddMessage('📎 Fotografía adjunta: '+file.name+'. Quedará asociada al cliente que estás creando. Si todavía no iniciaste el registro, inicia con «créame un cliente».');};
