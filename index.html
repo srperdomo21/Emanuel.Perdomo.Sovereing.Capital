@@ -9296,13 +9296,7 @@ document.getElementById('formPrestamo').reset();
           if (ventana) {
             ventana.document.write(`<!doctype html><html><head><meta name="viewport" content="width=device-width, initial-scale=1"><title>Recibo de pago</title><style>body{margin:0;padding:16px;background:#222;color:white;font-family:Arial;text-align:center}img{max-width:100%;height:auto;background:white}a{display:inline-block;margin:12px;padding:12px 18px;background:#d4af37;color:#111;text-decoration:none;border-radius:8px;font-weight:bold}</style></head><body><h3>Recibo listo</h3><img id="recibo" src="${ev.target.result}"><br><a href="${ev.target.result}" download="${nombreArchivo}">Guardar imagen</a><p>Mantén presionada la imagen para guardarla o compartirla.</p>
 
-<button id="klausFab" type="button" aria-label="Abrir Klaus" onclick="klausToggle()">K</button>
-<section id="klausPanel" aria-label="Klaus asistente financiero">
- <header id="klausHead"><div><strong>♛ KLAUS</strong><small>Asistente financiero · modo gratuito</small></div><button id="klausClose" type="button" onclick="klausToggle()">×</button></header>
- <div id="klausMessages"><div class="klaus-msg bot">Estoy aquí. Puedo consultar los datos que ya están cargados en esta empresa y que tu rol tiene permiso para ver. Prueba: «¿Cuánto tenemos en la calle?» o «¿Cuánto cobramos hoy?»</div></div>
- <div id="klausQuick"><button type="button" onclick="klausQuick('¿Cuánto tenemos en la calle?')">Cartera</button><button type="button" onclick="klausQuick('¿Cuánto cobramos hoy?')">Cobros hoy</button><button type="button" onclick="klausQuick('¿Cuánto está atrasado?')">Atrasos</button><button type="button" onclick="klausQuick('Resumen financiero')">Resumen</button></div>
- <form id="klausForm" onsubmit="klausSubmit(event)"><input id="klausInput" autocomplete="off" placeholder="Escribe tu pregunta..." maxlength="500"><button id="klausSend" type="submit">Enviar</button></form>
-</section>
+
 
 </body></html>`);
             ventana.document.close();
@@ -14266,5 +14260,12 @@ async function klausProcess(raw){
 function klausSubmit(e){if(e)e.preventDefault();var i=document.getElementById('klausInput');if(!i)return;var t=i.value.trim();if(!t)return;i.value='';klausProcess(t);}
 
 </script>
+<button id="klausFab" type="button" aria-label="Abrir Klaus" onclick="klausToggle()">K</button>
+<section id="klausPanel" aria-label="Klaus asistente financiero">
+ <header id="klausHead"><div><strong>♛ KLAUS</strong><small>Asistente financiero · modo gratuito</small></div><button id="klausClose" type="button" onclick="klausToggle()">×</button></header>
+ <div id="klausMessages"><div class="klaus-msg bot">Estoy aquí. Puedo consultar los datos que ya están cargados en esta empresa y que tu rol tiene permiso para ver. Prueba: «¿Cuánto tenemos en la calle?» o «¿Cuánto cobramos hoy?»</div></div>
+ <div id="klausQuick"><button type="button" onclick="klausQuick('¿Cuánto tenemos en la calle?')">Cartera</button><button type="button" onclick="klausQuick('¿Cuánto cobramos hoy?')">Cobros hoy</button><button type="button" onclick="klausQuick('¿Cuánto está atrasado?')">Atrasos</button><button type="button" onclick="klausQuick('Resumen financiero')">Resumen</button></div>
+ <form id="klausForm" onsubmit="klausSubmit(event)"><input id="klausInput" autocomplete="off" placeholder="Escribe tu pregunta..." maxlength="500"><button id="klausSend" type="submit">Enviar</button></form>
+</section>
 </body>
 </html>
