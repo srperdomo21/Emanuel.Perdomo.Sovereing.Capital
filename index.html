@@ -1183,6 +1183,11 @@ img { max-width:100%; }
 #klausForm{display:flex;gap:8px;padding:10px 12px;background:#17243a}
 #klausInput{min-width:0;flex:1;background:#0d1726;border:1px solid #475569;border-radius:12px;padding:11px;color:white;font-size:14px}
 #klausSend{border:0;border-radius:12px;padding:0 15px;background:#d4af37;color:#111827;font-weight:bold}
+#klausMessages .klaus-user-row{display:flex;align-items:center;justify-content:flex-end;gap:6px;max-width:100%}
+#klausMessages .klaus-user-row .klaus-msg.user{max-width:calc(100% - 38px)}
+.klaus-edit-message{flex:0 0 30px;width:30px;height:30px;border:1px solid #d4af3788;border-radius:50%;background:#24344b;color:#f8d96b;font-size:17px;cursor:pointer}
+.klaus-edit-message:active{transform:scale(.94)}
+
 #klausVoiceButton{flex:0 0 44px;width:44px;height:44px;border:1px solid #7dd3fc;border-radius:12px;background:#0c4a6e;color:#e0f2fe;font-size:20px;cursor:pointer}#klausVoiceButton.klaus-listening{background:#b91c1c;border-color:#fecaca;animation:klausPulse 1s infinite}#klausVoiceStatus{padding:0 12px 8px;background:#17243a;color:#aebbd0;font-size:11px}#klausVoiceStatus.klaus-error{color:#fca5a5}@keyframes klausPulse{50%{box-shadow:0 0 0 5px #ef444455}}
 @media(max-width:480px){#klausPanel{right:8px;bottom:84px;width:calc(100vw - 16px);height:min(570px,calc(100dvh - 110px))}#klausFab{right:14px;bottom:14px}}
 </style>
@@ -14225,10 +14230,25 @@ function klausToggle(){
 }
 function klausQuick(t){var i=document.getElementById('klausInput');if(i)i.value=t;klausProcess(t);}
 function klausMoney(n){return 'RD$ '+(Number(n)||0).toLocaleString('es-DO',{minimumFractionDigits:2,maximumFractionDigits:2});}
+var klausEditingMessageNode=null;
 function klausAddMessage(txt,who){
  var box=document.getElementById('klausMessages');if(!box)return;
- var el=document.createElement('div');el.className='klaus-msg '+(who==='user'?'user':'bot');el.textContent=txt;box.appendChild(el);box.scrollTop=box.scrollHeight;
- if(who!=='user')klausVoiceSpeak(txt);
+ if(who==='user'){
+  var row=document.createElement('div');row.className='klaus-user-row';
+  var el=document.createElement('div');el.className='klaus-msg user';el.textContent=txt;row.appendChild(el);
+  var edit=document.createElement('button');edit.type='button';edit.className='klaus-edit-message';edit.textContent='✎';edit.title='Editar y volver a enviar';edit.setAttribute('aria-label','Editar este mensaje');
+  edit.addEventListener('click',function(){
+   var input=document.getElementById('klausInput');if(!input)return;
+   klausEditingMessageNode=row;input.value=el.textContent;input.focus();
+   var send=document.getElementById('klausSend');if(send)send.textContent='Reenviar';
+   klausVoiceStatus('Edita tu mensaje y pulsa Reenviar. Se reemplazará esta pregunta y su respuesta anterior.');
+  });
+  row.appendChild(edit);box.appendChild(row);
+ }else{
+  var el=document.createElement('div');el.className='klaus-msg bot';el.textContent=txt;box.appendChild(el);
+  klausVoiceSpeak(txt);
+ }
+ box.scrollTop=box.scrollHeight;
 }
 function klausFechaHoy(){return new Date().toLocaleDateString();}
 function klausDatosPermitidos(){
@@ -14360,7 +14380,18 @@ function klausVoiceToggle(){
  }catch(e){klausListening=false;klausVoiceStatus('No pude abrir el micrófono: '+(e.message||e),true);}
 }
 
-function klausSubmit(e){if(e)e.preventDefault();var i=document.getElementById('klausInput');if(!i)return;var t=i.value.trim();if(!t)return;i.value='';klausProcess(t);}
+function klausSubmit(e){
+ if(e)e.preventDefault();
+ var i=document.getElementById('klausInput');if(!i)return;
+ var t=i.value.trim();if(!t)return;
+ if(klausEditingMessageNode){
+  var node=klausEditingMessageNode,next=node;
+  while(next){var following=next.nextSibling;if(next.parentNode)next.parentNode.removeChild(next);next=following;}
+  klausEditingMessageNode=null;
+  var send=document.getElementById('klausSend');if(send)send.textContent='Enviar';
+ }
+ i.value='';klausProcess(t);
+}
 
 </script>
 <button id="klausFab" type="button" aria-label="Abrir Klaus" onclick="klausToggle()">K</button>
