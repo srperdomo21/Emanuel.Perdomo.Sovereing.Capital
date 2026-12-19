@@ -4666,12 +4666,12 @@ async function imprimirReciboBluetoothConLogo(texto) {
         return new Date(fechaNumero.getFullYear(), fechaNumero.getMonth(), fechaNumero.getDate(), 12, 0, 0);
       }
       var texto = String(valor).trim();
-      var iso = texto.match(/^(\\d{4})-(\\d{1,2})-(\\d{1,2})/);
+      var iso = texto.match(/^(\d{4})-(\d{1,2})-(\d{1,2})/);
       if (iso) {
         var fechaISO = new Date(Number(iso[1]), Number(iso[2]) - 1, Number(iso[3]), 12, 0, 0);
         return isNaN(fechaISO.getTime()) ? null : fechaISO;
       }
-      var dominicana = texto.match(/^(\\d{1,2})[\\/.-](\\d{1,2})[\\/.-](\\d{4})$/);
+      var dominicana = texto.match(/^(\d{1,2})[\/.-](\d{1,2})[\/.-](\d{4})$/);
       if (dominicana) {
         var fechaDO = new Date(Number(dominicana[3]), Number(dominicana[2]) - 1, Number(dominicana[1]), 12, 0, 0);
         return isNaN(fechaDO.getTime()) ? null : fechaDO;
