@@ -4681,6 +4681,19 @@ async function imprimirReciboBluetoothConLogo(texto) {
       return new Date(fechaNativa.getFullYear(), fechaNativa.getMonth(), fechaNativa.getDate(), 12, 0, 0);
     }
 
+    function obtenerCuotasVencidasPrestamo(p, hoyObj) {
+      if (!p || !Array.isArray(p.calendarioPagos) || !p.calendarioPagos.length) return null;
+      var hoyFecha = convertirFechaPrestamo(hoyObj || new Date());
+      if (!hoyFecha) return 0;
+      hoyFecha.setHours(0,0,0,0);
+      return p.calendarioPagos.filter(function(fecha) {
+        var vencimiento = convertirFechaPrestamo(fecha);
+        if (!vencimiento) return false;
+        vencimiento.setHours(0,0,0,0);
+        return vencimiento.getTime() <= hoyFecha.getTime();
+      }).length;
+    }
+
     function calcularMontoAtrasoPrestamo(p, hoyObj) {
       if (!p) return 0;
       var balance = Math.max(0, parseFloat(p.balancePendiente) || 0);
@@ -4718,7 +4731,10 @@ async function imprimirReciboBluetoothConLogo(texto) {
 
       var diffDiasInicio = Math.floor((hoyFecha.getTime() - fechaInicioObj.getTime()) / 86400000);
       // La primera cuota vence después de completar el período (7 días en semanal).
-      var cuotasEsperadas = diffDiasInicio < diasPorCuota ? 0 : Math.floor(diffDiasInicio / diasPorCuota);
+      var cuotasEsperadasCalendario = obtenerCuotasVencidasPrestamo(p, hoyFecha);
+      var cuotasEsperadas = cuotasEsperadasCalendario !== null
+        ? Math.min(totalCuotas, cuotasEsperadasCalendario)
+        : (diffDiasInicio < diasPorCuota ? 0 : Math.floor(diffDiasInicio / diasPorCuota));
       cuotasEsperadas = Math.min(Math.max(0, cuotasEsperadas), totalCuotas);
 
       // Solo se cobran cuotas cuya fecha ya llegó; nunca cuotas futuras.
@@ -7188,7 +7204,10 @@ window.iniciarPadFirma = iniciarPadFirma;
       var fechaInicioObj = new Date(p.fechaInicio + 'T00:00:00');
       var diffDias = Math.floor((hoy - fechaInicioObj) / (1000*60*60*24));
       // La primera cuota semanal vence 7 días después de la fecha de entrega, no el mismo día.
-      var cuotasEsperadas = Math.min(p.numCuotas || 13, Math.max(0, Math.floor(diffDias / 7)));
+      var cuotasEsperadasCalendario = obtenerCuotasVencidasPrestamo(p, hoy);
+      var cuotasEsperadas = cuotasEsperadasCalendario !== null
+        ? Math.min(p.numCuotas || cuotasEsperadasCalendario, cuotasEsperadasCalendario)
+        : Math.min(p.numCuotas || 13, Math.max(0, Math.floor(diffDias / 7)));
       var totalPagado = pagos.reduce(function(a,c){ return a + (c.monto||0); }, 0);
       var cuotasPagadas = Math.floor(totalPagado / (p.valorCuota || 1));
       var cuotasAtrasadas = Math.max(0, cuotasEsperadas - cuotasPagadas);
@@ -7392,7 +7411,10 @@ window.iniciarPadFirma = iniciarPadFirma;
     var fechaInicioObj = new Date(p.fechaInicio + 'T00:00:00');
     var diffDiasInicio = Math.floor((hoy - fechaInicioObj) / (1000 * 60 * 60 * 24));
     // La primera cuota semanal vence al completar 7 días desde la entrega.
-    var cuotasEsperadasTranscurridas = diffDiasInicio < 7 ? 0 : Math.floor(diffDiasInicio / 7);
+    var cuotasEsperadasCalendario = obtenerCuotasVencidasPrestamo(p, hoy);
+    var cuotasEsperadasTranscurridas = cuotasEsperadasCalendario !== null
+      ? cuotasEsperadasCalendario
+      : (diffDiasInicio < 7 ? 0 : Math.floor(diffDiasInicio / 7));
     if (cuotasEsperadasTranscurridas > (parseInt(p.numCuotas, 10) || 13)) cuotasEsperadasTranscurridas = parseInt(p.numCuotas, 10) || 13;
 
     var cuotasPagadasEfectivas = Math.floor(totalPagado / p.valorCuota);
@@ -7895,7 +7917,10 @@ window.iniciarPadFirma = iniciarPadFirma;
             ? Math.floor((hoyParaCuotas.getTime() - fechaInicioObj.getTime()) / 86400000)
             : -1;
           // La primera cuota semanal vence 7 días completos después de entregar el préstamo.
-          var cuotasEsperadasTranscurridas = diffDiasInicio < 7 ? 0 : Math.floor(diffDiasInicio / 7);
+          var cuotasEsperadasCalendario = obtenerCuotasVencidasPrestamo(p, hoy);
+          var cuotasEsperadasTranscurridas = cuotasEsperadasCalendario !== null
+            ? cuotasEsperadasCalendario
+            : (diffDiasInicio < 7 ? 0 : Math.floor(diffDiasInicio / 7));
           if (cuotasEsperadasTranscurridas > totalNumCuotas) cuotasEsperadasTranscurridas = totalNumCuotas;
           if (cuotasEsperadasTranscurridas < 0) cuotasEsperadasTranscurridas = 0;
 
@@ -14425,26 +14450,51 @@ async function klausProcess(raw){
    if(loanDraft.step==='tasa'){
      var rateInput=Number(q.replace('%','').replace(',','.'));
      if(!Number.isFinite(rateInput)||rateInput<0||rateInput>1000){klausAddMessage('Escribe un interés válido entre 0 y 1000.');return;}
-     loanDraft.tasa=rateInput;loanDraft.step='plazo';saveLoanDraft();klausAddMessage('¿Cuál será la frecuencia? Escribe: diario, semanal, 10 semanas, quincenal, mensual o capital final.');return;
+     loanDraft.tasa=rateInput;loanDraft.step='plazo';saveLoanDraft();klausAddMessage('¿Cuál será la frecuencia? Puedes escribir diario, semanal, 13 semanas, 10 semanas, quincenal, mensual, capital final o una modalidad personalizada, por ejemplo: «2 pagos los días 5 y 20 durante 4 meses».');return;
    }
    if(loanDraft.step==='plazo'){
      var ptxt=normalized.replace(/\s+/g,' ').trim();
-     var pmap={'diario':'diario','diaria':'diario','semanal':'semanal','semanalmente':'semanal','10 semanas':'10_semanas','diez semanas':'10_semanas','quincenal':'quincenal','quincena':'quincenal','mensual':'mensual','capital final':'capital_final','al final':'capital_final'};
+     var pmap={'diario':'diario','diaria':'diario','semanal':'semanal','semanalmente':'semanal','13 semanas':'semanal','trece semanas':'semanal','10 semanas':'10_semanas','diez semanas':'10_semanas','quincenal':'quincenal','quincena':'quincenal','mensual':'mensual','capital final':'capital_final','al final':'capital_final'};
      var period=pmap[ptxt];
-     if(!period){klausAddMessage('Frecuencia no reconocida. Elige diario, semanal, 10 semanas, quincenal, mensual o capital final.');return;}
-     loanDraft.plazo=period;loanDraft.step='fecha';saveLoanDraft();klausAddMessage('¿Qué fecha tendrá el préstamo? Escribe «hoy» o una fecha AAAA-MM-DD.');return;
+     var custom=ptxt.match(/^(?:2|dos) pagos? (?:los )?dias? (\d{1,2}) (?:y|,|\/) (\d{1,2}) durante (\d{1,2}) meses?$/);
+     if(custom){
+       var d1=Number(custom[1]),d2=Number(custom[2]),months=Number(custom[3]);
+       if(d1<1||d1>31||d2<1||d2>31||d1===d2||months<1||months>60){klausAddMessage('Fechas o duración inválidas. Usa dos días diferentes del 1 al 31 y una duración de 1 a 60 meses.');return;}
+       loanDraft.plazo='personalizado_fechas';loanDraft.diasPago=[d1,d2].sort(function(a,b){return a-b;});loanDraft.mesesPago=months;
+     }else if(!period){klausAddMessage('No reconocí esa frecuencia. Para una modalidad especial escribe, por ejemplo: «2 pagos los días 5 y 20 durante 4 meses».');return;}
+     else loanDraft.plazo=period;
+     loanDraft.step='fecha';saveLoanDraft();klausAddMessage('¿Qué fecha tendrá el préstamo? Escribe «hoy» o una fecha AAAA-MM-DD.');return;
    }
    if(loanDraft.step==='fecha'){
      var dateValue=normalized==='hoy'?new Date(Date.now()-new Date().getTimezoneOffset()*60000).toISOString().slice(0,10):q.trim();
      if(!/^\d{4}-\d{2}-\d{2}$/.test(dateValue)||Number.isNaN(Date.parse(dateValue+'T12:00:00Z'))){klausAddMessage('Fecha no válida. Usa AAAA-MM-DD o escribe «hoy».');return;}
      loanDraft.fechaInicio=dateValue;loanDraft.gastoCierre=0;
+     if(loanDraft.plazo==='personalizado_fechas'){
+       var inicioCalendario=new Date(dateValue+'T12:00:00');
+       var objetivoCuotas=loanDraft.diasPago.length*loanDraft.mesesPago;
+       var calendario=[],mesOffset=0;
+       while(calendario.length<objetivoCuotas && mesOffset<loanDraft.mesesPago+3){
+         var baseMes=new Date(inicioCalendario.getFullYear(),inicioCalendario.getMonth()+mesOffset,1,12);
+         loanDraft.diasPago.forEach(function(dia){
+           var ultimoDia=new Date(baseMes.getFullYear(),baseMes.getMonth()+1,0).getDate();
+           var fechaCuota=new Date(baseMes.getFullYear(),baseMes.getMonth(),Math.min(dia,ultimoDia),12);
+           if(fechaCuota.getTime()>inicioCalendario.getTime())calendario.push(fechaCuota.getFullYear()+'-'+String(fechaCuota.getMonth()+1).padStart(2,'0')+'-'+String(fechaCuota.getDate()).padStart(2,'0'));
+         });
+         mesOffset++;
+         calendario=Array.from(new Set(calendario)).sort();
+       }
+       if(calendario.length!==objetivoCuotas){klausAddMessage('No pude construir el calendario de pagos. Revisa la fecha inicial e inténtalo otra vez.');return;}
+       loanDraft.calendarioPagos=calendario;
+     }
      klausAddMessage('Voy a intentar capturar el GPS del lugar del desembolso para adjuntarlo al préstamo.');
      var loanGps=await klausObtenerDireccionGPS();
      if(loanGps&&loanGps.ok){loanDraft.lat=loanGps.lat;loanDraft.lng=loanGps.lng;loanDraft.precision=loanGps.precision;}
      loanDraft.step='confirm';saveLoanDraft();
-     var cuotas=({diario:30,semanal:13,'10_semanas':10,quincenal:6,mensual:3,capital_final:1})[loanDraft.plazo];
+     var cuotas=loanDraft.plazo==='personalizado_fechas'?loanDraft.calendarioPagos.length:({diario:30,semanal:13,'10_semanas':10,quincenal:6,mensual:3,capital_final:1})[loanDraft.plazo];
      var total=loanDraft.monto*(1+loanDraft.tasa/100);
-     klausAddMessage('Revisa antes de registrar:\nCliente: '+loanDraft.clientName+'\nMonto: '+klausMoney(loanDraft.monto)+'\nInterés: '+loanDraft.tasa+'%\nFrecuencia: '+loanDraft.plazo+' ('+cuotas+' cuotas)\nValor por cuota: '+klausMoney(total/cuotas)+'\nTotal a pagar: '+klausMoney(total)+'\nFecha inicial: '+loanDraft.fechaInicio+'\nGasto de cierre: RD$0.00\nGPS: '+(loanDraft.lat!=null?'capturado':'no disponible')+'\n\n¿Confirmas que registre este préstamo? Responde «sí, guardar» o «cancelar».');return;
+     var frecuenciaTexto=loanDraft.plazo==='personalizado_fechas'?'Personalizada: días '+loanDraft.diasPago.join(' y ')+' durante '+loanDraft.mesesPago+' meses':loanDraft.plazo;
+     var calendarioTexto=loanDraft.plazo==='personalizado_fechas'?'\nFechas de pago: '+loanDraft.calendarioPagos.join(', '):'';
+     klausAddMessage('Revisa antes de registrar:\nCliente: '+loanDraft.clientName+'\nMonto: '+klausMoney(loanDraft.monto)+'\nInterés: '+loanDraft.tasa+'%\nFrecuencia: '+frecuenciaTexto+' ('+cuotas+' cuotas)'+calendarioTexto+'\nValor por cuota: '+klausMoney(total/cuotas)+'\nTotal a pagar: '+klausMoney(total)+'\nFecha inicial: '+loanDraft.fechaInicio+'\nGasto de cierre: RD$0.00\nGPS: '+(loanDraft.lat!=null?'capturado':'no disponible')+'\n\n¿Confirmas que registre este préstamo? Responde «sí, guardar» o «cancelar».');return;
    }
    if(loanDraft.step==='confirm'){
      if(!/^(si|confirmar|confirmo|guardar|si,? guardar)$/i.test(normalized)){klausAddMessage('Para registrar responde «sí, guardar». Si no deseas continuar, escribe «cancelar».');return;}
