@@ -2486,6 +2486,7 @@ img { max-width:100%; }
               </div>
 
               <h4 style="font-size:0.85rem; color:var(--primary); margin:10px 0 5px 0;">📍 Ubicación y Dirección Completa (Geolocalizada)</h4>
+              <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:6px 0 10px;"><button type="button" class="btn btn-secondary btn-sm" onclick="pscAutocompletarDireccionFormularioCliente(true)">📍 Actualizar con GPS</button><small id="pscGpsDireccionEstado" style="color:#64748b;">Se intentará completar la dirección al abrir este formulario. Puedes editarla.</small></div>
               <div class="form-row">
                 <div class="form-group">
                   <label>Provincia</label>
@@ -2884,7 +2885,8 @@ img { max-width:100%; }
 </div>   
               
               
-              <select id="pClienteSelect" required onchange="mostrarScoreEnPrestamo()"></select>
+              <select id="pClienteSelect" required onchange="mostrarScoreEnPrestamo(); pscMostrarDireccionClientePrestamo();"></select>
+<div id="pscDireccionClientePrestamo" style="display:none;margin:10px 0;padding:12px;border:1px solid #cbd5e1;border-radius:10px;background:#f8fafc;font-size:.88rem;"></div>
 <div id="buroInfoBox" style="display:none; margin-top:10px;"></div>
 
             </div>
@@ -8856,6 +8858,18 @@ window.ocultarFormularioCliente = ocultarFormularioCliente;
       fotoConfirmacionTemporal = "";
     }
 
+    function pscMostrarDireccionClientePrestamo(){
+      var sel=document.getElementById('pClienteSelect'),box=document.getElementById('pscDireccionClientePrestamo');
+      if(!sel||!box)return;
+      var c=(clientesDB||[]).find(function(x){return String(x.id)===String(sel.value);});
+      if(!c){box.style.display='none';box.innerHTML='';return;}
+      var parts=[c.calle?(c.calle+(c.numCasa?' #'+c.numCasa:'')):'',c.sector,c.ciudad,c.provincia].filter(Boolean);
+      box.style.display='block';
+      box.innerHTML='<strong>📍 Dirección registrada del cliente</strong><div style="margin-top:5px;">'+(parts.join(', ')||c.direccion||'Dirección no registrada')+'</div>'+
+        '<small style="display:block;color:#64748b;margin-top:5px;">'+(c.lat!=null&&c.lng!=null?'GPS: '+c.lat+', '+c.lng:'Sin coordenadas GPS')+'</small>'+
+        '<small style="display:block;color:#64748b;">Esta dirección pertenece a la ficha del cliente. Puedes corregirla desde Editar cliente.</small>';
+    }
+
     async function guardarCliente(e) {
       e.preventDefault();
       var firmaBase64 = "";
@@ -8888,8 +8902,9 @@ window.ocultarFormularioCliente = ocultarFormularioCliente;
         firma: firmaBase64,
         estado: 'Activo'
       };
-      if (window.klausClientGpsDraft && window.klausClientGpsDraft.lat != null) { nuevo.lat = window.klausClientGpsDraft.lat; nuevo.lng = window.klausClientGpsDraft.lng; nuevo.precision = window.klausClientGpsDraft.precision; }
-      window.klausClientGpsDraft = null;
+      var gpsClienteActual=window.klausClientGpsDraft||window.pscClienteGpsTemporal;
+      if (gpsClienteActual && gpsClienteActual.lat != null) { nuevo.lat = gpsClienteActual.lat; nuevo.lng = gpsClienteActual.lng; nuevo.precision = gpsClienteActual.precision; }
+      window.klausClientGpsDraft = null; window.pscClienteGpsTemporal=null;
       // 🛰️ Capturar GPS exacto del cliente
       try {
         await new Promise(function(resolve) {
@@ -9412,12 +9427,25 @@ document.getElementById('formPrestamo').reset();
       }
     }
 
-    function mostrarFormularioCliente() {
+    async function pscAutocompletarDireccionFormularioCliente(forzar) {
+  var ids=['cliProvincia','cliCiudad','cliSector','cliCalle','cliNumeroCasa'];
+  var existentes=ids.map(function(id){var el=document.getElementById(id);return el?el.value.trim():'';});
+  if(!forzar && existentes.every(Boolean)) return;
+  var status=document.getElementById('pscGpsDireccionEstado');
+  if(status) status.textContent='Obteniendo ubicación GPS y dirección…';
+  var d=await klausObtenerDireccionGPS();
+  if(!d.ok){if(status)status.textContent=d.motivo+' Puedes escribir la dirección manualmente.';return;}
+  var vals=[d.provincia,d.ciudad,d.sector,d.calle,d.numero];
+  ids.forEach(function(id,i){var el=document.getElementById(id);if(el && (forzar || !el.value.trim()) && vals[i])el.value=vals[i];});
+  window.pscClienteGpsTemporal={lat:d.lat,lng:d.lng,precision:d.precision};
+  if(status)status.textContent='Ubicación capturada · '+Math.round(d.precision)+' m de precisión. Verifica y corrige los campos si hace falta.';
+}
+function mostrarFormularioCliente() {
   document.getElementById('seccionListaClientes').style.display = 'none';
   document.getElementById('seccionFormCliente').style.display = 'block';
   cargarSelectsGenerales();
-  // 🔑 Inicializar el pad de firma (con delay mínimo por si acaso)
   setTimeout(function () { iniciarPadFirma(); }, 50);
+  setTimeout(function(){pscAutocompletarDireccionFormularioCliente(false);},150);
 }
 
     function ocultarFormularioCliente() {
