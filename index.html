@@ -14347,8 +14347,9 @@ async function klausProcess(raw){
  var normalized=q.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');
  // Flujo conversacional de alta de clientes. No busca ni guarda hasta confirmar todos los datos.
  var draft=window.klausClientDraft;
+ if(!draft){try{draft=JSON.parse(sessionStorage.getItem('psc_klaus_client_draft')||'null');if(draft)window.klausClientDraft=draft;}catch(_){}}
  if(draft){
-   if(/^(cancelar|cancela|salir)$/i.test(q)){window.klausClientDraft=null;klausAddMessage('Registro cancelado. No se guardó ningún cliente.');return;}
+   if(/^(cancelar|cancela|salir)$/i.test(q)){window.klausClientDraft=null;try{sessionStorage.removeItem('psc_klaus_client_draft');}catch(_){}klausAddMessage('Registro cancelado. No se guardó ningún cliente.');return;}
    if(draft.confirm){
      if(/^(si|sí|confirmar|confirmo|guardar)$/i.test(normalized)){
        var fields={cliNombre:draft.nombre,cliApodo:draft.apodo,cliCedula:draft.cedula,cliTelefono:draft.telefono,cliProvincia:draft.provincia,cliCiudad:draft.ciudad,cliSector:draft.sector,cliCalle:draft.calle,cliNumeroCasa:draft.numero,cliZonaAsignada:draft.zona};
@@ -14356,7 +14357,7 @@ async function klausProcess(raw){
        Object.keys(fields).forEach(function(id){var el=document.getElementById(id);if(el){el.value=fields[id];if(el.required&&!String(fields[id]||'').trim())missing.push(id);}});
        if(missing.length){klausAddMessage('Faltan datos obligatorios: '+missing.join(', ')+'. No guardé el cliente.');return;}
        window.klausClientGpsDraft={lat:draft.lat,lng:draft.lng,precision:draft.precision};
-       window.klausClientDraft=null;
+       window.klausClientDraft=null;try{sessionStorage.removeItem('psc_klaus_client_draft');}catch(_){}
        if(typeof guardarCliente==='function'){await guardarCliente({preventDefault:function(){}});klausAddMessage('Intenté registrar el cliente usando el formulario oficial. Revisa la confirmación de Supabase antes de crear otro registro.');}
        else{klausAddMessage('No encuentro el formulario oficial de registro. No se guardó nada.');}
        return;
@@ -14374,9 +14375,10 @@ async function klausProcess(raw){
    if(current[0]==='cedula' && Array.isArray(clientesDB)){
      var cedulaDigits=q.replace(/\D/g,'');
      var clienteExistente=clientesDB.find(function(x){return String(x.cedula||'').replace(/\D/g,'')===cedulaDigits;});
-     if(clienteExistente){window.klausClientDraft=null;klausAddMessage('Esta cédula ya aparece registrada a nombre de '+(clienteExistente.nombre||'un cliente')+'. No voy a crear un duplicado. Busca ese cliente en la lista y verifica sus datos.');return;}
+     if(clienteExistente){window.klausClientDraft=null;try{sessionStorage.removeItem('psc_klaus_client_draft');}catch(_){}klausAddMessage('Esta cédula ya aparece registrada a nombre de '+(clienteExistente.nombre||'un cliente')+'. No voy a crear un duplicado. Busca ese cliente en la lista y verifica sus datos.');return;}
    }
    draft.step++;
+   try{sessionStorage.setItem('psc_klaus_client_draft',JSON.stringify(draft));}catch(_){}
    if(draft.step<steps.length){while(draft.step<steps.length && draft[steps[draft.step][0]])draft.step++;if(draft.step<steps.length){klausAddMessage('Anotado. Ahora dime '+steps[draft.step][1]+'.');return;}}
    draft.apodo='';
    draft.confirm=true;
@@ -14385,6 +14387,7 @@ async function klausProcess(raw){
  }
  if(/\b(?:vamos\s+a\s+)?(?:crear|registrar|agregar|iniciar)\s+(?:un\s+)?clientes?\b/.test(normalized) || /^(?:nuevo|nueva)\s+clientes?$/i.test(normalized)){
    window.klausClientDraft={step:0,apodo:''};
+   try{sessionStorage.setItem('psc_klaus_client_draft',JSON.stringify(window.klausClientDraft));}catch(_){}
    klausAddMessage('Voy a solicitar permiso para usar el GPS y completar automáticamente la dirección. La ubicación se compartirá con OpenStreetMap para intentar identificar la calle y el sector. Puedes corregir los datos antes de guardar.');
    var gpsDir=await klausObtenerDireccionGPS();
    if(gpsDir.ok){
@@ -14395,6 +14398,7 @@ async function klausProcess(raw){
      klausAddMessage(gpsDir.motivo+' Podemos continuar y completar la dirección manualmente. Primero dime el número de cédula.');
    }
    window.klausClientDraft.step=0;
+   try{sessionStorage.setItem('psc_klaus_client_draft',JSON.stringify(window.klausClientDraft));}catch(_){}
    return;
  }
  var action='',term='',reminderIntent=false;
