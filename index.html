@@ -14306,5 +14306,48 @@ function klausSubmit(e){if(e)e.preventDefault();var i=document.getElementById('k
  <div id="klausQuick"><button type="button" onclick="klausQuick('¿Cuánto tenemos en la calle?')">Cartera</button><button type="button" onclick="klausQuick('¿Cuánto cobramos hoy?')">Cobros hoy</button><button type="button" onclick="klausQuick('¿Cuánto está atrasado?')">Atrasos</button><button type="button" onclick="klausQuick('Resumen financiero')">Resumen</button></div>
  <form id="klausForm" onsubmit="klausSubmit(event)"><input id="klausInput" autocomplete="off" placeholder="Escribe tu pregunta..." maxlength="500"><button id="klausSend" type="submit">Enviar</button></form>
 </section>
+
+<script id="klausDragBehavior">
+(function(){
+ function activarKlausMovible(){
+  var b=document.getElementById('klausFab');if(!b||b.dataset.dragReady)return;
+  b.dataset.dragReady='1';
+  b.style.touchAction='none';
+  var key='psc_klaus_button_position_v1',drag=null,moved=false;
+  function limitar(x,y){
+   var r=b.getBoundingClientRect(),pad=8;
+   return {x:Math.max(pad,Math.min(window.innerWidth-r.width-pad,x)),y:Math.max(pad,Math.min(window.innerHeight-r.height-pad,y))};
+  }
+  function aplicar(x,y,guardar){
+   var p=limitar(x,y);
+   b.style.left=p.x+'px';b.style.top=p.y+'px';b.style.right='auto';b.style.bottom='auto';
+   if(guardar){try{localStorage.setItem(key,JSON.stringify(p));}catch(e){}}
+  }
+  try{
+   var guardada=JSON.parse(localStorage.getItem(key)||'null');
+   if(guardada&&Number.isFinite(guardada.x)&&Number.isFinite(guardada.y))aplicar(guardada.x,guardada.y,false);
+  }catch(e){}
+  b.addEventListener('pointerdown',function(e){
+   if(e.button!==undefined&&e.button!==0)return;
+   var r=b.getBoundingClientRect();drag={id:e.pointerId,dx:e.clientX-r.left,dy:e.clientY-r.top,sx:e.clientX,sy:e.clientY};moved=false;
+   try{b.setPointerCapture(e.pointerId);}catch(err){}
+  });
+  b.addEventListener('pointermove',function(e){
+   if(!drag||e.pointerId!==drag.id)return;
+   if(Math.abs(e.clientX-drag.sx)>5||Math.abs(e.clientY-drag.sy)>5)moved=true;
+   if(moved){aplicar(e.clientX-drag.dx,e.clientY-drag.dy,false);e.preventDefault();}
+  });
+  function terminar(e){
+   if(!drag||e.pointerId!==drag.id)return;
+   if(moved){var r=b.getBoundingClientRect();aplicar(r.left,r.top,true);b.dataset.justDragged='1';setTimeout(function(){delete b.dataset.justDragged;},250);}
+   drag=null;
+  }
+  b.addEventListener('pointerup',terminar);b.addEventListener('pointercancel',terminar);
+  b.addEventListener('click',function(e){if(b.dataset.justDragged==='1'){e.preventDefault();e.stopImmediatePropagation();}},true);
+  window.addEventListener('resize',function(){var r=b.getBoundingClientRect();aplicar(r.left,r.top,true);});
+ }
+ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',activarKlausMovible);else activarKlausMovible();
+})();
+</script>
 </body>
 </html>
