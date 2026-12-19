@@ -1183,6 +1183,7 @@ img { max-width:100%; }
 #klausForm{display:flex;gap:8px;padding:10px 12px;background:#17243a}
 #klausInput{min-width:0;flex:1;background:#0d1726;border:1px solid #475569;border-radius:12px;padding:11px;color:white;font-size:14px}
 #klausSend{border:0;border-radius:12px;padding:0 15px;background:#d4af37;color:#111827;font-weight:bold}
+#klausVoiceButton{flex:0 0 44px;width:44px;height:44px;border:1px solid #7dd3fc;border-radius:12px;background:#0c4a6e;color:#e0f2fe;font-size:20px;cursor:pointer}#klausVoiceButton.klaus-listening{background:#b91c1c;border-color:#fecaca;animation:klausPulse 1s infinite}#klausVoiceStatus{padding:0 12px 8px;background:#17243a;color:#aebbd0;font-size:11px}#klausVoiceStatus.klaus-error{color:#fca5a5}@keyframes klausPulse{50%{box-shadow:0 0 0 5px #ef444455}}
 @media(max-width:480px){#klausPanel{right:8px;bottom:84px;width:calc(100vw - 16px);height:min(570px,calc(100dvh - 110px))}#klausFab{right:14px;bottom:14px}}
 </style>
 </head> -->
@@ -1222,7 +1223,7 @@ img { max-width:100%; }
 #klausForm{display:flex;gap:8px;padding:10px 12px;background:#17243a}
 #klausInput{min-width:0;flex:1;background:#0d1726;border:1px solid #475569;border-radius:12px;padding:11px;color:white;font-size:14px}
 #klausSend{border:0;border-radius:12px;padding:0 15px;background:#d4af37;color:#111827;font-weight:bold}
-@media(max-width:480px){#klausFab{right:14px!important;bottom:calc(320px + env(safe-area-inset-bottom,0px))!important}}
+@media(max-width:480px){#klausFab{right:14px!important;bottom:calc(82px + env(safe-area-inset-bottom,0px))!important}}
 </style>
 
 <style>
@@ -14227,6 +14228,7 @@ function klausMoney(n){return 'RD$ '+(Number(n)||0).toLocaleString('es-DO',{mini
 function klausAddMessage(txt,who){
  var box=document.getElementById('klausMessages');if(!box)return;
  var el=document.createElement('div');el.className='klaus-msg '+(who==='user'?'user':'bot');el.textContent=txt;box.appendChild(el);box.scrollTop=box.scrollHeight;
+ if(who!=='user')klausVoiceSpeak(txt);
 }
 function klausFechaHoy(){return new Date().toLocaleDateString();}
 function klausDatosPermitidos(){
@@ -14305,6 +14307,59 @@ async function klausProcess(raw){
    klausAddMessage((err&&err.message)?String(err.message):'No pude conectar con el servicio seguro de Klaus. Verifica tu sesión e inténtalo de nuevo.');
  }
 }
+
+/* ===== Klaus: conversación por voz (Web Speech API, sin API de pago) ===== */
+var klausVoiceMode=false,klausRecognition=null,klausListening=false;
+function klausVoiceStatus(text,isError){
+ var el=document.getElementById('klausVoiceStatus');if(!el)return;
+ el.textContent=text;el.classList.toggle('klaus-error',!!isError);
+}
+function klausVoiceSpeak(text){
+ if(!klausVoiceMode||!('speechSynthesis' in window))return;
+ try{
+  window.speechSynthesis.cancel();
+  var u=new SpeechSynthesisUtterance(String(text||'').slice(0,3500));
+  u.lang='es-DO';u.rate=0.98;u.pitch=0.92;
+  var voices=window.speechSynthesis.getVoices()||[];
+  var v=voices.find(function(x){return /^es(-|_)(DO|MX|US|419)/i.test(x.lang);})||voices.find(function(x){return /^es/i.test(x.lang);});
+  if(v)u.voice=v;
+  window.speechSynthesis.speak(u);
+ }catch(e){console.warn('Klaus voz:',e);}
+}
+function klausVoiceToggle(){
+ var Btn=document.getElementById('klausVoiceButton');
+ var SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+ if(klausListening&&klausRecognition){try{klausRecognition.stop();}catch(e){}return;}
+ if(!SR){
+  klausVoiceStatus('Este navegador no ofrece reconocimiento de voz. Prueba abrir la aplicación en Google Chrome actualizado.',true);
+  return;
+ }
+ if(!window.isSecureContext){
+  klausVoiceStatus('El micrófono requiere una conexión segura HTTPS.',true);return;
+ }
+ try{
+  klausVoiceMode=true;
+  if('speechSynthesis' in window)window.speechSynthesis.cancel();
+  klausRecognition=new SR();
+  klausRecognition.lang='es-DO';klausRecognition.continuous=false;klausRecognition.interimResults=false; klausRecognition.maxAlternatives=1;
+  klausRecognition.onstart=function(){klausListening=true;if(Btn){Btn.classList.add('klaus-listening');Btn.textContent='⏹️';}klausVoiceStatus('Te estoy escuchando… habla ahora.');};
+  klausRecognition.onresult=function(event){
+   var said=event.results&&event.results[0]&&event.results[0][0]?event.results[0][0].transcript:'';
+   var input=document.getElementById('klausInput');
+   if(input&&said.trim()){input.value=said.trim();klausVoiceStatus('Entendido. Klaus está procesando tu pregunta…');klausSubmit();}
+  };
+  klausRecognition.onerror=function(event){
+   var msg=event.error==='not-allowed'?'Permiso de micrófono denegado. Autoriza el micrófono en los permisos del navegador.':
+    event.error==='no-speech'?'No detecté voz. Pulsa el micrófono e inténtalo otra vez.':
+    event.error==='network'?'El reconocimiento de voz necesita conexión a internet.':
+    'No se pudo iniciar el micrófono ('+event.error+').';
+   klausVoiceStatus(msg,true);
+  };
+  klausRecognition.onend=function(){klausListening=false;if(Btn){Btn.classList.remove('klaus-listening');Btn.textContent='🎙️';}if(!document.getElementById('klausVoiceStatus')?.classList.contains('klaus-error'))klausVoiceStatus('Modo de voz activo: puedes volver a pulsar el micrófono.');};
+  klausRecognition.start();
+ }catch(e){klausListening=false;klausVoiceStatus('No pude abrir el micrófono: '+(e.message||e),true);}
+}
+
 function klausSubmit(e){if(e)e.preventDefault();var i=document.getElementById('klausInput');if(!i)return;var t=i.value.trim();if(!t)return;i.value='';klausProcess(t);}
 
 </script>
@@ -14313,7 +14368,7 @@ function klausSubmit(e){if(e)e.preventDefault();var i=document.getElementById('k
  <header id="klausHead"><div><strong>♛ KLAUS</strong><small>Asistente financiero · modo gratuito</small></div><button id="klausClose" type="button" onclick="klausToggle()">×</button></header>
  <div id="klausMessages"><div class="klaus-msg bot">Estoy aquí. Puedo consultar los datos que ya están cargados en esta empresa y que tu rol tiene permiso para ver. Prueba: «¿Cuánto tenemos en la calle?» o «¿Cuánto cobramos hoy?»</div></div>
  <div id="klausQuick"><button type="button" onclick="klausQuick('¿Cuánto tenemos en la calle?')">Cartera</button><button type="button" onclick="klausQuick('¿Cuánto cobramos hoy?')">Cobros hoy</button><button type="button" onclick="klausQuick('¿Cuánto está atrasado?')">Atrasos</button><button type="button" onclick="klausQuick('Resumen financiero')">Resumen</button></div>
- <form id="klausForm" onsubmit="klausSubmit(event)"><input id="klausInput" autocomplete="off" placeholder="Escribe tu pregunta..." maxlength="500"><button id="klausSend" type="submit">Enviar</button></form>
+ <form id="klausForm" onsubmit="klausSubmit(event)"><input id="klausInput" autocomplete="off" placeholder="Escribe tu pregunta o usa el micrófono..." maxlength="500"><button id="klausVoiceButton" type="button" aria-label="Hablar con Klaus" title="Hablar con Klaus" onclick="klausVoiceToggle()">🎙️</button><button id="klausSend" type="submit">Enviar</button></form><div id="klausVoiceStatus" aria-live="polite">Pulsa el micrófono para hablar. Klaus responderá con voz.</div>
 </section>
 
 <script id="klausDragBehavior">
