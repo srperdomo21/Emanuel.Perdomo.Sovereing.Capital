@@ -14383,7 +14383,7 @@ async function klausProcess(raw){
    klausAddMessage('Revisa el registro:\nNombre: '+draft.nombre+'\nCédula: '+draft.cedula+'\nTeléfono: '+draft.telefono+'\nProvincia: '+draft.provincia+'\nMunicipio: '+draft.ciudad+'\nSector: '+draft.sector+'\nCalle: '+draft.calle+'\nCasa: '+draft.numero+'\nZona: '+draft.zona+'\nGPS: '+(draft.lat!=null?draft.lat+', '+draft.lng:'No capturado')+'\n\nPuedes corregir cualquier dato antes de confirmar. ¿Confirmas que guarde este cliente? Responde «sí, guardar» o «no».');
    return;
  }
- if(/^(crear|registrar|agregar|nuevo)\\s+(un\\s+)?(cliente|clientes)$/i.test(normalized) || /\\b(crear|registrar|agregar)\\s+(un\\s+)?cliente\\b/.test(normalized)){
+ if(/\\b(?:vamos\\s+a\\s+)?(?:crear|registrar|agregar|iniciar)\\s+(?:un\\s+)?clientes?\\b/.test(normalized) || /^(?:nuevo|nueva)\\s+clientes?$/i.test(normalized)){
    window.klausClientDraft={step:0,apodo:''};
    klausAddMessage('Voy a solicitar permiso para usar el GPS y completar automáticamente la dirección. La ubicación se compartirá con OpenStreetMap para intentar identificar la calle y el sector. Puedes corregir los datos antes de guardar.');
    var gpsDir=await klausObtenerDireccionGPS();
