@@ -1230,6 +1230,81 @@ body.psc-client-profile-active > nav.no-print{display:none!important}
 @media(max-width:370px){#perfilClienteDetalle .psc-loan-feature .loan-grid-table{grid-template-columns:repeat(2,minmax(0,1fr))}#perfilClienteDetalle .psc-loan-feature .loan-grid-row:nth-child(3n){border-right:1px solid #d9e2ee}#perfilClienteDetalle .psc-loan-feature .loan-grid-row:nth-child(2n){border-right:0}}
 
 </style>
+<style>
+/* === PERDOMO · FORMULARIOS PREMIUM DE PRÉSTAMO Y RENOVACIÓN === */
+.psc-loan-create-card{max-width:760px;margin:14px auto!important;padding:16px!important;border:1px solid #dbe5f2!important;border-radius:20px!important;background:#fff!important;box-shadow:0 8px 24px rgba(15,45,85,.10)!important}
+.psc-form-title{display:flex;align-items:center;justify-content:center;gap:12px;background:linear-gradient(110deg,#062653,#0d4787);color:#fff;border-radius:15px;padding:12px 16px;margin:0 0 16px;font-size:1.16rem;font-weight:800;letter-spacing:.2px;box-shadow:0 4px 10px rgba(5,35,75,.16)}
+.psc-form-title-icon{display:inline-flex;align-items:center;justify-content:center;width:30px;height:30px;border-radius:50%;background:#fff;color:#0b3972;font-size:1.3rem;font-weight:900}
+.psc-new-loan-form .form-group,.psc-renew-form .form-group{min-width:0;margin-bottom:12px}
+.psc-new-loan-form label,.psc-renew-form label{display:block;color:#102b53;font-weight:750;font-size:.91rem;margin-bottom:6px}
+.psc-new-loan-form input:not([type=file]),.psc-new-loan-form select,.psc-renew-form input:not([type=file]),.psc-renew-form select{width:100%;min-height:46px;border:1.5px solid #cbd8e8!important;border-radius:12px!important;background:linear-gradient(180deg,#fff,#f8fbff)!important;color:#122b50!important;padding:10px 12px!important;font-size:1rem!important;font-weight:650;box-sizing:border-box;box-shadow:inset 0 1px 2px rgba(15,45,85,.04)}
+.psc-new-loan-form input:focus,.psc-new-loan-form select:focus,.psc-renew-form input:focus,.psc-renew-form select:focus{outline:0;border-color:#3479c4!important;box-shadow:0 0 0 3px rgba(52,121,196,.13)!important}
+.psc-loan-fields-row,.psc-renew-fields-row{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px!important;margin:0!important}
+.psc-new-loan-form #pClienteSelect,.psc-new-loan-form #inputBuscarClientePrestamo{min-height:44px}
+.psc-new-loan-form #pscDireccionClientePrestamo,.psc-new-loan-form #buroInfoBox{border-radius:12px!important}
+.psc-loan-photo,.psc-renew-photo{padding:12px;background:#f1f7ff;border:1px solid #cbdcf1;border-radius:14px}
+.psc-loan-photo input[type=file],.psc-renew-photo input[type=file]{width:100%;padding:9px;background:#fff;border:1px solid #cbd8e8;border-radius:11px;box-sizing:border-box;font-size:.84rem}
+.psc-loan-photo .img-preview{max-width:100%;max-height:180px;object-fit:contain;margin-top:10px;border-radius:10px}
+.psc-loan-preview{background:#eaf3ff;border:1px solid #c9dcf5;border-radius:15px;padding:12px 14px;margin:14px 0!important;color:#102e59;font-size:.9rem}
+.psc-loan-preview p{margin:4px 0;line-height:1.35}
+.psc-loan-submit{width:100%;min-height:54px;border:0!important;border-radius:14px!important;background:linear-gradient(110deg,#06336b,#0b4b91)!important;color:#fff!important;font-weight:800!important;font-size:1rem!important;box-shadow:0 5px 12px rgba(5,42,91,.2)}
+.psc-renew-overlay{padding:12px!important;align-items:center!important;overflow-y:auto}
+.psc-renew-modal{width:min(980px,100%)!important;max-height:94vh;overflow-y:auto;padding:16px!important;border-radius:25px!important;background:#fff!important;border:2px solid #d7e5f5;box-shadow:0 18px 50px rgba(0,0,0,.28)!important}
+.psc-renew-brand{display:flex;align-items:center;gap:14px;position:relative;padding:13px 58px 13px 18px;margin:-16px -16px 16px;background:linear-gradient(110deg,#061f49,#0b3975);border-bottom:6px solid #d7ae27;border-radius:22px 22px 18px 18px;color:#fff}
+.psc-renew-brand-mark{width:62px;height:62px;flex:0 0 62px;border:2px solid #e4bd4b;border-radius:50%;display:flex;flex-direction:column;align-items:center;justify-content:center;color:#f2cd62;font-size:18px;line-height:1}
+.psc-renew-brand-mark strong{font-family:Georgia,serif;font-size:31px}
+.psc-renew-brand-copy{display:flex;flex-direction:column;line-height:1}
+.psc-renew-brand-copy b{font-family:Georgia,serif;font-size:clamp(1.35rem,4vw,2.6rem);letter-spacing:1px}
+.psc-renew-brand-copy strong{font-family:Georgia,serif;color:#eac75c;font-size:clamp(.9rem,2.8vw,1.7rem);letter-spacing:.3px}
+.psc-renew-close{position:absolute;right:14px;top:14px;width:42px;height:42px;border:0;border-radius:50%;background:#123e79;color:#fff;font-size:32px;line-height:1;cursor:pointer}
+.psc-renew-title{font-size:clamp(1.2rem,3.5vw,2rem);padding:12px;margin-bottom:16px}
+.psc-renew-form{display:block}
+.psc-renew-form .psc-renew-fields-row{gap:24px!important;position:relative}
+.psc-renew-form .psc-renew-fields-row:not(:last-of-type){padding-bottom:2px}
+.psc-renew-form .psc-renew-fields-row .form-group{margin-bottom:12px}
+.psc-renew-form .psc-renew-fields-row:nth-of-type(1),.psc-renew-form .psc-renew-fields-row:nth-of-type(2),.psc-renew-form .psc-renew-fields-row:nth-of-type(3){border-bottom:0}
+.psc-renew-form .psc-renew-photo{margin-top:8px}
+.psc-renew-photo-note{display:block;color:#31567f;background:#e5f0ff;border-radius:10px;padding:9px 11px;margin-top:8px;font-size:.84rem;line-height:1.35}
+.psc-renew-photo-preview{display:grid;grid-template-columns:repeat(auto-fill,minmax(90px,1fr));gap:10px;margin-top:10px}
+.psc-renew-summary{display:grid;grid-template-columns:minmax(0,1fr) 190px;align-items:stretch;margin:16px 0;border:2px solid #d9ad28;border-radius:18px;overflow:hidden;background:#fffdf4}
+.psc-renew-summary-head{grid-column:1/-1;background:linear-gradient(100deg,#061f49,#0b3975);color:#fff;padding:11px 16px;font-weight:800;font-size:1.12rem;border-bottom:3px solid #d9ad28}
+.psc-renew-summary-body{padding:12px 18px;border-left:5px solid #d9ad28;margin:14px 0 14px 16px}
+.psc-renew-summary-body p{display:flex;justify-content:space-between;gap:10px;margin:6px 0;color:#102b53;font-size:clamp(.88rem,2vw,1.15rem);line-height:1.25}
+.psc-renew-summary-body span{white-space:nowrap;color:#101b2e;font-weight:850}
+.psc-renew-motto{display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:12px;color:#0a3975;font-size:2.6rem}
+.psc-renew-motto em{font-family:Georgia,serif;font-size:1rem;font-weight:700;line-height:1.2}
+.psc-renew-actions{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:16px}
+.psc-renew-actions button{min-height:64px;border:0!important;border-radius:16px!important;font-size:1.05rem!important;font-weight:800!important;box-shadow:0 5px 12px rgba(10,40,80,.16)}
+.psc-renew-actions button[type=button]{background:linear-gradient(110deg,#062653,#0b4788)!important;color:#fff!important}
+.psc-renew-actions button[type=submit]{background:linear-gradient(110deg,#dcae12,#f3c51e)!important;color:#fff!important}
+@media(max-width:600px){
+ .psc-loan-create-card{padding:12px!important;margin:8px auto!important;border-radius:16px!important}
+ .psc-form-title{font-size:1rem;padding:10px}
+ .psc-new-loan-form label,.psc-renew-form label{font-size:.82rem}
+ .psc-new-loan-form input:not([type=file]),.psc-new-loan-form select,.psc-renew-form input:not([type=file]),.psc-renew-form select{min-height:42px;padding:8px!important;font-size:.91rem!important}
+ .psc-loan-fields-row,.psc-renew-fields-row{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:8px!important}
+ .psc-renew-overlay{padding:6px!important}
+ .psc-renew-modal{max-height:96vh;padding:12px!important;border-radius:19px!important}
+ .psc-renew-brand{margin:-12px -12px 12px;padding:10px 48px 10px 12px;border-radius:16px 16px 12px 12px}
+ .psc-renew-brand-mark{width:46px;height:46px;flex-basis:46px}
+ .psc-renew-brand-mark strong{font-size:24px}
+ .psc-renew-close{right:9px;top:9px;width:34px;height:34px;font-size:26px}
+ .psc-renew-form .psc-renew-fields-row{gap:8px!important}
+ .psc-renew-summary{grid-template-columns:minmax(0,1fr) 82px}
+ .psc-renew-summary-head{font-size:.94rem;padding:9px 11px}
+ .psc-renew-summary-body{padding:8px 10px;margin:10px 0 10px 10px;border-left-width:4px}
+ .psc-renew-summary-body p{font-size:.78rem;gap:5px}
+ .psc-renew-motto{font-size:1.8rem;padding:5px}
+ .psc-renew-motto em{font-size:.7rem}
+ .psc-renew-actions{gap:8px}
+ .psc-renew-actions button{min-height:56px;padding:8px!important;font-size:.86rem!important}
+}
+@media(max-width:360px){
+ .psc-loan-fields-row,.psc-renew-fields-row{grid-template-columns:1fr!important}
+ .psc-renew-summary{grid-template-columns:1fr}
+ .psc-renew-motto{display:none}
+}
+</style>
 </head>
 
 <style id="klausStylesActive">
@@ -2911,9 +2986,9 @@ body.psc-client-profile-active > nav.no-print{display:none!important}
 
       <!-- NUEVO PRÉSTAMO -->
       <div id="nuevoPrestamo" class="tab-content">
-        <div class="card">
-          <h3>Crear Contrato de Préstamo con Múltiples Tasas y Modalidades</h3>
-          <form id="formPrestamo" onsubmit="guardarPrestamo(event)">
+        <div class="card psc-loan-create-card">
+          <div class="psc-form-title"><span class="psc-form-title-icon">✚</span><span>Crear Préstamo</span></div>
+          <form id="formPrestamo" class="psc-new-loan-form" onsubmit="guardarPrestamo(event)">
             <div class="form-group">
               <label>Cliente</label>
               
@@ -2929,7 +3004,7 @@ body.psc-client-profile-active > nav.no-print{display:none!important}
 <div id="buroInfoBox" style="display:none; margin-top:10px;"></div>
 
             </div>
-            <div class="form-row">
+            <div class="form-row psc-loan-fields-row">
               <div class="form-group">
                 <label>Monto A Prestar ($)</label>
                 <input type="number" id="pMonto" required min="1" step="any" oninput="calcularCuotaPreview()">
@@ -2939,7 +3014,7 @@ body.psc-client-profile-active > nav.no-print{display:none!important}
                 <input type="number" id="pGastoCierre" value="0" min="0" step="any" oninput="calcularCuotaPreview()">
               </div>
             </div>
-            <div class="form-row">
+            <div class="form-row psc-loan-fields-row">
               <div class="form-group">
                 <label>Interés Total (%)</label>
                 <input type="number" id="pInteres" value="30" required min="0" oninput="calcularCuotaPreview()">
@@ -2959,7 +3034,7 @@ body.psc-client-profile-active > nav.no-print{display:none!important}
             </div>
 
             <div id="divPlazoPersonalizadoNuevo" style="display:none; background:#f8fafc; padding:12px; border-radius:6px; border:1px dashed var(--border); margin-bottom:12px;">
-              <div class="form-row">
+              <div class="form-row psc-loan-fields-row">
                 <div class="form-group">
                   <label>Cantidad de Semanas / Cuotas</label>
                   <input type="number" id="pSemanasCustom" min="1" placeholder="Ej. 8, 12, 15" oninput="calcularCuotaPreview()">
@@ -2976,20 +3051,20 @@ body.psc-client-profile-active > nav.no-print{display:none!important}
               <input type="date" id="pFechaInicio" required onchange="calcularCuotaPreview()">
             </div>
 
-            <div class="form-group">
-              <label>📸 Foto de Confirmación del Préstamo (Opcional)</label>
+            <div class="form-group psc-loan-photo">
+              <label>📷 Foto de Confirmación del Préstamo (Opcional)</label>
               <input type="file" accept="image/*" onchange="previewImagen(this, 'previewFotoConfirmacion', 'conf')">
               <img id="previewFotoConfirmacion" class="img-preview" style="display:none;">
             </div>
 
-            <div style="background:#f8fafc; padding:12px; border-radius:6px; margin:12px 0; border:1px dashed var(--border);">
+            <div class="psc-loan-preview">
               <p style="font-size:0.85rem;">Cuota Estimada (MONTO $): <span id="prevCuota" style="font-weight:700; color:var(--primary);">$0.00</span></p>
               <p style="font-size:0.85rem;">Total / Balance Inicial: <span id="prevTotal" style="font-weight:700;">$0.00</span></p>
               <p style="font-size:0.85rem; color:var(--success);">Neto a Entregar (Menos G. Cierre): <span id="prevNeto" style="font-weight:700;">$0.00</span></p>
               <p style="font-size:0.85rem; color:var(--primary); margin-top:4px;">📅 Fecha Estimada de Término: <span id="prevFechaTermino" style="font-weight:700;">-</span></p>
             </div>
 
-            <button type="submit" class="btn">Generar Préstamo e Imprimir Contrato Legal</button>
+            <button type="submit" class="btn psc-loan-submit">▣ &nbsp; Generar Préstamo e Imprimir Contrato Legal</button>
           </form>
         </div>
       </div>
@@ -3643,11 +3718,12 @@ body.psc-client-profile-active > nav.no-print{display:none!important}
   </div>
 
   <!-- MODAL RENOVACIÓN -->
-  <div id="modalRenovacionBox" class="modal-overlay">
-    <div class="modal-box" style="max-width: 450px;">
-      <h3 style="color:var(--primary); margin-bottom:12px;">🔄 Renovar Préstamo</h3>
-      <form onsubmit="procesarRenovacionForm(event)">
-        <div class="form-row">
+  <div id="modalRenovacionBox" class="modal-overlay psc-renew-overlay">
+    <div class="modal-box psc-renew-modal" style="max-width: 980px;">
+      <div class="psc-renew-brand"><div class="psc-renew-brand-mark">♛<strong>P</strong></div><div class="psc-renew-brand-copy"><b>PERDOMO</b><strong>SOVEREIGN CAPITAL</strong></div><button type="button" class="psc-renew-close" onclick="cerrarModalRenovacion()" aria-label="Cerrar">×</button></div>
+      <div class="psc-form-title psc-renew-title"><span class="psc-form-title-icon">⟳</span><span>Renovar Préstamo</span></div>
+      <form class="psc-renew-form" onsubmit="procesarRenovacionForm(event)">
+        <div class="form-row psc-renew-fields-row">
           <div class="form-group">
             <label>Balance Pendiente ($)</label>
             <input type="number" id="renBalancePendiente" step="any" required oninput="calcularRenovacionPreview()">
@@ -3657,7 +3733,7 @@ body.psc-client-profile-active > nav.no-print{display:none!important}
             <input type="number" id="renNuevoMonto" step="any" value="15000" required oninput="calcularRenovacionPreview()">
           </div>
         </div>
-        <div class="form-row">
+        <div class="form-row psc-renew-fields-row">
           <div class="form-group">
             <label>Gasto de Cierre ($)</label>
             <input type="number" id="renGasto" step="any" value="200" required oninput="calcularRenovacionPreview()">
@@ -3667,7 +3743,7 @@ body.psc-client-profile-active > nav.no-print{display:none!important}
             <input type="number" id="renInteres" step="any" value="30" required oninput="calcularRenovacionPreview()">
           </div>
         </div>
-        <div class="form-row">
+        <div class="form-row psc-renew-fields-row">
           <div class="form-group">
             <label>Modalidad</label>
             <select id="renPlazo" onchange="calcularRenovacionPreview()">
@@ -3685,23 +3761,27 @@ body.psc-client-profile-active > nav.no-print{display:none!important}
           </div>
         </div>
 
-        <div class="form-group">
-          <label>📸 Fotos de Confirmación de Renovación (Opcional)</label>
-          <input type="file" id="renFotosInput" accept="image/*" multiple onchange="agregarFotosRenovacion(this)" style="width:100%;padding:10px;border:1px dashed var(--border);border-radius:8px;background:#f8fafc;">
-          <small style="display:block;color:var(--text-muted);margin-top:5px;">Puedes seleccionar varias imágenes y quitar cualquiera antes de procesar la renovación.</small>
-          <div id="renFotosPreview" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(105px,1fr));gap:10px;margin-top:10px;"></div>
+        <div class="form-group psc-renew-photo">
+          <label>📷 Fotos de Confirmación de Renovación (Opcional)</label>
+          <input type="file" id="renFotosInput" accept="image/*" multiple onchange="agregarFotosRenovacion(this)">
+          <small class="psc-renew-photo-note">ⓘ Puedes seleccionar varias imágenes y quitar cualquiera antes de procesar la renovación.</small>
+          <div id="renFotosPreview" class="psc-renew-photo-preview"></div>
         </div>
 
-        <div style="background:#f8fafc; padding:12px; border-radius:6px; margin:12px 0; border:1px dashed var(--border); font-size:0.85rem;">
+        <div class="psc-renew-summary">
+          <div class="psc-renew-summary-head">▣ &nbsp; Resumen de Renovación</div>
+          <div class="psc-renew-summary-body">
           <p>Nuevo Capital Total: <span id="renPrevNuevoCap" style="font-weight:700;">$0.00</span></p>
           <p style="color:var(--success);">Neto a Entregar: <span id="renPrevNeto" style="font-weight:700;">$0.00</span></p>
           <p>Nueva Cuota: <span id="renPrevCuota" style="font-weight:700;">$0.00</span></p>
           <p>Total a Pagar: <span id="renPrevTotal" style="font-weight:700;">$0.00</span></p>
+          </div>
+          <div class="psc-renew-motto">🤝<br><em>Tu confianza,<br>nuestro compromiso</em></div>
         </div>
 
-        <div style="display:flex; gap:10px; margin-top:15px;">
-          <button type="button" class="btn btn-secondary" onclick="cerrarModalRenovacion()">Cancelar</button>
-          <button type="submit" class="btn btn-success" id="btnProcesarRenovacion">Procesar Renovación</button>
+        <div class="psc-renew-actions">
+          <button type="button" class="btn btn-secondary" onclick="cerrarModalRenovacion()">⊗ &nbsp; Cancelar</button>
+          <button type="submit" class="btn btn-success" id="btnProcesarRenovacion">✓ &nbsp; Procesar Renovación</button>
         </div>
       </form>
     </div>
