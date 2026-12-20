@@ -7625,7 +7625,7 @@ window.iniciarPadFirma = iniciarPadFirma;
       ' · ' + (Number(riesgoLista.score) || 0) + '/100</span>';
     var estadoHtmlLista = '<span class="psc-client-status ' + estadoListaClase + '">' + estadoListaTexto + '</span>';
 
-    return '<div class="client-card psc-client-card' + (seleccionado ? ' client-selected' : '') + '" data-cliente-id="' + escaparAtributoCliente(id) + '" role="button" tabindex="0" aria-label="Abrir cliente ' + nombre + '" onclick="seleccionarOAbrirCliente(\\'' + escaparAtributoCliente(id) + '\\')">' +
+    return '<div class="client-card psc-client-card' + (seleccionado ? ' client-selected' : '') + '" data-cliente-id="' + escaparAtributoCliente(id) + '" role="button" tabindex="0" aria-label="Abrir cliente ' + nombre + '" onclick="seleccionarOAbrirCliente(\'' + escaparAtributoCliente(id) + '\\')">' +
       checkHtml + avatarHtml +
       '<div class="client-info">' +
         '<div class="psc-client-topline"><div class="client-header">' + nombre + apodo + '</div>' + estadoHtmlLista + '</div>' +
