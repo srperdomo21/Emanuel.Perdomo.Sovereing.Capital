@@ -1349,6 +1349,113 @@ button,a,input,select,textarea{touch-action:manipulation}
  #seccionModuloPrincipal .modal-box{max-height:calc(100dvh - 12px)!important}
 }
 </style>
+<style id="psc-device-adaptive-layout">
+/* Adaptación automática a móvil, tablet, escritorio y orientación */
+*,*::before,*::after{box-sizing:border-box}
+html{width:100%;max-width:100%;overflow-x:hidden}
+body{width:100%;max-width:100%;overflow-x:hidden}
+#appContainer,.dashboard-layout,#seccionModuloPrincipal,.tab-content{min-width:0;max-width:100%}
+#appContainer>.flex.flex-row.h-full{min-width:0}
+#appContainer>.flex.flex-row.h-full>main{min-width:0}
+#seccionModuloPrincipal .card,#seccionModuloPrincipal .modal-box{min-width:0;max-width:100%}
+#seccionModuloPrincipal img,canvas,svg{max-width:100%}
+#seccionModuloPrincipal .form-row{display:flex;flex-wrap:wrap;gap:12px}
+#seccionModuloPrincipal .form-row>.form-group{flex:1 1 220px;min-width:0}
+#seccionModuloPrincipal .form-group{min-width:0}
+#seccionModuloPrincipal input,#seccionModuloPrincipal select,#seccionModuloPrincipal textarea{min-width:0;max-width:100%}
+#seccionModuloPrincipal .modal-overlay{padding:clamp(8px,2vw,24px);overflow-y:auto}
+#seccionModuloPrincipal .modal-box{max-height:calc(100dvh - 32px);overflow:auto}
+#seccionModuloPrincipal table{max-width:100%;border-collapse:separate;border-spacing:0}
+#seccionModuloPrincipal [style*="overflow"]{overscroll-behavior:contain}
+#seccionModuloPrincipal .chart-container,#seccionModuloPrincipal canvas{min-width:0}
+#klausPanel{max-width:calc(100vw - 16px);max-height:calc(100dvh - 110px)}
+/* Teléfonos */
+@media(max-width:600px){
+ body{padding-bottom:calc(76px + env(safe-area-inset-bottom,0px))}
+ #appContainer>.flex.flex-row.h-full{display:block!important;min-height:0}
+ #appContainer>.flex.flex-row.h-full>nav.w-64{display:none!important}
+ #appContainer>.flex.flex-row.h-full>main{width:100%!important;max-width:100%;padding:8px!important}
+ header.no-print{position:sticky;top:0;z-index:950;width:100%;min-height:50px}
+ header.no-print h1{font-size:clamp(.72rem,3.4vw,.9rem)!important}
+ #appContainer nav.no-print{position:fixed;left:0;right:0;bottom:0;width:100%;z-index:1200;
+  display:flex;justify-content:space-around;gap:2px;padding:5px 3px calc(5px + env(safe-area-inset-bottom,0px));
+  min-height:calc(62px + env(safe-area-inset-bottom,0px));}
+ #appContainer nav.no-print button{flex:1 1 0;min-width:0;min-height:52px;padding:5px 1px!important;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;
+  white-space:normal;overflow-wrap:anywhere;font-size:clamp(.56rem,2.5vw,.7rem)!important;line-height:1.12}
+ #appContainer nav.no-print button span{font-size:1.15rem!important;line-height:1}
+ #appContainer .container.no-print{padding:9px!important;margin:0 auto 10px!important;width:100%}
+ #seccionModuloPrincipal{padding:0 2px!important}
+ #seccionModuloPrincipal .tab-content{padding:8px!important}
+ #seccionModuloPrincipal .card{padding:12px!important;margin-bottom:10px;border-radius:13px!important}
+ #seccionModuloPrincipal .form-row{display:block!important}
+ #seccionModuloPrincipal .form-row>.form-group{width:100%!important;margin:0 0 11px!important}
+ #seccionModuloPrincipal .form-group input,#seccionModuloPrincipal .form-group select,
+ #seccionModuloPrincipal .form-group textarea{width:100%!important;min-height:44px;font-size:16px!important}
+ #seccionModuloPrincipal button{min-height:40px}
+ #seccionModuloPrincipal .metrics-summary-bar{grid-template-columns:repeat(2,minmax(0,1fr))!important}
+ #seccionModuloPrincipal table{display:block;width:100%;overflow-x:auto;-webkit-overflow-scrolling:touch}
+ #seccionModuloPrincipal table th,#seccionModuloPrincipal table td{white-space:nowrap}
+ #seccionModuloPrincipal .modal-overlay{align-items:flex-start!important;padding:8px!important}
+ #seccionModuloPrincipal .modal-box{width:100%!important;max-width:100%!important;max-height:calc(100dvh - 16px)!important;margin:auto 0}
+ #klausFab{right:12px!important;bottom:calc(72px + env(safe-area-inset-bottom,0px))!important}
+ #klausPanel{right:8px!important;bottom:calc(76px + env(safe-area-inset-bottom,0px))!important;
+  width:calc(100vw - 16px)!important;max-width:none!important;max-height:calc(100dvh - 92px - env(safe-area-inset-bottom,0px))!important}
+}
+/* Teléfonos muy estrechos */
+@media(max-width:360px){
+ #appContainer nav.no-print button{font-size:.53rem!important}
+ #appContainer nav.no-print button span{font-size:1rem!important}
+ #seccionModuloPrincipal .metrics-summary-bar{grid-template-columns:minmax(0,1fr)!important}
+ #seccionModuloPrincipal .card{padding:10px!important}
+}
+/* Tablets: distribución de dos columnas cuando haya espacio */
+@media(min-width:601px) and (max-width:1024px){
+ #appContainer>.flex.flex-row.h-full{display:block!important}
+ #appContainer>.flex.flex-row.h-full>nav.w-64{display:none!important}
+ #appContainer>.flex.flex-row.h-full>main{width:100%!important;max-width:100%;padding:16px!important}
+ #appContainer nav.no-print{position:sticky;top:0;z-index:900;width:100%;display:flex;justify-content:center;
+  gap:8px;padding:8px;min-height:58px}
+ #appContainer nav.no-print button{flex:1 1 0;min-width:0;max-width:220px;min-height:46px;
+  display:flex;flex-direction:row;align-items:center;justify-content:center;gap:7px;font-size:.82rem!important}
+ #seccionModuloPrincipal .tab-content{padding:12px!important}
+ #seccionModuloPrincipal .card{padding:16px!important}
+ #seccionModuloPrincipal .form-row>.form-group{flex:1 1 calc(50% - 12px)}
+ #listaClientesGeneral{grid-template-columns:repeat(2,minmax(0,1fr))!important}
+ #listaCobrosGeneralesDiv{grid-template-columns:repeat(2,minmax(0,1fr))!important}
+ #seccionModuloPrincipal table{display:block;max-width:100%;overflow-x:auto}
+}
+/* Computadoras y pantallas grandes */
+@media(min-width:1025px){
+ body{padding-bottom:84px}
+ #appContainer{width:100%;max-width:1920px;margin-inline:auto}
+ #appContainer>.flex.flex-row.h-full{display:flex!important;align-items:stretch;min-height:calc(100vh - 50px)}
+ #appContainer>.flex.flex-row.h-full>nav.w-64{display:none!important}
+ #appContainer>.flex.flex-row.h-full>main{width:100%;max-width:100%;padding:24px 30px!important}
+ #appContainer nav.no-print{position:sticky;top:0;z-index:900;display:flex;justify-content:center;gap:12px;
+  width:100%;padding:10px 20px;min-height:62px}
+ #appContainer nav.no-print button{flex:0 1 190px;min-height:44px;display:flex;flex-direction:row;
+  align-items:center;justify-content:center;gap:8px;font-size:.88rem!important}
+ #seccionModuloPrincipal{width:100%;max-width:1600px;margin:0 auto;padding:0 12px}
+ #seccionModuloPrincipal .tab-content{padding:16px!important}
+ #seccionModuloPrincipal .card{padding:22px!important}
+ #seccionModuloPrincipal .form-row>.form-group{flex:1 1 260px}
+ #listaClientesGeneral{grid-template-columns:repeat(auto-fit,minmax(360px,1fr))!important}
+ #listaCobrosGeneralesDiv{grid-template-columns:repeat(auto-fit,minmax(340px,1fr))!important}
+ #seccionModuloPrincipal table{width:100%}
+ #seccionModuloPrincipal .modal-box{max-width:min(1100px,94vw)}
+}
+/* Pantalla horizontal y baja altura */
+@media(orientation:landscape) and (max-height:520px) and (max-width:1024px){
+ body{padding-bottom:58px}
+ #appContainer nav.no-print{min-height:48px;padding:3px}
+ #appContainer nav.no-print button{min-height:42px}
+ #seccionModuloPrincipal .modal-box{max-height:calc(100dvh - 12px)!important}
+ #klausPanel{height:calc(100dvh - 68px)!important;max-height:calc(100dvh - 68px)!important}
+}
+/* Respeta accesibilidad y zoom del dispositivo */
+@media(prefers-reduced-motion:reduce){#psc-premium-bank-theme *{scroll-behavior:auto!important;transition:none!important}}
+</style>
 </head>
 
 <style id="klausStylesActive">
