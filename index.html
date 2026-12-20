@@ -9568,6 +9568,34 @@ body.dark-mode nav.no-print{background:rgba(20,34,54,.97);border-color:#34445d}
 body.dark-mode nav.no-print button.active{background:#243650;color:#f3d778}
 </style>
 
+
+<style id="psc-create-loan-visual-2026">
+/* Formulario de originación: se conservan IDs, eventos y reglas de cálculo actuales. */
+#nuevoPrestamo{max-width:900px;margin-inline:auto}
+#nuevoPrestamo>.card{padding:clamp(16px,3vw,26px);border-radius:19px}
+#nuevoPrestamo>.card>h3{padding:0 0 14px;border-bottom:1px solid #e7ecf3;color:#10264b;font-size:1.08rem}
+#formPrestamo .form-group{margin-bottom:15px}
+#formPrestamo .form-group>label{display:block;margin-bottom:6px;color:#34445d;font-size:.79rem;font-weight:800}
+#formPrestamo input:not([type=file]),#formPrestamo select{min-height:47px;border:1px solid #dce4ef;border-radius:11px;background:#fbfcfe;padding:11px 13px;color:#17243a}
+#formPrestamo input:focus,#formPrestamo select:focus{outline:0;border-color:#d4af37;box-shadow:0 0 0 3px rgba(212,175,55,.15)}
+#formPrestamo #pClienteSelect{width:100%;min-height:48px;border:1px solid #cfd9e7;border-radius:11px;background:#f8faff;padding:10px 12px;font-weight:650}
+#formPrestamo #inputBuscarClientePrestamo{min-height:45px!important;border-radius:11px!important;background:#fff!important}
+#formPrestamo input[type=file]{width:100%;padding:12px;border:1px dashed #a9bad2;border-radius:12px;background:#f6f9fe;color:#526178}
+#formPrestamo #previewFotoConfirmacion{max-width:150px;max-height:150px;object-fit:cover;border-radius:12px;border:2px solid #e0e8f3;margin-top:8px}
+#formPrestamo>div[style*="background:#f8fafc"]{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px 15px;padding:16px!important;border:1px solid #e7d99e!important;border-top:5px solid #10264b!important;border-radius:15px!important;background:linear-gradient(135deg,#fffdf6,#f8f1dc)!important}
+#formPrestamo>div[style*="background:#f8fafc"] p{margin:0;padding:6px 0;color:#40506a;font-weight:650;line-height:1.45}
+#formPrestamo #prevCuota,#formPrestamo #prevTotal{color:#10264b!important}
+#formPrestamo #prevNeto{color:#16834b!important}
+#formPrestamo button[type=submit]{width:100%;min-height:50px;border:0;border-radius:12px;background:linear-gradient(110deg,#10264b,#1b477c);color:#fff;font-weight:850;box-shadow:0 6px 16px rgba(16,38,75,.18)}
+@media(max-width:600px){
+ #nuevoPrestamo>.card{padding:15px!important}
+ #formPrestamo .form-row{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+ #formPrestamo .form-row>.form-group{min-width:0}
+ #formPrestamo>div[style*="background:#f8fafc"]{gap:6px 10px;padding:12px!important}
+ #formPrestamo>div[style*="background:#f8fafc"] p{font-size:.78rem!important}
+}
+</style>
+
 </body></html>`);
             ventana.document.close();
           } else {
