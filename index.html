@@ -7567,7 +7567,19 @@ window.iniciarPadFirma = iniciarPadFirma;
 
     var cuotasPagadasEfectivas = Math.floor(totalPagado / p.valorCuota);
     var cuotasDebidasReal = cuotasEsperadasTranscurridas - cuotasPagadasEfectivas;
-    var diffDiasUltimoPago = pagosP.length > 0 ? Math.floor((hoy - new Date(pagosP[pagosP.length - 1].fecha)) / (1000 * 60 * 60 * 24)) : diffDiasInicio;
+    // Las fechas de cobro se guardan como DD/MM/AAAA; Date() directo las interpreta mal.
+    var pagosOrdenadosFecha = pagosP.slice().sort(function(a, b) {
+      var fechaA = convertirFechaPrestamo(a && a.fecha);
+      var fechaB = convertirFechaPrestamo(b && b.fecha);
+      return (fechaA ? fechaA.getTime() : 0) - (fechaB ? fechaB.getTime() : 0);
+    });
+    var ultimoPagoFechaActivos = pagosOrdenadosFecha.length
+      ? convertirFechaPrestamo(pagosOrdenadosFecha[pagosOrdenadosFecha.length - 1].fecha)
+      : convertirFechaPrestamo(p.fechaInicio);
+    var hoyFechaActivos = convertirFechaPrestamo(hoy);
+    var diffDiasUltimoPago = (ultimoPagoFechaActivos && hoyFechaActivos)
+      ? Math.floor((hoyFechaActivos.getTime() - ultimoPagoFechaActivos.getTime()) / 86400000)
+      : diffDiasInicio;
     
     var fechaTerminoObj = null;
     if (p.fechaTermino) {
