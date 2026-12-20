@@ -4997,14 +4997,27 @@ async function sincronizarTablaCompleta(nombreTabla, arrayLocal) {
   });
 
   try {
-    const { error } = await supabase.from(nombreTabla).upsert(registros, { onConflict: 'id' });
-
-    if (error) {
-      console.warn(`⚠️ Omitiendo error en tabla "${nombreTabla}":`, error.message);
-      // NO lanzamos el error (throw) para que el sistema siga guardando las demás tablas
-    }
+    // La tabla cobros no almacena campos auxiliares exclusivos del recibo.
+    // Filtrar evita que columnas locales como abonoProximaCuota rechacen el upsert completo.
+    const columnasCobro = [
+      'id','empresa_id','prestamoId','clienteNombre','telefonoCliente','monto','mora',
+      'balanceRestante','cuotaInfo','montoAtraso','fecha','timestamp','nota','tipoPago',
+      'gps','lat','lng','precision','cobrador','bancoDeposito','numeroDeposito','nombreDepositante'
+    ];
+    const payload = nombreTabla === 'cobros'
+      ? registros.map(function(row) {
+          var limpio = {};
+          columnasCobro.forEach(function(k) {
+            if (Object.prototype.hasOwnProperty.call(row, k)) limpio[k] = row[k];
+          });
+          return limpio;
+        })
+      : registros;
+    const { error } = await supabase.from(nombreTabla).upsert(payload, { onConflict: 'id' });
+    if (error) throw new Error('Tabla "' + nombreTabla + '": ' + error.message);
   } catch (err) {
-    console.warn(`⚠️ Excepción de red en tabla "${nombreTabla}":`, err);
+    console.error('Error sincronizando tabla "' + nombreTabla + '":', err);
+    throw err;
   }
 }
 
@@ -8404,6 +8417,52 @@ setTimeout(function() {
       document.getElementById('modalCobroBox').style.display = 'none';
     }
 
+    // Guarda un cobro con columnas compatibles y confirma también el balance del préstamo.
+    // Los campos usados solo para imprimir el recibo permanecen en memoria, no se envían a una tabla que no los tiene.
+    async function guardarPagoCobroSeguro(pago, prestamo) {
+      if (!supabase || !empresaIdActual) {
+        throw new Error('No hay sesión de Supabase activa. El pago quedará pendiente en este teléfono y no debe repetirse.');
+      }
+      var columnasCobro = [
+        'id','empresa_id','prestamoId','clienteNombre','telefonoCliente','monto','mora',
+        'balanceRestante','cuotaInfo','montoAtraso','fecha','timestamp','nota','tipoPago',
+        'gps','lat','lng','precision','cobrador','bancoDeposito','numeroDeposito','nombreDepositante'
+      ];
+      var filaCobro = { empresa_id: empresaIdActual };
+      columnasCobro.forEach(function(k) {
+        if (k !== 'empresa_id' && Object.prototype.hasOwnProperty.call(pago, k)) filaCobro[k] = pago[k];
+      });
+
+      // Inserción por ID: si la respuesta de red se pierde, comprobar el mismo ID antes de intentar otra inserción.
+      var insercion = await supabase.from('cobros').insert([filaCobro]).select('id').single();
+      if (insercion.error) {
+        var comprobacion = await supabase.from('cobros')
+          .select('id,monto,prestamoId')
+          .eq('id', pago.id).eq('empresa_id', empresaIdActual).maybeSingle();
+        if (comprobacion.error || !comprobacion.data ||
+            Number(comprobacion.data.monto) !== Number(pago.monto) ||
+            String(comprobacion.data.prestamoId) !== String(pago.prestamoId)) {
+          throw new Error('Supabase rechazó el cobro: ' + insercion.error.message);
+        }
+      }
+
+      var actualizacion = await supabase.from('prestamos')
+        .update({
+          balancePendiente: Number(prestamo.balancePendiente) || 0,
+          estado: prestamo.estado
+        })
+        .eq('id', prestamo.id)
+        .eq('empresa_id', empresaIdActual)
+        .select('id,balancePendiente,estado')
+        .single();
+
+      if (actualizacion.error || !actualizacion.data) {
+        throw new Error('El cobro quedó guardado, pero no se pudo confirmar el nuevo balance del préstamo. NO vuelvas a registrar este pago. ' +
+          (actualizacion.error ? actualizacion.error.message : 'No se encontró el préstamo para actualizar.'));
+      }
+      return { cobro: insercion.data || { id: pago.id }, prestamo: actualizacion.data };
+    }
+
     async function procesarCobroForm(e) {
   e.preventDefault();
   var monto = parseFloat(document.getElementById('cobroMonto').value) || 0;
@@ -8515,15 +8574,26 @@ setTimeout(function() {
     });
   } catch(eGps) { console.warn('GPS cobro:', eGps); }
 
+  // Respaldo local inmediato. El recibo oficial solo se muestra después de confirmar nube.
   cobrosDB.push(pago);
-  guardarDatosEnNube();
-  cerrarModalCobro();
+  guardarEnLocalStorageLocal();
+  try {
+    await guardarPagoCobroSeguro(pago, prestamo);
+    guardarEnLocalStorageLocal();
+    actualizarBadgeSync('ok');
+    cerrarModalCobro();
 
-  // Actualizar métricas y listas en caliente si estamos en tablero
-  if (typeof actualizarMetricas === 'function') actualizarMetricas();
-  if (typeof renderCobrosHoyYSemana === 'function') renderCobrosHoyYSemana();
-
-  mostrarReciboModal(pago);
+    if (typeof actualizarMetricas === 'function') actualizarMetricas();
+    if (typeof renderCobrosHoyYSemana === 'function') renderCobrosHoyYSemana();
+    mostrarReciboModal(pago);
+  } catch (errorGuardado) {
+    actualizarBadgeSync('error');
+    cerrarModalCobro();
+    console.error('No se pudo confirmar el cobro en Supabase:', errorGuardado);
+    alert('⚠️ NO SE PUDO CONFIRMAR EL PAGO EN LA NUBE.\n\n' +
+      (errorGuardado && errorGuardado.message ? errorGuardado.message : 'Error desconocido') +
+      '\n\nEl movimiento quedó respaldado en este teléfono. No vuelvas a registrar el mismo pago. Verifica la conexión y consulta la sincronización antes de reintentar.');
+  }
 }
     function mostrarReciboModal(pago) {
       var prestamo = prestamosDB.find(function(p) { return p.id == pago.prestamoId; });
