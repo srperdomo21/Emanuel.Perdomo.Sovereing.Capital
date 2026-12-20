@@ -1455,6 +1455,27 @@ body{width:100%;max-width:100%;overflow-x:hidden}
 }
 /* Respeta accesibilidad y zoom del dispositivo */
 @media(prefers-reduced-motion:reduce){#psc-premium-bank-theme *{scroll-behavior:auto!important;transition:none!important}}
+
+/* Corrección de menú lateral residual en móvil y tablet */
+@media(max-width:1199px){
+ #appContainer>.flex.flex-row.h-full{
+  display:flex!important;flex-direction:column!important;
+  width:100%!important;max-width:100%!important;min-width:0!important;
+ }
+ #appContainer>.flex.flex-row.h-full>nav.w-64{
+  display:none!important;visibility:hidden!important;
+  position:absolute!important;left:-10000px!important;
+  width:0!important;min-width:0!important;max-width:0!important;
+  height:0!important;min-height:0!important;max-height:0!important;
+  flex:0 0 0!important;padding:0!important;margin:0!important;
+  border:0!important;overflow:hidden!important;pointer-events:none!important;
+ }
+ #appContainer>.flex.flex-row.h-full>main{
+  display:block!important;flex:1 1 100%!important;
+  width:100%!important;max-width:100%!important;min-width:0!important;
+  margin-left:0!important;
+ }
+}
 </style>
 
 <style id="psc-unified-premium-responsive">
