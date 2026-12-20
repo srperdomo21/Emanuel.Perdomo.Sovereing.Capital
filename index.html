@@ -3489,8 +3489,27 @@ body.psc-client-profile-active > nav.no-print{display:none!important}
  #clientes #listaClientesGeneral .client-avatar { flex-basis:46px; width:46px; height:46px; min-width:46px; }
 }
 </style>
-
-
+<style id="psc-client-list-bank-cards">
+#clientes #listaClientesGeneral .client-card.psc-client-card{align-items:center;gap:12px;min-height:118px;padding:13px 14px;border:1px solid #d8e2f0;border-left:4px solid #c9a33a;border-radius:17px;background:linear-gradient(135deg,#fff 0%,#f8fbff 100%);box-shadow:0 5px 16px rgba(10,39,82,.075)}
+#clientes #listaClientesGeneral .psc-client-card .client-avatar{flex:0 0 58px;width:58px;height:58px;min-width:58px;border:2px solid #153f78;box-shadow:0 2px 7px rgba(13,48,91,.15)}
+#clientes #listaClientesGeneral .psc-client-card .client-info{display:block;min-width:0;flex:1}
+#clientes #listaClientesGeneral .psc-client-card .client-info>:not(.client-header){display:block!important}
+#clientes #listaClientesGeneral .psc-client-topline{display:flex;align-items:flex-start;justify-content:space-between;gap:8px}
+#clientes #listaClientesGeneral .psc-client-card .client-header{color:#102d55;font-size:.94rem;font-weight:800;line-height:1.3}
+#clientes #listaClientesGeneral .psc-client-card .client-apodo{display:inline;margin-left:4px;font-size:.74rem}
+#clientes #listaClientesGeneral .psc-client-status{flex:0 0 auto;padding:4px 8px;border-radius:20px;font-size:.62rem;font-weight:800;letter-spacing:.25px}
+#clientes #listaClientesGeneral .psc-client-status.is-active{background:#e5f8eb;color:#087b37;border:1px solid #b8e7c6}
+#clientes #listaClientesGeneral .psc-client-status.is-late{background:#fff0ed;color:#c42b24;border:1px solid #f3c2bd}
+#clientes #listaClientesGeneral .psc-client-meta{display:flex;flex-wrap:wrap;gap:4px 10px;margin-top:5px;color:#334b69;font-size:.72rem;line-height:1.35}
+#clientes #listaClientesGeneral .psc-client-address{margin-top:3px;color:#60718a;font-size:.69rem;line-height:1.35;overflow-wrap:anywhere}
+#clientes #listaClientesGeneral .psc-client-bottomline{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:6px;margin-top:7px}
+#clientes #listaClientesGeneral .psc-client-risk{display:inline-flex;align-items:center;gap:3px;padding:3px 8px;border-radius:20px;background:color-mix(in srgb,var(--risk-color) 10%,white);border:1px solid color-mix(in srgb,var(--risk-color) 28%,white);color:var(--risk-color);font-size:.65rem;font-weight:750}
+#clientes #listaClientesGeneral .psc-client-balance{color:#536782;font-size:.69rem;white-space:nowrap}
+#clientes #listaClientesGeneral .psc-client-balance strong{color:#123d73;font-size:.77rem;font-weight:850}
+#clientes #listaClientesGeneral .psc-client-card .client-card-arrow{color:#173f78;font-size:1.7rem}
+#clientes #listaClientesGeneral .psc-client-card.client-selected{border:2px solid #17477f;background:#f0f6ff}
+@media(max-width:480px){#clientes #listaClientesGeneral .client-card.psc-client-card{min-height:112px;padding:11px 10px;gap:9px}#clientes #listaClientesGeneral .psc-client-card .client-avatar{flex-basis:49px;width:49px;height:49px;min-width:49px}#clientes #listaClientesGeneral .psc-client-card .client-header{font-size:.86rem}#clientes #listaClientesGeneral .psc-client-meta{font-size:.67rem}#clientes #listaClientesGeneral .psc-client-address{font-size:.65rem}#clientes #listaClientesGeneral .psc-client-risk{font-size:.6rem}}
+</style>
 
 
   </div> <!-- ESTE ES EL CIERRE DE seccionModuloPrincipal -->
@@ -7584,11 +7603,37 @@ window.iniciarPadFirma = iniciarPadFirma;
       ? '<input type="checkbox" class="cli-check" data-id="' + escaparAtributoCliente(id) + '" ' + (seleccionado ? 'checked' : '') + ' tabindex="-1" aria-hidden="true">'
       : '';
 
-    return '<div class="client-card' + (seleccionado ? ' client-selected' : '') + '" data-cliente-id="' + escaparAtributoCliente(id) + '" role="button" tabindex="0" aria-label="Abrir cliente ' + nombre + '" onclick="seleccionarOAbrirCliente(\'' + escaparAtributoCliente(id) + '\')">' +
-      checkHtml +
-      avatarHtml +
-      '<div class="client-info"><div class="client-header">' + nombre + apodo + '</div></div>' +
-      '<span class="client-card-arrow" aria-hidden="true">›</span>' +
+    var prestamosActivosCliente = (prestamosDB || []).filter(function(p) {
+      return p && String(p.clienteId) === id && !pscPrestamoEstaSaldado(p);
+    });
+    var balanceCliente = prestamosActivosCliente.reduce(function(total, p) {
+      return total + Math.max(0, Number(p.balancePendiente) || 0);
+    }, 0);
+    var riesgoLista = typeof calcularRiesgoCliente === 'function'
+      ? calcularRiesgoCliente(c.id)
+      : {nivel:'sin_prestamo',score:0,etiqueta:'Sin evaluación',color:'#64748b',emoji:'⚪'};
+    var estaAtrasadoLista = !!(riesgoLista.cuotasAtrasadas > 0 || riesgoLista.diasSinPagar >= 14);
+    var estadoListaTexto = estaAtrasadoLista ? 'ATRASADO' : 'ACTIVO';
+    var estadoListaClase = estaAtrasadoLista ? 'is-late' : 'is-active';
+    var telefonoLista = escaparTextoCliente(c.telefono || 'Teléfono no registrado');
+    var direccionLista = escaparTextoCliente(c.sector || c.direccion || [c.calle,c.ciudad,c.provincia].filter(Boolean).join(', ') || 'Dirección no registrada');
+    var cedulaLista = rolUsuarioActual === 'cobrador' ? '' : '<span class="psc-client-meta-item">🪪 ' + escaparTextoCliente(c.cedula || 'Cédula N/D') + '</span>';
+    var saldoLista = balanceCliente.toLocaleString('es-DO',{minimumFractionDigits:2,maximumFractionDigits:2});
+    var riesgoColorLista = escaparAtributoCliente(riesgoLista.color || '#64748b');
+    var riesgoHtmlLista = '<span class="psc-client-risk" style="--risk-color:' + riesgoColorLista + ';">' +
+      escaparTextoCliente(riesgoLista.emoji || '⚪') + ' ' + escaparTextoCliente(riesgoLista.etiqueta || 'Sin evaluación') +
+      ' · ' + (Number(riesgoLista.score) || 0) + '/100</span>';
+    var estadoHtmlLista = '<span class="psc-client-status ' + estadoListaClase + '">' + estadoListaTexto + '</span>';
+
+    return '<div class="client-card psc-client-card' + (seleccionado ? ' client-selected' : '') + '" data-cliente-id="' + escaparAtributoCliente(id) + '" role="button" tabindex="0" aria-label="Abrir cliente ' + nombre + '" onclick="seleccionarOAbrirCliente(\\'' + escaparAtributoCliente(id) + '\\')">' +
+      checkHtml + avatarHtml +
+      '<div class="client-info">' +
+        '<div class="psc-client-topline"><div class="client-header">' + nombre + apodo + '</div>' + estadoHtmlLista + '</div>' +
+        '<div class="psc-client-meta">' + cedulaLista + '<span class="psc-client-meta-item">☎ ' + telefonoLista + '</span></div>' +
+        '<div class="psc-client-address">📍 ' + direccionLista + '</div>' +
+        '<div class="psc-client-bottomline">' + riesgoHtmlLista +
+          '<span class="psc-client-balance">Balance: <strong>RD$ ' + saldoLista + '</strong></span></div>' +
+      '</div><span class="client-card-arrow" aria-hidden="true">›</span>' +
     '</div>';
   }).join('');
 }
