@@ -1194,6 +1194,9 @@ img { max-width:100%; }
 
 <style>
 
+/* En el perfil del cliente se ocultan las barras globales duplicadas. */
+body.psc-client-profile-active > header.no-print,
+body.psc-client-profile-active > nav.no-print{display:none!important}
 /* === PERFIL INSTITUCIONAL DEL CLIENTE · PERDOMO SOVEREIGN CAPITAL === */
 #perfilClienteDetalle{background:#f4f7fc!important;padding:0 0 104px!important;color:#10264b!important;overflow:hidden}
 #perfilClienteDetalle .psc-profile-brand{position:relative;display:flex;align-items:center;gap:12px;padding:16px 18px 24px;background:linear-gradient(115deg,#061b3d,#0b3470 70%,#082653);color:#fff;border-bottom:7px solid #d4af37;border-radius:0 0 28px 28px;box-shadow:0 5px 16px #0b285226;margin:0 0 14px}
@@ -7850,6 +7853,7 @@ window.iniciarPadFirma = iniciarPadFirma;
     }
 
     var contenedorPerfil = document.getElementById('perfilClienteDetalle');
+    if (contenedorPerfil) document.body.classList.add('psc-client-profile-active');
     if (!contenedorPerfil) {
       alert('Error: no se encontró el contenedor del perfil.');
       return;
@@ -7882,10 +7886,6 @@ window.iniciarPadFirma = iniciarPadFirma;
       '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin:0 2px 12px;">' +
         '<div class="psc-profile-section-title" style="flex:1;margin:0;border-radius:16px;padding:12px;"><span>👤</span> Información del Cliente</div>' +
         '<button class="btn btn-secondary btn-sm" onclick="cerrarPerfilCliente()" style="border-radius:30px;">↶ Volver</button></div>' +
-      '<div class="psc-profile-actions">' +
-        (verificarPermisoEdicion() ? '<button class="btn btn-warning btn-sm" onclick="editarCliente(' + cliente.id + ')">✏️ Editar Cliente</button>' : '') +
-        (verificarPermisoEdicion() ? '<button class="btn btn-danger btn-sm" onclick="eliminarCliente(' + cliente.id + ')">🗑️ Eliminar Cliente</button>' : '') +
-        '<button class="btn btn-primary btn-sm" onclick="verHistorialPrestamosCliente(' + cliente.id + ')">📜 Historial completo</button></div>' +
       '<div class="psc-client-summary">' +
         avatarPerfilHtml +
         '<div class="profile-header-details">' +
@@ -8813,6 +8813,7 @@ document.getElementById('recMora').innerText = pago.mora.toFixed(2);
   }
 }
     function cerrarPerfilCliente() {
+      document.body.classList.remove('psc-client-profile-active');
       document.getElementById('perfilClienteDetalle').style.display = 'none';
       document.getElementById('seccionEditarCliente').style.display = 'none';
       document.getElementById('seccionListaClientes').style.display = 'block';
