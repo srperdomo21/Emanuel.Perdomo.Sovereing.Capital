@@ -1192,6 +1192,41 @@ img { max-width:100%; }
 @media(max-width:480px){#klausPanel{right:8px;bottom:84px;width:calc(100vw - 16px);height:min(570px,calc(100dvh - 110px))}#klausFab{right:14px;bottom:14px}}
 </style>
 
+<style>
+
+/* === PERFIL INSTITUCIONAL DEL CLIENTE · PERDOMO SOVEREIGN CAPITAL === */
+#perfilClienteDetalle{background:#f4f7fc!important;padding:0 0 104px!important;color:#10264b!important;overflow:hidden}
+#perfilClienteDetalle .psc-profile-brand{position:relative;display:flex;align-items:center;gap:12px;padding:16px 18px 24px;background:linear-gradient(115deg,#061b3d,#0b3470 70%,#082653);color:#fff;border-bottom:7px solid #d4af37;border-radius:0 0 28px 28px;box-shadow:0 5px 16px #0b285226;margin:0 0 14px}
+#perfilClienteDetalle .psc-brand-mark{width:76px;height:76px;flex:0 0 76px;border:2px solid #d4af37;border-radius:50%;object-fit:contain;background:#071b3b}
+#perfilClienteDetalle .psc-brand-copy{min-width:0;flex:1}
+#perfilClienteDetalle .psc-brand-title{font:800 clamp(19px,4.5vw,30px)/1 Georgia,serif;letter-spacing:.4px;color:#fff}
+#perfilClienteDetalle .psc-brand-sub{font:700 clamp(12px,3vw,19px)/1.15 Georgia,serif;color:#e6c66d;margin-top:4px}
+#perfilClienteDetalle .psc-brand-meta{font-size:11px;color:#eef4ff;margin-top:6px}
+#perfilClienteDetalle .psc-brand-icon{font-size:27px;color:#fff}
+#perfilClienteDetalle .psc-profile-section-title{display:flex;align-items:center;gap:12px;background:linear-gradient(100deg,#092957,#0b3b78);color:#fff;padding:13px 16px;border-radius:18px 18px 0 0;font-size:clamp(18px,4.5vw,25px);font-weight:800;margin:18px 0 0}
+#perfilClienteDetalle .psc-client-summary{display:flex;align-items:center;gap:16px;background:#fff;padding:18px 16px;border:1px solid #e0e7f0;border-radius:0 0 20px 20px;box-shadow:0 4px 12px #10264b12;margin-bottom:18px}
+#perfilClienteDetalle .profile-header-avatar{width:132px;height:132px;flex:0 0 132px;border-radius:50%;object-fit:cover;border:4px solid #164a91;background:#e8eef8}
+#perfilClienteDetalle .profile-header-details{min-width:0;flex:1}
+#perfilClienteDetalle .profile-header-name{font-size:clamp(17px,4.6vw,25px);font-weight:800;color:#071d42;line-height:1.15;margin-bottom:9px}
+#perfilClienteDetalle .profile-header-info{font-size:clamp(13px,3.5vw,17px);color:#102b55;margin:5px 0;overflow-wrap:anywhere}
+#perfilClienteDetalle .psc-risk-pill{display:inline-flex;align-items:center;gap:7px;background:#e5f8e9;border:1px solid #a9ddb4;color:#087b32;padding:7px 12px;border-radius:999px;font-weight:800;margin-top:8px;font-size:clamp(12px,3vw,16px)}
+#perfilClienteDetalle .psc-loan-feature{background:#fff;border:1px solid #dce5f0;border-radius:0 0 20px 20px;padding:14px;margin-bottom:14px;box-shadow:0 4px 12px #10264b12}
+#perfilClienteDetalle .psc-loan-feature .loan-title-bar{background:transparent;color:#092957;font-size:clamp(20px,4.8vw,27px);font-weight:800;padding:0 0 12px;border-bottom:1px solid #e5ebf3}
+#perfilClienteDetalle .psc-loan-feature .loan-grid-table{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0;background:#fff}
+#perfilClienteDetalle .psc-loan-feature .loan-grid-row{padding:10px 8px;border-right:1px solid #d9e2ee;border-bottom:1px solid #edf1f6;min-width:0}
+#perfilClienteDetalle .psc-loan-feature .loan-grid-label{font-size:10px;color:#526783;font-weight:700}
+#perfilClienteDetalle .psc-loan-feature .loan-grid-val{font-size:clamp(12px,3.3vw,17px);font-weight:800;color:#102b55;overflow-wrap:anywhere}
+#perfilClienteDetalle .psc-loan-feature .loan-grid-row:nth-child(3n){border-right:0}
+#perfilClienteDetalle .psc-paid-loan{display:flex;align-items:center;gap:12px;background:#fff;border:1px solid #e0e7f0;border-radius:17px;padding:12px 14px;margin:8px 0;box-shadow:0 3px 9px #10264b0d}
+#perfilClienteDetalle .psc-paid-icon{font-size:26px;color:#164a91}
+#perfilClienteDetalle .psc-paid-info{flex:1;min-width:0;font-weight:800;color:#0b2852}
+#perfilClienteDetalle .psc-paid-date{display:block;font-weight:500;color:#53647b;font-size:13px;margin-top:3px}
+#perfilClienteDetalle .psc-paid-badge{background:#e5f8e9;color:#087b32;border:1px solid #a9ddb4;border-radius:30px;padding:6px 10px;font-size:12px;font-weight:800;white-space:nowrap}
+#perfilClienteDetalle .psc-profile-actions{display:flex;gap:7px;flex-wrap:wrap;padding:0 2px 8px}
+@media(max-width:560px){#perfilClienteDetalle .psc-client-summary{gap:11px;padding:14px 11px}#perfilClienteDetalle .profile-header-avatar{width:94px;height:94px;flex-basis:94px}#perfilClienteDetalle .psc-loan-feature{padding:10px}#perfilClienteDetalle .psc-loan-feature .loan-grid-row{padding:8px 5px}#perfilClienteDetalle .psc-brand-mark{width:58px;height:58px;flex-basis:58px}}
+@media(max-width:370px){#perfilClienteDetalle .psc-loan-feature .loan-grid-table{grid-template-columns:repeat(2,minmax(0,1fr))}#perfilClienteDetalle .psc-loan-feature .loan-grid-row:nth-child(3n){border-right:1px solid #d9e2ee}#perfilClienteDetalle .psc-loan-feature .loan-grid-row:nth-child(2n){border-right:0}}
+
+</style>
 </head>
 
 <style id="klausStylesActive">
@@ -7838,39 +7873,37 @@ window.iniciarPadFirma = iniciarPadFirma;
     var fotosPerfilCliente = Array.isArray(cliente.fotosPerfil) ? cliente.fotosPerfil : [];
     var fotoPrincipalCliente = fotosPerfilCliente[0] || cliente.foto || '';
     var avatarPerfilHtml = fotoPrincipalCliente ? '<img src="' + escaparAtributoCliente(fotoPrincipalCliente) + '" class="profile-header-avatar" alt="Foto de ' + escaparAtributoCliente(cliente.nombre || 'cliente') + '" onerror="this.outerHTML=\'<div class=&quot;profile-header-avatar&quot;>👤</div>\'">' : '<div class="profile-header-avatar">👤</div>';
-    var apodoHeader = cliente.apodo ? ' <span style="font-size:0.85rem; color:var(--primary);">("' + cliente.apodo + '")</span>' : '';
+    var apodoHeader = cliente.apodo ? ' <span style="font-size:0.85rem;color:#164a91;">("' + escaparTextoCliente(cliente.apodo) + '")</span>' : '';
 
-    var html = '<div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px;">' +
-        '<h3 style="color: var(--primary);">Historial e Informacion del Cliente</h3>' +
-        '<button class="btn btn-secondary btn-sm" onclick="cerrarPerfilCliente()">← Volver</button>' +
-      '</div>' +
-      '<div style="margin-bottom: 12px; display: flex; gap: 8px; flex-wrap: wrap;">' +
+    var html = '<div class="psc-profile-brand">' +
+        '<img class="psc-brand-mark" src="Logosv.png" alt="PERDOMO" onerror="this.style.display=\'none\'">' +
+        '<div class="psc-brand-copy"><div class="psc-brand-title">PERDOMO</div><div class="psc-brand-sub">SOVEREIGN CAPITAL</div><div class="psc-brand-meta">San Francisco de Macorís | Tel: 849-581-9150</div></div>' +
+        '<div class="psc-brand-icon">⚙</div></div>' +
+      '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin:0 2px 12px;">' +
+        '<div class="psc-profile-section-title" style="flex:1;margin:0;border-radius:16px;padding:12px;"><span>👤</span> Información del Cliente</div>' +
+        '<button class="btn btn-secondary btn-sm" onclick="cerrarPerfilCliente()" style="border-radius:30px;">↶ Volver</button></div>' +
+      '<div class="psc-profile-actions">' +
         (verificarPermisoEdicion() ? '<button class="btn btn-warning btn-sm" onclick="editarCliente(' + cliente.id + ')">✏️ Editar Cliente</button>' : '') +
         (verificarPermisoEdicion() ? '<button class="btn btn-danger btn-sm" onclick="eliminarCliente(' + cliente.id + ')">🗑️ Eliminar Cliente</button>' : '') +
-      '</div>' +
-
-
-'<button class="btn btn-primary btn-sm" onclick="verHistorialPrestamosCliente(' + cliente.id + ')" style="background:#0ea5e9; color:white;">📜 Historial de Préstamos</button>' +
-
-
-      '<div class="loan-detail-header-card">' +
+        '<button class="btn btn-primary btn-sm" onclick="verHistorialPrestamosCliente(' + cliente.id + ')">📜 Historial completo</button></div>' +
+      '<div class="psc-client-summary">' +
         avatarPerfilHtml +
         '<div class="profile-header-details">' +
-          '<div class="profile-header-name">' + cliente.nombre + apodoHeader + ' <span style="font-size:0.8rem; color:var(--accent);">[' + (cliente.zona || 'General') + ']</span></div>' +
-          '<div class="profile-header-info">🪪 <span>Cedula:</span> ' + cliente.cedula + '</div>' +
-          '<div class="profile-header-info" style="color:var(--accent);">📞 <span>Telefono:</span> ' + cliente.telefono + '</div>' +
-          '<div class="profile-header-info">📍 <span>Direccion:</span> ' + (cliente.direccion || 'N/A') + '</div>' +
+          '<div class="profile-header-name">' + escaparTextoCliente(cliente.nombre || '') + apodoHeader + '</div>' +
+          '<div class="profile-header-info">🪪 <span>Cédula:</span> ' + escaparTextoCliente(cliente.cedula || 'N/D') + '</div>' +
+          '<div class="profile-header-info">☎ <span>Teléfono:</span> ' + escaparTextoCliente(cliente.telefono || 'N/D') + '</div>' +
+          '<div class="profile-header-info">📍 <span>Dirección:</span> ' + escaparTextoCliente(cliente.direccion || [cliente.calle,cliente.sector,cliente.ciudad,cliente.provincia].filter(Boolean).join(', ') || 'N/D') + '</div>' +
           (function(){
             var r = calcularRiesgoCliente(cliente.id);
             if (r.nivel === 'sin_prestamo') return '';
-            return '<div style="margin-top:6px; display:inline-flex; align-items:center; gap:6px; background:' + r.color + '15; border:1px solid ' + r.color + '40; padding:4px 10px; border-radius:20px;">' +
+            return '<div class="psc-risk-pill">' +
               '<span style="font-size:0.85rem;">' + r.emoji + '</span>' +
               '<span style="font-size:0.8rem; font-weight:700; color:' + r.color + ';">' + r.etiqueta + ' · Score ' + r.score + '/100</span>' +
             '</div>' +
-            '<div style="font-size:0.72rem; color:var(--text-muted); margin-top:3px;">' + r.detalle + '</div>';
+            '<div style="font-size:0.72rem;color:#64748b;margin-top:4px;">' + escaparTextoCliente(r.detalle || '') + '</div>';
           })() +
         '</div>' +
-      '</div>';
+      '</div>' + '<div class="psc-profile-section-title"><span>▤</span> Historial de Préstamos</div>';
 
     if(prestamosCliente.length === 0) {
       html += '<div class="card" style="text-align: center; padding: 25px;">' +
@@ -7883,7 +7916,14 @@ window.iniciarPadFirma = iniciarPadFirma;
       prestamosCliente.forEach(function(p) {
       
       
-      if (p.balancePendiente <= 0) return; // Ocultar los préstamos ya saldados
+      if (Number(p.balancePendiente) <= 0 || p.estado === 'Finalizado' || p.estado === 'Saldado') {
+        var fechaSaldado = p.fechaTermino || p.fechaInicio || 'Fecha no disponible';
+        html += '<div class="psc-paid-loan" onclick="prestamoActualId=' + p.id + ';verHistorialPrestamosCliente(' + cliente.id + ')" role="button" tabindex="0">' +
+          '<span class="psc-paid-icon">▦</span><div class="psc-paid-info">Préstamo #' + String(p.id).slice(-6) +
+          '<span class="psc-paid-date">' + escaparTextoCliente(fechaSaldado) + '</span></div>' +
+          '<span class="psc-paid-badge">✓ Saldado</span><span style="font-size:25px;color:#526783;">›</span></div>';
+        return;
+      }
       
         try {
           prestamoActualId = p.id;
@@ -7991,7 +8031,7 @@ window.iniciarPadFirma = iniciarPadFirma;
           var pctPagado = totalNumCuotas > 0 ? Math.min(100, Math.round((cuotasPagadasEfectivas / totalNumCuotas) * 100)) : 0;
           var colorBarra = pctPagado >= 70 ? '#16a34a' : (pctPagado >= 30 ? '#d97706' : '#dc2626');
 
-          html += '<div class="loan-title-bar">' +
+          html += '<div class="psc-loan-feature"><div class="loan-title-bar">' +
               '<span>Préstamo #' + ((p && p.id != null) ? String(p.id).slice(-6) : 'S/N') + '</span>' +
               '<span class="days-badge" style="background:' + estadoPrestamoColor + ';">' + estadoPrestamoTexto + '</span>' +
             '</div>' +
@@ -8038,7 +8078,7 @@ window.iniciarPadFirma = iniciarPadFirma;
               '<div style="height:10px; background:#fee2e2; border-radius:999px; overflow:hidden;">' +
                 '<div style="height:100%; width:' + pctPagado + '%; background:' + colorBarra + '; border-radius:999px; transition:width 0.3s;"></div>' +
               '</div>' +
-            '</div>' +
+            '</div></div>' +
 
             '<div class="card" style="margin-top: 15px;">' +
               '<h3>Historial de Abonos</h3>' +
