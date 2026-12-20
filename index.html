@@ -7879,10 +7879,13 @@ window.iniciarPadFirma = iniciarPadFirma;
     var avatarPerfilHtml = fotoPrincipalCliente ? '<img src="' + escaparAtributoCliente(fotoPrincipalCliente) + '" class="profile-header-avatar" alt="Foto de ' + escaparAtributoCliente(cliente.nombre || 'cliente') + '" onerror="this.outerHTML=\'<div class=&quot;profile-header-avatar&quot;>👤</div>\'">' : '<div class="profile-header-avatar">👤</div>';
     var apodoHeader = cliente.apodo ? ' <span style="font-size:0.85rem;color:#164a91;">("' + escaparTextoCliente(cliente.apodo) + '")</span>' : '';
 
+    var logoEmpresaActivaPerfil = document.getElementById('headerLogoImg');
+    var logoPerfilSrc = logoEmpresaActivaPerfil ? (logoEmpresaActivaPerfil.currentSrc || logoEmpresaActivaPerfil.src) : 'Logosv.png';
+    if (!logoPerfilSrc) logoPerfilSrc = 'Logosv.png';
     var html = '<div class="psc-profile-brand">' +
-        '<img class="psc-brand-mark" src="Logosv.png" alt="PERDOMO" onerror="this.style.display=\'none\'">' +
+        '<img class="psc-brand-mark" src="' + escaparAtributoCliente(logoPerfilSrc) + '" alt="Logo de la empresa" onerror="this.onerror=null;this.src=\'Logosv.png\'">' +
         '<div class="psc-brand-copy"><div class="psc-brand-title">PERDOMO</div><div class="psc-brand-sub">SOVEREIGN CAPITAL</div><div class="psc-brand-meta">San Francisco de Macorís | Tel: 849-581-9150</div></div>' +
-        '<div class="psc-brand-icon">⚙</div></div>' +
+        '<button type="button" class="psc-brand-icon" aria-label="Abrir configuración" title="Configuración" onclick="event.stopPropagation();toggleSettingsMenu()" style="background:transparent;border:0;cursor:pointer;padding:8px;">⚙</button></div>' +
       '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin:0 2px 12px;">' +
         '<div class="psc-profile-section-title" style="flex:1;margin:0;border-radius:16px;padding:12px;"><span>👤</span> Información del Cliente</div>' +
         '<button class="btn btn-secondary btn-sm" onclick="cerrarPerfilCliente()" style="border-radius:30px;">↶ Volver</button></div>' +
@@ -8099,6 +8102,24 @@ window.iniciarPadFirma = iniciarPadFirma;
 
     contenedorPerfil.innerHTML = html;
     contenedorPerfil.style.display = 'block';
+    // Reutilizar el menú de ajustes real dentro del encabezado del perfil.
+    var menuAjustesPerfil = document.getElementById('settingsDropdown');
+    var encabezadoPerfil = contenedorPerfil.querySelector('.psc-profile-brand');
+    if (menuAjustesPerfil && encabezadoPerfil) {
+      if (!menuAjustesPerfil.__pscOriginalParent) {
+        menuAjustesPerfil.__pscOriginalParent = menuAjustesPerfil.parentNode;
+        menuAjustesPerfil.__pscPlaceholder = document.createComment('PSC settings dropdown original position');
+        menuAjustesPerfil.parentNode.insertBefore(menuAjustesPerfil.__pscPlaceholder, menuAjustesPerfil);
+      }
+      encabezadoPerfil.appendChild(menuAjustesPerfil);
+      menuAjustesPerfil.style.position = 'absolute';
+      menuAjustesPerfil.style.right = '10px';
+      menuAjustesPerfil.style.top = '58px';
+      menuAjustesPerfil.style.zIndex = '10050';
+      menuAjustesPerfil.style.width = 'min(260px, calc(100vw - 40px))';
+      menuAjustesPerfil.style.maxHeight = '70vh';
+      menuAjustesPerfil.style.overflowY = 'auto';
+    }
     try { contenedorPerfil.scrollIntoView({ behavior: 'smooth', block: 'start' }); } catch(eScroll) {}
   } catch (errPerfil) {
     console.error('Error abriendo perfil del cliente:', errPerfil);
@@ -8814,6 +8835,20 @@ document.getElementById('recMora').innerText = pago.mora.toFixed(2);
 }
     function cerrarPerfilCliente() {
       document.body.classList.remove('psc-client-profile-active');
+      var menuAjustesPerfil = document.getElementById('settingsDropdown');
+      if (menuAjustesPerfil && menuAjustesPerfil.__pscPlaceholder && menuAjustesPerfil.__pscPlaceholder.parentNode) {
+        menuAjustesPerfil.__pscPlaceholder.parentNode.insertBefore(menuAjustesPerfil, menuAjustesPerfil.__pscPlaceholder);
+        menuAjustesPerfil.__pscPlaceholder.parentNode.removeChild(menuAjustesPerfil.__pscPlaceholder);
+        menuAjustesPerfil.__pscPlaceholder = null;
+        menuAjustesPerfil.__pscOriginalParent = null;
+        menuAjustesPerfil.style.position = 'absolute';
+        menuAjustesPerfil.style.right = '0';
+        menuAjustesPerfil.style.top = '45px';
+        menuAjustesPerfil.style.width = '240px';
+        menuAjustesPerfil.style.maxHeight = '';
+        menuAjustesPerfil.style.overflowY = '';
+        menuAjustesPerfil.style.display = 'none';
+      }
       document.getElementById('perfilClienteDetalle').style.display = 'none';
       document.getElementById('seccionEditarCliente').style.display = 'none';
       document.getElementById('seccionListaClientes').style.display = 'block';
@@ -13095,11 +13130,9 @@ function guardarGastoCobrador(e) {
 // Función para abrir y cerrar el menú de ajustes
 function toggleSettingsMenu() {
   var menu = document.getElementById('settingsDropdown');
-  if (menu.style.display === 'none') {
-    menu.style.display = 'flex';
-  } else {
-    menu.style.display = 'none';
-  }
+  if (!menu) return;
+  var abierto = menu.style.display === 'flex' || (menu.style.display !== 'none' && window.getComputedStyle(menu).display !== 'none');
+  menu.style.display = abierto ? 'none' : 'flex';
 }
 
 // Cerrar el menú si se hace clic afuera
