@@ -1456,6 +1456,196 @@ body{width:100%;max-width:100%;overflow-x:hidden}
 /* Respeta accesibilidad y zoom del dispositivo */
 @media(prefers-reduced-motion:reduce){#psc-premium-bank-theme *{scroll-behavior:auto!important;transition:none!important}}
 </style>
+
+<style id="psc-unified-premium-responsive">
+/* PERDOMO SOVEREIGN CAPITAL — identidad bancaria unificada.
+   Capa visual solamente: no modifica datos, cálculos, permisos ni eventos. */
+:root{
+ --psc-navy:#09264d;--psc-navy-2:#123b6b;--psc-gold:#d4af37;
+ --psc-gold-light:#f0d987;--psc-paper:#f4f7fc;--psc-white:#fff;
+ --psc-ink:#132b4b;--psc-muted:#65758d;--psc-line:#dce5f0;
+ --psc-shadow:0 7px 22px rgba(9,38,77,.09);
+ --psc-radius:17px;
+}
+html{width:100%;max-width:100%;-webkit-text-size-adjust:100%;text-size-adjust:100%}
+body{margin:0;max-width:100%;overflow-x:hidden;background:var(--psc-paper)!important;color:var(--psc-ink)!important;font-family:Inter,system-ui,-apple-system,"Segoe UI",sans-serif!important}
+#appContainer{width:100%;max-width:100%;min-height:100dvh;background:var(--psc-paper)!important;color:var(--psc-ink)!important;overflow-x:clip}
+#appContainer main{min-width:0;background:var(--psc-paper)!important;color:var(--psc-ink)!important}
+#appContainer .text-white,#appContainer .text-gray-100{color:var(--psc-ink)!important}
+#appContainer .bg-gray-950,#appContainer .bg-gray-900{background:#fff!important;color:var(--psc-ink)!important;border-color:var(--psc-line)!important}
+#appContainer .border-gray-800,#appContainer .border-gray-700{border-color:var(--psc-line)!important}
+#appContainer>div[style*="position:sticky"]{background:var(--psc-navy)!important;border-bottom:2px solid var(--psc-gold);padding:7px 14px!important}
+#appContainer>div[style*="position:sticky"] button{background:var(--psc-navy-2)!important;border:1px solid var(--psc-gold)!important;border-radius:10px!important;color:#fff!important}
+#appContainer header.no-print{position:relative;z-index:910;min-height:76px!important;height:auto!important;padding:10px 18px!important;gap:12px;background:linear-gradient(115deg,#061b38 0%,#0c2c56 62%,#174477 100%)!important;color:#fff!important;border:0!important;border-bottom:4px solid var(--psc-gold)!important;box-shadow:0 5px 18px rgba(7,29,57,.18)}
+#appContainer header.no-print *{color:inherit}
+#appContainer header.no-print h1{font-weight:800;letter-spacing:.025em}
+#appContainer header.no-print img{max-height:58px;width:auto;object-fit:contain}
+#appContainer header.no-print button{border-radius:11px!important}
+#appContainer>.flex.flex-row.h-full{display:flex!important;align-items:stretch;min-width:0;width:100%;min-height:calc(100dvh - 80px)}
+#appContainer>.flex.flex-row.h-full>nav.w-64{
+ display:flex!important;flex:0 0 258px;width:258px;min-width:0;position:sticky;top:0;align-self:flex-start;
+ height:calc(100dvh - 80px);overflow-y:auto;overscroll-behavior:contain;
+ flex-direction:column;padding:17px 13px!important;gap:7px!important;
+ background:linear-gradient(180deg,#09264d,#0b315d)!important;color:#fff!important;
+ border-right:2px solid var(--psc-gold);box-shadow:8px 0 26px rgba(9,38,77,.08)
+}
+#appContainer>.flex.flex-row.h-full>nav.w-64 button{
+ display:flex;align-items:center;gap:10px;width:100%;min-height:46px;padding:11px 13px!important;
+ border:1px solid rgba(255,255,255,.09)!important;border-radius:12px!important;
+ background:rgba(255,255,255,.055)!important;color:#f7f9fd!important;text-align:left;
+ font-size:.88rem;font-weight:650;line-height:1.3;transition:background .18s,border-color .18s
+}
+#appContainer>.flex.flex-row.h-full>nav.w-64 button:hover,
+#appContainer>.flex.flex-row.h-full>nav.w-64 button:focus-visible{
+ background:var(--psc-gold)!important;color:#102746!important;border-color:var(--psc-gold-light)!important
+}
+#appContainer>.flex.flex-row.h-full>main{flex:1 1 auto;width:auto!important;min-width:0;max-width:100%;padding:24px clamp(16px,2.2vw,36px)!important;background:var(--psc-paper)!important}
+#seccionModuloPrincipal{width:100%;max-width:1660px;min-width:0;margin:0 auto;padding:0 8px}
+#seccionModuloPrincipal .tab-content{min-width:0;max-width:100%;padding:12px!important}
+#seccionModuloPrincipal .card,#seccionModuloPrincipal .modal-box,.card,.metric-item,#cardContenedorClientes{
+ min-width:0;background:#fff!important;color:var(--psc-ink)!important;
+ border:1px solid var(--psc-line)!important;border-radius:var(--psc-radius)!important;
+ box-shadow:var(--psc-shadow)!important
+}
+#seccionModuloPrincipal .card{padding:20px!important;margin-bottom:16px}
+#seccionModuloPrincipal .card h2,#seccionModuloPrincipal .card h3,#seccionModuloPrincipal .card h4,
+#seccionModuloPrincipal h2,#seccionModuloPrincipal h3{color:var(--psc-navy)!important;font-weight:780;letter-spacing:-.018em}
+.metric-item{padding:16px!important;border-left:4px solid var(--psc-gold)!important;background:linear-gradient(145deg,#fff,#f8faff)!important}
+#seccionModuloPrincipal input:not([type=checkbox]):not([type=radio]):not([type=file]),
+#seccionModuloPrincipal select,#seccionModuloPrincipal textarea,
+#appContainer input:not([type=checkbox]):not([type=radio]):not([type=file]),
+#appContainer select,#appContainer textarea{
+ min-width:0;max-width:100%;min-height:44px;border:1px solid #d5dfeb!important;border-radius:11px!important;
+ background:#fff!important;color:var(--psc-ink)!important;padding:10px 12px
+}
+#seccionModuloPrincipal input:focus,#seccionModuloPrincipal select:focus,#seccionModuloPrincipal textarea:focus,
+#appContainer input:focus,#appContainer select:focus,#appContainer textarea:focus{
+ outline:0!important;border-color:var(--psc-gold)!important;box-shadow:0 0 0 3px rgba(212,175,55,.16)!important
+}
+#seccionModuloPrincipal label,#appContainer .form-group label{color:#344a67!important;font-weight:680}
+#seccionModuloPrincipal .btn-primary,#appContainer .btn-primary{
+ background:linear-gradient(135deg,#0a2a52,#174a7c)!important;color:#fff!important;border:1px solid #0a2a52!important
+}
+#seccionModuloPrincipal .btn-warning,#appContainer .btn-warning{
+ background:linear-gradient(135deg,#f1d36e,#c69b25)!important;color:#172b45!important;border:1px solid #c69b25!important
+}
+#seccionModuloPrincipal button.btn,#seccionModuloPrincipal .btn,#appContainer button.btn{
+ min-height:40px;border-radius:11px!important;font-weight:700;transition:filter .15s,transform .15s
+}
+#seccionModuloPrincipal button:active,#appContainer button:active{transform:translateY(1px)}
+#seccionModuloPrincipal table{width:100%;border-color:var(--psc-line)!important;border-collapse:separate;border-spacing:0}
+#seccionModuloPrincipal table th{background:#eaf0f8!important;color:var(--psc-navy)!important;font-weight:750}
+#seccionModuloPrincipal table td{color:#263d5b!important;border-color:#e7edf5!important}
+#seccionModuloPrincipal tbody tr:nth-child(even){background:#f8faff!important}
+#seccionModuloPrincipal .modal-overlay{padding:clamp(8px,2vw,24px);overflow-y:auto}
+#seccionModuloPrincipal .modal-box{width:min(100%,1050px);max-height:calc(100dvh - 28px);overflow:auto}
+#clientes #seccionListaClientes{max-width:1200px;margin:0 auto}
+#clientes #cardContenedorClientes{padding:18px!important}
+#clientes #listaClientesGeneral{gap:11px}
+#clientes #listaClientesGeneral .client-card{
+ min-width:0;min-height:78px;padding:12px 15px!important;border:1px solid var(--psc-line)!important;
+ border-radius:15px!important;background:#fff!important;box-shadow:0 4px 13px rgba(9,38,77,.055)!important
+}
+#clientes #listaClientesGeneral .client-card:hover{border-color:var(--psc-gold)!important;box-shadow:0 8px 22px rgba(9,38,77,.1)!important}
+#clientes #listaClientesGeneral .client-header{color:var(--psc-navy)!important;font-weight:760}
+#clientes .btn-client-actions{background:linear-gradient(135deg,#0a2a52,#174a7c)!important;border:1px solid var(--psc-gold)!important;color:#fff!important;border-radius:12px!important}
+#clientes .client-subtab-btn.active{background:var(--psc-navy)!important;border-color:var(--psc-gold)!important;color:#fff!important}
+#clientes .client-actions-dropdown{border-color:var(--psc-line)!important;border-radius:14px!important;box-shadow:0 15px 38px rgba(9,38,77,.18)!important}
+#loginScreen{background:radial-gradient(ellipse at 50% 0%,#214a79 0%,#0a2a52 50%,#06172d 100%)!important}
+#loginScreen .login-card{border:1px solid rgba(212,175,55,.65)!important;border-radius:22px!important;box-shadow:0 24px 70px rgba(0,0,0,.3)!important}
+#klausFab{background:linear-gradient(145deg,#d9f1ff,#72c9f4)!important;border:2px solid #fff!important;color:#0b2c51!important;box-shadow:0 8px 25px rgba(9,38,77,.28)!important}
+#klausPanel{border:1px solid var(--psc-gold)!important;box-shadow:0 20px 60px rgba(5,17,32,.35)!important}
+#klausHead{background:linear-gradient(110deg,#09264d,#174477)!important;border-bottom:2px solid var(--psc-gold)!important}
+#klausSend{background:var(--psc-gold)!important;color:#102746!important}
+#appContainer nav.no-print{display:none!important}
+
+/* Escritorio: navegación lateral y área de trabajo amplia. */
+@media(min-width:1200px){
+ #appContainer>.flex.flex-row.h-full>nav.w-64{flex-basis:270px;width:270px}
+ #appContainer>.flex.flex-row.h-full>main{padding:28px 34px!important}
+ #seccionModuloPrincipal{max-width:1720px}
+ #seccionModuloPrincipal .form-row{display:flex;flex-wrap:wrap;gap:14px}
+ #seccionModuloPrincipal .form-row>.form-group{flex:1 1 260px;min-width:220px}
+ #listaClientesGeneral{grid-template-columns:repeat(auto-fit,minmax(340px,1fr))}
+}
+/* Tablet: navegación superior, módulos a todo el ancho y formularios en dos columnas. */
+@media(min-width:768px) and (max-width:1199px){
+ #appContainer>.flex.flex-row.h-full{display:block!important;min-height:0}
+ #appContainer>.flex.flex-row.h-full>nav.w-64{display:none!important}
+ #appContainer>.flex.flex-row.h-full>main{width:100%!important;padding:17px!important}
+ #appContainer nav.no-print{
+  display:flex!important;position:sticky;top:0;z-index:950;width:100%;min-height:58px;
+  justify-content:center;gap:8px;padding:8px 12px!important;
+  background:linear-gradient(110deg,#09264d,#174477)!important;border-top:0!important;border-bottom:2px solid var(--psc-gold)!important
+ }
+ #appContainer nav.no-print button{
+  display:flex;flex:1 1 0;min-width:0;max-width:230px;min-height:44px;align-items:center;justify-content:center;gap:8px;
+  padding:8px!important;border:1px solid rgba(255,255,255,.16)!important;border-radius:12px!important;
+  background:rgba(255,255,255,.08)!important;color:#fff!important;font-size:.82rem!important
+ }
+ #appContainer nav.no-print button.active{background:var(--psc-gold)!important;color:#102746!important}
+ #seccionModuloPrincipal .form-row{display:flex;flex-wrap:wrap;gap:12px}
+ #seccionModuloPrincipal .form-row>.form-group{flex:1 1 calc(50% - 12px);min-width:220px}
+ #listaClientesGeneral{grid-template-columns:repeat(2,minmax(0,1fr))!important}
+}
+/* Teléfono: navegación inferior fija, una columna y controles táctiles. */
+@media(max-width:767px){
+ body{padding-bottom:calc(76px + env(safe-area-inset-bottom,0px))}
+ #appContainer>.flex.flex-row.h-full{display:block!important;min-height:0}
+ #appContainer>.flex.flex-row.h-full>nav.w-64{display:none!important}
+ #appContainer>.flex.flex-row.h-full>main{width:100%!important;padding:8px 7px 12px!important}
+ #appContainer header.no-print{position:sticky;top:0;min-height:62px!important;padding:7px 9px!important;gap:6px}
+ #appContainer header.no-print h1{font-size:clamp(.72rem,3.5vw,.95rem)!important;line-height:1.15}
+ #appContainer header.no-print img{max-height:43px}
+ #appContainer nav.no-print{
+  display:flex!important;position:fixed!important;left:0;right:0;bottom:0;z-index:1200;
+  width:100%;min-height:calc(68px + env(safe-area-inset-bottom,0px));
+  align-items:stretch;justify-content:space-around;gap:2px;
+  padding:6px 5px calc(6px + env(safe-area-inset-bottom,0px))!important;
+  background:linear-gradient(110deg,#08254a,#123e70)!important;
+  border-top:3px solid var(--psc-gold)!important;box-shadow:0 -8px 24px rgba(9,38,77,.2)!important
+ }
+ #appContainer nav.no-print button{
+  display:flex;flex:1 1 0;min-width:0;min-height:52px;flex-direction:column;align-items:center;justify-content:center;gap:3px;
+  padding:5px 2px!important;border:1px solid transparent!important;border-radius:13px!important;
+  background:transparent!important;color:#fff!important;white-space:normal;overflow-wrap:anywhere;
+  font-size:clamp(.56rem,2.6vw,.7rem)!important;line-height:1.12
+ }
+ #appContainer nav.no-print button span{font-size:1.15rem!important;line-height:1}
+ #appContainer nav.no-print button.active{background:linear-gradient(145deg,#f5d978,#d4af37)!important;color:#102746!important;border-color:#fff!important;box-shadow:0 3px 10px rgba(0,0,0,.16)}
+ #seccionModuloPrincipal{padding:0!important}
+ #seccionModuloPrincipal .tab-content{padding:5px!important}
+ #seccionModuloPrincipal .card{padding:13px!important;margin-bottom:11px;border-radius:14px!important}
+ #seccionModuloPrincipal .form-row{display:block!important}
+ #seccionModuloPrincipal .form-row>.form-group{width:100%!important;min-width:0!important;margin:0 0 12px!important}
+ #seccionModuloPrincipal .form-group input,#seccionModuloPrincipal .form-group select,#seccionModuloPrincipal .form-group textarea{
+  width:100%!important;min-height:46px;font-size:16px!important
+ }
+ #seccionModuloPrincipal button{min-height:42px}
+ #seccionModuloPrincipal table{display:block;width:100%;max-width:100%;overflow-x:auto;-webkit-overflow-scrolling:touch}
+ #seccionModuloPrincipal table th,#seccionModuloPrincipal table td{white-space:nowrap}
+ #seccionModuloPrincipal .modal-overlay{align-items:flex-start!important;padding:7px!important}
+ #seccionModuloPrincipal .modal-box{width:100%!important;max-width:100%!important;max-height:calc(100dvh - 14px)!important;margin:auto 0}
+ #clientes #cardContenedorClientes{padding:12px!important}
+ #clientes #listaClientesGeneral .client-card{min-height:68px;padding:9px 11px!important}
+ #klausFab{right:12px!important;bottom:calc(76px + env(safe-area-inset-bottom,0px))!important}
+ #klausPanel{right:8px!important;bottom:calc(78px + env(safe-area-inset-bottom,0px))!important;width:calc(100vw - 16px)!important;max-width:none!important;max-height:calc(100dvh - 96px - env(safe-area-inset-bottom,0px))!important}
+}
+@media(max-width:380px){
+ #appContainer nav.no-print button{font-size:.54rem!important;padding-inline:1px!important}
+ #appContainer nav.no-print button span{font-size:1rem!important}
+ #seccionModuloPrincipal .card{padding:10px!important}
+ #seccionModuloPrincipal .metrics-summary-bar{grid-template-columns:repeat(2,minmax(0,1fr))!important}
+}
+@media(orientation:landscape) and (max-height:520px) and (max-width:1024px){
+ #appContainer nav.no-print{min-height:48px}
+ #appContainer nav.no-print button{min-height:42px;padding:3px!important}
+ #seccionModuloPrincipal .modal-box{max-height:calc(100dvh - 12px)!important}
+ #klausPanel{height:calc(100dvh - 66px)!important;max-height:calc(100dvh - 66px)!important}
+}
+@media(prefers-reduced-motion:reduce){#appContainer *{scroll-behavior:auto!important;transition:none!important}}
+</style>
+
 </head>
 
 <style id="klausStylesActive">
