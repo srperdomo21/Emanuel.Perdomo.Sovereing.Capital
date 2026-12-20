@@ -3,7 +3,7 @@
 <head>
     
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#1e3a8a">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -1270,6 +1270,84 @@ tbody tr:hover{background:#f4f6f9!important}
  #sidebarMenu{width:min(300px,86vw)!important}
 }
 @media(prefers-reduced-motion:reduce){#appContainer *{transition:none!important}}
+</style>
+<style id="psc-adaptive-all-screens">
+/* Adaptación automática por ancho disponible: móvil, tablet, portátil y escritorio. */
+*,*::before,*::after{box-sizing:border-box}
+html{width:100%;max-width:100%;-webkit-text-size-adjust:100%;text-size-adjust:100%}
+body{width:100%;max-width:100%;overflow-x:hidden}
+#appContainer{width:100%;max-width:100%;min-height:100dvh;overflow-x:clip}
+#seccionModuloPrincipal,.tab-content,.container,.card,.modal-box{min-width:0;max-width:100%}
+#appContainer>.flex.flex-row.h-full{min-height:calc(100dvh - 48px);width:100%;min-width:0}
+#appContainer>.flex.flex-row.h-full>main{flex:1 1 auto;min-width:0;width:calc(100% - 16rem)}
+#appContainer>.flex.flex-row.h-full>nav.w-64{flex:0 0 16rem;width:16rem;position:sticky;top:0;height:100dvh;overflow-y:auto;background:#10243f!important;border-right:1px solid #c6a34a}
+#appContainer>.flex.flex-row.h-full>nav.w-64 button{color:#f8fafc!important;border-radius:10px;padding:11px 12px}
+#appContainer>.flex.flex-row.h-full>nav.w-64 button:hover{background:#c6a34a!important;color:#10243f!important}
+nav.no-print{position:fixed!important;left:0;right:0;bottom:0;z-index:1000;display:flex;align-items:stretch;width:100%;padding-bottom:env(safe-area-inset-bottom,0px);background:#fff!important}
+nav.no-print button{min-width:0;min-height:58px;flex:1 1 0;padding:8px 3px!important;white-space:normal;overflow-wrap:anywhere;font-size:clamp(.62rem,1.1vw,.78rem)!important}
+nav.no-print button span{font-size:clamp(1.05rem,2vw,1.35rem)!important}
+#seccionModuloPrincipal{width:100%;margin-inline:auto;padding-inline:clamp(10px,2vw,28px)}
+#seccionModuloPrincipal .form-row{display:flex;flex-wrap:wrap;gap:12px}
+#seccionModuloPrincipal .form-row>.form-group{flex:1 1 220px;min-width:0}
+#seccionModuloPrincipal input,#seccionModuloPrincipal select,#seccionModuloPrincipal textarea{min-width:0;max-width:100%}
+#seccionModuloPrincipal .modal-overlay{padding:clamp(8px,2vw,24px);overflow-y:auto}
+#seccionModuloPrincipal .modal-box{width:min(100%,960px);max-height:calc(100dvh - 32px);overflow:auto}
+#seccionModuloPrincipal table{max-width:100%}
+#seccionModuloPrincipal .table-responsive,#seccionModuloPrincipal [style*="overflow-x"]{max-width:100%;overscroll-behavior-x:contain}
+img,canvas,video,iframe{max-width:100%}
+button,a,input,select,textarea{touch-action:manipulation}
+@media(min-width:1440px){
+ #seccionModuloPrincipal{max-width:1720px;padding-inline:32px}
+ #appContainer>.flex.flex-row.h-full>main{padding:28px 34px!important}
+ #listaClientesGeneral{grid-template-columns:repeat(auto-fit,minmax(370px,1fr))}
+ .card{padding:24px!important}
+}
+@media(min-width:1024px) and (max-width:1439px){
+ #seccionModuloPrincipal{max-width:1320px;padding-inline:22px}
+ #appContainer>.flex.flex-row.h-full>main{padding:22px!important}
+}
+@media(min-width:769px) and (max-width:1023px){
+ #appContainer>.flex.flex-row.h-full>nav.w-64{flex-basis:13rem;width:13rem}
+ #appContainer>.flex.flex-row.h-full>main{width:calc(100% - 13rem);padding:16px!important}
+ #seccionModuloPrincipal{padding-inline:14px}
+ .card{padding:16px!important}
+ #listaClientesGeneral{grid-template-columns:repeat(auto-fit,minmax(260px,1fr))}
+ nav.no-print button{font-size:.68rem!important}
+}
+@media(max-width:768px){
+ body{padding-bottom:calc(72px + env(safe-area-inset-bottom,0px))}
+ #appContainer>.flex.flex-row.h-full{display:block!important;min-height:0}
+ #appContainer>.flex.flex-row.h-full>nav.w-64{display:none!important}
+ #appContainer>.flex.flex-row.h-full>main{width:100%!important;max-width:100%;padding:10px!important}
+ #seccionModuloPrincipal{padding-inline:8px}
+ nav.no-print{min-height:62px}
+ nav.no-print button{min-height:56px;font-size:.65rem!important;line-height:1.15}
+ .tab-content{padding:8px!important}
+ .card{padding:13px!important;margin-bottom:11px}
+ #seccionModuloPrincipal .form-row{display:block}
+ #seccionModuloPrincipal .form-row>.form-group{width:100%;margin-bottom:12px}
+ #seccionModuloPrincipal .modal-box{width:100%!important;max-height:calc(100dvh - 16px)!important;margin:0}
+ #seccionModuloPrincipal table{display:block;max-width:100%;overflow-x:auto;-webkit-overflow-scrolling:touch}
+ #klausFab{bottom:calc(76px + env(safe-area-inset-bottom,0px))!important}
+ #klausPanel{bottom:calc(78px + env(safe-area-inset-bottom,0px))!important;max-height:calc(100dvh - 96px - env(safe-area-inset-bottom,0px))!important}
+}
+@media(max-width:420px){
+ nav.no-print button{font-size:.58rem!important;padding-inline:1px!important}
+ nav.no-print button span{font-size:1rem!important}
+ #seccionModuloPrincipal{padding-inline:5px}
+ .card{padding:11px!important}
+ .metrics-summary-bar{grid-template-columns:repeat(2,minmax(0,1fr))!important}
+}
+@media(max-width:340px){
+ nav.no-print button{font-size:.54rem!important}
+ .metrics-summary-bar{grid-template-columns:minmax(0,1fr)!important}
+}
+@media(orientation:landscape) and (max-height:520px) and (max-width:900px){
+ nav.no-print{min-height:48px}
+ nav.no-print button{min-height:44px;padding:3px!important}
+ #klausPanel{height:calc(100dvh - 64px)!important;bottom:56px!important}
+ #seccionModuloPrincipal .modal-box{max-height:calc(100dvh - 12px)!important}
+}
 </style>
 </head>
 
@@ -9503,7 +9581,7 @@ document.getElementById('formPrestamo').reset();
         lector.onload = function(ev) {
           var ventana = window.open('', '_blank');
           if (ventana) {
-            ventana.document.write(`<!doctype html><html><head><meta name="viewport" content="width=device-width, initial-scale=1"><title>Recibo de pago</title><style>body{margin:0;padding:16px;background:#222;color:white;font-family:Arial;text-align:center}img{max-width:100%;height:auto;background:white}a{display:inline-block;margin:12px;padding:12px 18px;background:#d4af37;color:#111;text-decoration:none;border-radius:8px;font-weight:bold}</style></head><body><h3>Recibo listo</h3><img id="recibo" src="${ev.target.result}"><br><a href="${ev.target.result}" download="${nombreArchivo}">Guardar imagen</a><p>Mantén presionada la imagen para guardarla o compartirla.</p>
+            ventana.document.write(`<!doctype html><html><head><title>Recibo de pago</title><style>body{margin:0;padding:16px;background:#222;color:white;font-family:Arial;text-align:center}img{max-width:100%;height:auto;background:white}a{display:inline-block;margin:12px;padding:12px 18px;background:#d4af37;color:#111;text-decoration:none;border-radius:8px;font-weight:bold}</style></head><body><h3>Recibo listo</h3><img id="recibo" src="${ev.target.result}"><br><a href="${ev.target.result}" download="${nombreArchivo}">Guardar imagen</a><p>Mantén presionada la imagen para guardarla o compartirla.</p>
 
 
 
