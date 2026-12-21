@@ -10385,6 +10385,11 @@ function limpiarFiltroTablero() {
       }
     }
 
+    // Exponer explícitamente las acciones usadas por onclick en Cobros Generales.
+    // Esto evita que el navegador no encuentre las funciones si este bloque queda en un ámbito local.
+    window.verReciboDesembolso = verReciboDesembolso;
+    window.eliminarSoloReciboDesembolso = eliminarSoloReciboDesembolso;
+
     function renderCobrosGenerales() {
       var cont = document.getElementById('listaCobrosGeneralesDiv');
       var contOperaciones = document.getElementById('listaRecibosOperacionesDiv');
