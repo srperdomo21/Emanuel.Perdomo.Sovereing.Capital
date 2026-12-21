@@ -4979,7 +4979,7 @@ async function imprimirReciboBluetoothConLogo(texto) {
     function pscFilaTicket(etiqueta, valor) {
       valor = String(valor == null ? '' : valor).trim();
       if (!valor || /^(null|undefined|nan|n\/a)$/i.test(valor) || /\b(null|undefined)\b/i.test(valor)) return '';
-      return etiqueta + ': ' + valor + '\\n';
+      return etiqueta + ': ' + valor + '\n';
     }
     function imprimirPorBluetooth(tipo) {
       if (tipo === 'CONTRATO') {
@@ -5044,7 +5044,7 @@ async function imprimirReciboBluetoothConLogo(texto) {
         lineas.push(pscFilaTicket('Depositante', pscTextoTicket('recDepositante')).trim());
       }
       lineas.push('================================', pie, '', ' ');
-      imprimirReciboBluetoothConLogo(lineas.map(function(x){return String(x).replace(/\\\\n$/,'');}).filter(function(x){return x !== '';}).join('\\n'));
+      imprimirReciboBluetoothConLogo(lineas.map(function(x){return String(x).replace(/\\\\n$/,'');}).filter(function(x){return x !== '';}).join('\n'));
     }
     function verificarModalidadNuevo() {
       var plazo = document.getElementById('pPlazo').value;
