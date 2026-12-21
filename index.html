@@ -10416,7 +10416,7 @@ function limpiarFiltroTablero() {
       textoTicketBluetooth = comprobante.textoBluetooth || p.miniContratoTextoBluetooth || '';
       textoContratoWhatsApp = comprobante.textoWhatsApp || p.miniContratoWhatsApp || '';
       document.getElementById('modalMiniContrato').style.display = 'flex';
-      if (imprimir) setTimeout(function() { window.print(); }, 250);
+      // Reimprimir solo abre las opciones Bluetooth y WhatsApp; no dispara impresión PDF.
     }
 
     async function eliminarSoloReciboDesembolso(prestamoId) {
@@ -14011,8 +14011,7 @@ async function imprimirMiniContratoBluetooth() {
       alert("Error al enviar por Bluetooth. Revisa la conexión.");
     }
   } else {
-    alert("No hay impresora Bluetooth conectada.\nSe abrirá la impresión normal.");
-    window.print();
+    alert("No hay impresora Bluetooth conectada. Conéctala desde el botón Bluetooth y vuelve a intentar. No se abrirá impresión PDF.");
   }
 }
 
@@ -14361,11 +14360,7 @@ function verDetallePrestamoDesdeHistorial(idPrestamo) {
       Cerrar
     </button>
     
-    <button onclick="window.print()" 
-            style="padding: 10px 14px; background: #1e3a8a; color: white; border: none; border-radius: 6px; font-weight: bold; cursor: pointer;">
-      🖨️ Normal
-    </button>
-    
+
     <button onclick="imprimirMiniContratoBluetooth()" 
             style="padding: 10px 14px; background: #0f766e; color: white; border: none; border-radius: 6px; font-weight: bold; cursor: pointer;">
       📡 Bluetooth
