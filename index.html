@@ -5094,57 +5094,51 @@ const MAPA_TABLAS_SUPABASE = {
   inversionistas: { get: () => inversionistasDB, set: v => inversionistasDB = v }
 };
 
+// ===== COLA OFFLINE PERSISTENTE Y ELIMINACIONES PENDIENTES =====
+var PSC_SYNC_QUEUE_KEY='psc_sync_queue_v1', PSC_DELETE_QUEUE_KEY='psc_delete_queue_v1';
+function pscLeerCola(k){try{var v=JSON.parse(localStorage.getItem(k)||'[]');return Array.isArray(v)?v:[]}catch(e){return[]}}
+function pscGuardarCola(k,v){try{localStorage.setItem(k,JSON.stringify(v));return true}catch(e){console.error('Cola offline no persistida',e);return false}}
+function pscMarcarTablaPendiente(n){var q=pscLeerCola(PSC_SYNC_QUEUE_KEY);if(q.indexOf(n)<0)q.push(n);pscGuardarCola(PSC_SYNC_QUEUE_KEY,q);actualizarBadgeSync('local')}
+function pscEncolarEliminacion(t,id){if(id==null)return;var q=pscLeerCola(PSC_DELETE_QUEUE_KEY);if(!q.some(function(x){return x.tabla===t&&String(x.id)===String(id)&&String(x.empresa_id)===String(empresaIdActual)}))q.push({tabla:t,id:id,empresa_id:empresaIdActual});pscGuardarCola(PSC_DELETE_QUEUE_KEY,q)}
+async function pscProcesarColaOffline(){
+ if(window._pscProcesandoCola||!navigator.onLine||!supabase||!empresaIdActual)return;
+ window._pscProcesandoCola=true;
+ try{
+  var mapa={clientes:clientesDB,prestamos:prestamosDB,cobros:cobrosDB,gastos:gastosDB,rutas:zonasDB,cobradores:cobradoresDB,empleados:empleadosDB,notas:notasDB,notificaciones:notificacionesDB,inversionistas:inversionistasDB,cuadres:cuadresDB};
+  var tablas=pscLeerCola(PSC_SYNC_QUEUE_KEY);
+  for(var i=0;i<tablas.length;i++){var n=tablas[i];if(!Object.prototype.hasOwnProperty.call(mapa,n))continue;var datos=mapa[n]||[];if(datos.length)await sincronizarTablaCompleta(n,datos);pscGuardarCola(PSC_SYNC_QUEUE_KEY,pscLeerCola(PSC_SYNC_QUEUE_KEY).filter(function(x){return x!==n}))}
+  var dels=pscLeerCola(PSC_DELETE_QUEUE_KEY),rest=[];
+  for(var j=0;j<dels.length;j++){var d=dels[j];if(String(d.empresa_id)!==String(empresaIdActual)){rest.push(d);continue}var r=await supabase.from(d.tabla).delete().eq('id',d.id).eq('empresa_id',empresaIdActual);if(r.error)rest.push(d)}
+  pscGuardarCola(PSC_DELETE_QUEUE_KEY,rest);
+  actualizarBadgeSync(pscLeerCola(PSC_SYNC_QUEUE_KEY).length||rest.length?'local':'ok');
+ }catch(e){console.warn('Sincronización pendiente:',e);actualizarBadgeSync('local')}
+ finally{window._pscProcesandoCola=false}
+}
+
 // ============ GUARDAR: local + Supabase (upsert + borrar faltantes) ============
 
 
 async function guardarDatosEnNube() {
-  guardarEnLocalStorageLocal(); // Siempre guarda local primero
-
-  if (!supabase || !empresaIdActual) {
-    actualizarBadgeSync('local');
-    return;
-  }
-
-  try {
-    actualizarBadgeSync('guardando');
-    
-    // Sincronizamos tablas importantes
-    const tablasASincronizar = [
-      { nombre: 'clientes', datos: clientesDB },
-      { nombre: 'prestamos', datos: prestamosDB },
-      { nombre: 'cobros', datos: cobrosDB },
-      { nombre: 'gastos', datos: gastosDB },
-      { nombre: 'rutas', datos: zonasDB },
-      { nombre: 'cobradores', datos: cobradoresDB },
-      { nombre: 'empleados', datos: empleadosDB },
-      { nombre: 'notas', datos: notasDB },
-      { nombre: 'inversionistas', datos: inversionistasDB },
-      { nombre: 'cuadres', datos: cuadresDB }
-    ]; 
-
-    for (let tabla of tablasASincronizar) {
-      if (tabla.datos && tabla.datos.length > 0) {
-        await sincronizarTablaCompleta(tabla.nombre, tabla.datos);
-      }
-    }
-
-    await guardarControlDiaSupabase();
-    actualizarBadgeSync('ok'); // Si llegó aquí, se pone en verde
-    
-  } catch (err) {
-    console.error('⚠️ Error general guardando en Supabase:', err);
-    actualizarBadgeSync('error');
-  }
+ guardarEnLocalStorageLocal();
+ var nombres=['clientes','prestamos','cobros','gastos','rutas','cobradores','empleados','notas','inversionistas','cuadres'];
+ if(!supabase||!empresaIdActual||!navigator.onLine){nombres.forEach(pscMarcarTablaPendiente);actualizarBadgeSync('local');return}
+ try{
+  actualizarBadgeSync('guardando');
+  var mapa={clientes:clientesDB,prestamos:prestamosDB,cobros:cobrosDB,gastos:gastosDB,rutas:zonasDB,cobradores:cobradoresDB,empleados:empleadosDB,notas:notasDB,inversionistas:inversionistasDB,cuadres:cuadresDB};
+  for(var i=0;i<nombres.length;i++){var n=nombres[i],arr=mapa[n]||[];if(arr.length)await sincronizarTablaCompleta(n,arr);else pscMarcarTablaPendiente(n)}
+  await pscProcesarColaOffline();
+  await guardarControlDiaSupabase();
+  actualizarBadgeSync('ok');
+ }catch(err){nombres.forEach(pscMarcarTablaPendiente);console.error('Guardado nube pendiente:',err);actualizarBadgeSync('local')}
 }
-
 
 
 // ==========================================
 // FUNCIÓN MAESTRA PARA ELIMINAR REGISTROS EN LA NUBE
 // ==========================================
 async function eliminarRegistroNube(tabla, idRegistro) {
-    if (!supabase) {
-        console.warn("Supabase no está inicializado.");
+    if (!supabase || !navigator.onLine) {
+        pscEncolarEliminacion(tabla, idRegistro);
         return false;
     }
     
@@ -5158,6 +5152,7 @@ async function eliminarRegistroNube(tabla, idRegistro) {
         if (typeof pscAudit === 'function') pscAudit('delete_' + tabla, 'id=' + idRegistro);
 
         if (error) {
+            pscEncolarEliminacion(tabla, idRegistro);
             console.error(`Error al borrar en la tabla ${tabla}:`, error);
             alert(`⚠️ Error de conexión: No se pudo borrar de la nube. Revisa tu internet.`);
             return false;
@@ -5167,6 +5162,7 @@ async function eliminarRegistroNube(tabla, idRegistro) {
         return true;
 
     } catch (err) {
+        pscEncolarEliminacion(tabla, idRegistro);
         console.error("Error inesperado al borrar:", err);
         return false;
     }
@@ -5223,6 +5219,7 @@ async function sincronizarTablaCompleta(nombreTabla, arrayLocal) {
     const { error } = await supabase.from(nombreTabla).upsert(payload, { onConflict: 'id' });
     if (error) throw new Error('Tabla "' + nombreTabla + '": ' + error.message);
   } catch (err) {
+    pscMarcarTablaPendiente(nombreTabla);
     console.error('Error sincronizando tabla "' + nombreTabla + '":', err);
     throw err;
   }
@@ -12612,6 +12609,7 @@ if (typeof window !== 'undefined') {
   // Because those functions are large and critical, we do NOT rewrite them automatically here.
 })();
 
+if(typeof window!=='undefined'&&!window._pscOfflineListeners){window._pscOfflineListeners=true;window.addEventListener('online',function(){setTimeout(pscProcesarColaOffline,800)});window.addEventListener('offline',function(){actualizarBadgeSync('local')});document.addEventListener('visibilitychange',function(){if(!document.hidden)pscProcesarColaOffline()});window.addEventListener('load',function(){setTimeout(pscProcesarColaOffline,1800)})}
 console.log('%c[Mapa GPS] Módulo cargado. Ejecuta el SQL de setup en Supabase y prueba la pestaña 🗺️ Mapa y Seguimiento.', 'color:#16a34a;font-weight:bold');
 
 
