@@ -3406,14 +3406,20 @@ body.psc-client-profile-active > nav.no-print{display:none!important}
       <div id="cobrosGeneralesTab" class="tab-content">
         <div class="card">
           <h3 style="color:var(--primary);">💰 Cobros Generales — Historial Completo</h3>
-          <p style="font-size:0.85rem; color:#475569; margin-bottom:15px;">Aquí aparecen todos los cobros registrados (pasados, de hoy y futuros). Usa el buscador para filtrar por cliente o fecha.</p>
+          <p style="font-size:0.85rem; color:#475569; margin-bottom:15px;">Consulta los pagos recibidos y los recibos de desembolso de préstamos y renovaciones por separado.</p>
           <div class="search-filter-bar" style="margin-bottom:12px;">
             <div class="search-box">
               <span>🔍</span>
               <input type="text" id="inputBusquedaCobrosGenerales" placeholder="Buscar por cliente, nota o fecha..." oninput="renderCobrosGenerales()">
             </div>
           </div>
+          <div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:12px 0;">
+            <button type="button" class="btn btn-success" id="btnTabCobrosPagos" onclick="cambiarVistaCobrosGenerales('pagos')" style="min-width:0;">💵 Cobros</button>
+            <button type="button" class="btn btn-primary" id="btnTabCobrosRenovos" onclick="cambiarVistaCobrosGenerales('renovos')" style="min-width:0;">🔵 Renovos</button>
+            <button type="button" class="btn btn-warning" id="btnTabCobrosPrestamos" onclick="cambiarVistaCobrosGenerales('prestamos')" style="min-width:0;">🟡 Préstamos</button>
+          </div>
           <div id="listaCobrosGeneralesDiv">Cargando historial de cobros...</div>
+          <div id="listaRecibosOperacionesDiv" style="display:none;"></div>
         </div>
       </div>
 
@@ -10204,13 +10210,134 @@ function limpiarFiltroTablero() {
       pintarLista(cobrosSemAna, contSem, 'No hay cobros de la semana anterior.');
     }
 
-    // ========== COBROS GENERALES (HISTORIAL COMPLETO) ==========
+    // ========== COBROS GENERALES: PAGOS, RENOVOS Y PRÉSTAMOS ==========
+    var vistaCobrosGeneralesActual = 'pagos';
+
+    function cambiarVistaCobrosGenerales(vista) {
+      vistaCobrosGeneralesActual = vista || 'pagos';
+      var pagos = document.getElementById('listaCobrosGeneralesDiv');
+      var operaciones = document.getElementById('listaRecibosOperacionesDiv');
+      if (pagos) pagos.style.display = vistaCobrosGeneralesActual === 'pagos' ? 'grid' : 'none';
+      if (operaciones) operaciones.style.display = vistaCobrosGeneralesActual === 'pagos' ? 'none' : 'grid';
+      ['pagos','renovos','prestamos'].forEach(function(k) {
+        var b = document.getElementById(k === 'pagos' ? 'btnTabCobrosPagos' : (k === 'renovos' ? 'btnTabCobrosRenovos' : 'btnTabCobrosPrestamos'));
+        if (!b) return;
+        b.style.opacity = k === vistaCobrosGeneralesActual ? '1' : '.72';
+        b.style.outline = k === vistaCobrosGeneralesActual ? '3px solid rgba(15,23,42,.16)' : 'none';
+      });
+      renderCobrosGenerales();
+    }
+
+    function verReciboDesembolso(prestamoId, imprimir) {
+      var p = (prestamosDB || []).find(function(x) { return String(x.id) === String(prestamoId); });
+      if (!p) { alert('No se encontró el préstamo.'); return; }
+      var comprobante = p.comprobanteDesembolso || {};
+      var html = comprobante.html || p.miniContratoHTML;
+      if (!html) {
+        alert('Este préstamo no tiene un recibo guardado. No se generará uno nuevo automáticamente para evitar cambiar la información histórica.');
+        return;
+      }
+      document.getElementById('ticketContenido').innerHTML = html;
+      textoTicketBluetooth = comprobante.textoBluetooth || p.miniContratoTextoBluetooth || '';
+      textoContratoWhatsApp = comprobante.textoWhatsApp || p.miniContratoWhatsApp || '';
+      document.getElementById('modalMiniContrato').style.display = 'flex';
+      if (imprimir) setTimeout(function() { window.print(); }, 250);
+    }
+
+    async function eliminarSoloReciboDesembolso(prestamoId) {
+      if (!verificarPermisoEdicion()) {
+        alert('Solo la oficina puede eliminar recibos de desembolso.');
+        return;
+      }
+      var p = (prestamosDB || []).find(function(x) { return String(x.id) === String(prestamoId); });
+      if (!p) { alert('No se encontró el préstamo.'); return; }
+      var clase = (p.esRenovacion || p.prestamoAnteriorId || (p.comprobanteDesembolso && p.comprobanteDesembolso.esRenovacion)) ? 'renovación' : 'préstamo';
+      if (!confirm('¿Eliminar únicamente el recibo de esta ' + clase + '?\n\nEl préstamo, sus cuotas, pagos, balance e historial NO serán eliminados. Esta acción solo quitará el archivo del recibo guardado.')) return;
+      var copiaAnterior = {
+        comprobanteDesembolso: p.comprobanteDesembolso,
+        miniContratoHTML: p.miniContratoHTML,
+        miniContratoTextoBluetooth: p.miniContratoTextoBluetooth,
+        miniContratoWhatsApp: p.miniContratoWhatsApp,
+        miniContratoGuardadoEn: p.miniContratoGuardadoEn
+      };
+      p.comprobanteDesembolso = null;
+      delete p.miniContratoHTML;
+      delete p.miniContratoTextoBluetooth;
+      delete p.miniContratoWhatsApp;
+      delete p.miniContratoGuardadoEn;
+      try {
+        guardarEnLocalStorageLocal();
+        if (typeof sincronizarTablaCompleta === 'function' && supabase && empresaIdActual) {
+          await sincronizarTablaCompleta('prestamos', [p]);
+        }
+        alert('Recibo eliminado. El préstamo y todos sus movimientos siguen intactos.');
+        renderCobrosGenerales();
+      } catch (e) {
+        Object.keys(copiaAnterior).forEach(function(k) {
+          if (copiaAnterior[k] === undefined) delete p[k]; else p[k] = copiaAnterior[k];
+        });
+        guardarEnLocalStorageLocal();
+        alert('No se pudo confirmar la eliminación del recibo en la nube. Se restauró la copia local. ' + (e.message || ''));
+      }
+    }
+
     function renderCobrosGenerales() {
       var cont = document.getElementById('listaCobrosGeneralesDiv');
-      if (!cont) return;
+      var contOperaciones = document.getElementById('listaRecibosOperacionesDiv');
+      if (!cont || !contOperaciones) return;
       var busqueda = (document.getElementById('inputBusquedaCobrosGenerales') || {}).value || '';
       busqueda = busqueda.toLowerCase().trim();
 
+      if (vistaCobrosGeneralesActual !== 'pagos') {
+        cont.style.display = 'none';
+        contOperaciones.style.display = 'grid';
+        var esRenovo = vistaCobrosGeneralesActual === 'renovos';
+        var operaciones = (prestamosDB || []).filter(function(p) {
+          var renovacion = !!(p.esRenovacion || p.prestamoAnteriorId || (p.comprobanteDesembolso && p.comprobanteDesembolso.esRenovacion));
+          if (renovacion !== esRenovo) return false;
+          if (rolUsuarioActual === 'cobrador') {
+            var cli = (clientesDB || []).find(function(c) { return c.id == p.clienteId; });
+            if (!cli || cli.zona !== zonaUsuarioActual) return false;
+          }
+          if (!busqueda) return true;
+          var cliBus = (clientesDB || []).find(function(c) { return c.id == p.clienteId; });
+          var texto = [p.clienteNombre, cliBus && cliBus.nombre, p.fechaInicio, p.fechaOperacion, p.monto, p.id].join(' ').toLowerCase();
+          return texto.indexOf(busqueda) !== -1;
+        }).sort(function(a,b) { return new Date(b.fechaOperacion || b.fechaInicio || 0) - new Date(a.fechaOperacion || a.fechaInicio || 0); });
+
+        if (!operaciones.length) {
+          contOperaciones.innerHTML = '<p style="color:#64748b;">No hay ' + (esRenovo ? 'renovaciones' : 'préstamos nuevos') + ' para mostrar.</p>';
+          return;
+        }
+        contOperaciones.innerHTML = operaciones.map(function(p) {
+          var recibo = p.comprobanteDesembolso || {};
+          var tieneRecibo = !!(recibo.html || p.miniContratoHTML);
+          var nombre = p.clienteNombre || ((clientesDB || []).find(function(c) { return c.id == p.clienteId; }) || {}).nombre || 'Cliente';
+          var fecha = p.fechaOperacion || p.fechaInicio || 'Sin fecha';
+          var monto = Number(p.monto || 0);
+          var saldoAnterior = Number(recibo.saldoAnterior || p.saldoAnteriorRenovacion || 0);
+          var botones = tieneRecibo
+            ? '<button class="btn btn-secondary btn-sm" onclick="verReciboDesembolso(' + JSON.stringify(String(p.id)) + ',false)">👁️ Ver recibo</button>' +
+              '<button class="btn btn-warning btn-sm" onclick="verReciboDesembolso(' + JSON.stringify(String(p.id)) + ',true)">🖨️ Reimprimir</button>'
+            : '<span style="font-size:.78rem;color:#b45309;">⚠️ Sin recibo guardado</span>';
+          if (verificarPermisoEdicion()) {
+            botones += '<button class="btn btn-danger btn-sm" onclick="eliminarSoloReciboDesembolso(' + JSON.stringify(String(p.id)) + ')">🗑️ Eliminar recibo</button>';
+          }
+          return '<div style="background:#f8fafc;padding:12px;border:1px solid var(--border);border-left:4px solid ' + (esRenovo ? '#2563eb' : '#d4af37') + ';border-radius:10px;min-width:0;">' +
+            '<div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;font-weight:800;">' +
+              '<span>' + (esRenovo ? '🔵 RENOVO' : '🟡 PRÉSTAMO NUEVO') + ' · ' + nombre + '</span>' +
+              '<span>RD$ ' + monto.toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2}) + '</span>' +
+            '</div>' +
+            '<div style="font-size:.8rem;color:#475569;margin:6px 0 9px;">📅 ' + fecha + ' · Cuota: RD$ ' + Number(p.valorCuota || p.montoCuota || 0).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2}) +
+              (esRenovo ? '<br>Saldo anterior: RD$ ' + saldoAnterior.toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2}) : '') +
+              '<br>Recibo: ' + (tieneRecibo ? 'Guardado' : 'No disponible') + '</div>' +
+            '<div style="display:flex;gap:6px;flex-wrap:wrap;">' + botones + '</div></div>';
+        }).join('');
+        return;
+      }
+
+      cont.style.display = 'grid';
+      contOperaciones.style.display = 'none';
       var lista = cobrosDB.filter(function(c) {
         if (rolUsuarioActual === 'cobrador') {
           var p = prestamosDB.find(function(item) { return item.id == c.prestamoId; });
@@ -10226,30 +10353,14 @@ function limpiarFiltroTablero() {
         cont.innerHTML = '<p style="color:#64748b;">No se encontraron cobros' + (busqueda ? ' con ese filtro.' : '.') + '</p>';
         return;
       }
-
       cont.innerHTML = lista.map(function(c) {
         var btnBorrar = (typeof verificarPermisoEdicion === 'function' && verificarPermisoEdicion()) ?
           '<button class="btn btn-danger btn-sm" onclick="eliminarPagoDirectoAdmin(' + c.id + ', null)">🗑️</button>' :
           '<button class="btn btn-danger btn-sm" onclick="solicitarEliminarElementoCobrador(' + c.id + ', \'pago\')">🗑️ Solicitar</button>';
-
         return '<div style="background:#f8fafc; padding:12px; border-radius:8px; margin-bottom:8px; border:1px solid var(--border); border-left:4px solid var(--success);">' +
-          '<div style="display:flex; justify-content:space-between; font-weight:700; font-size:0.9rem;">' +
-            '<span>👤 ' + c.clienteNombre + '</span>' +
-            '<span style="color:var(--success);">+$' + c.monto.toFixed(2) + '</span>' +
-          '</div>' +
-          '<div style="font-size:0.78rem; color:#475569; margin-top:4px; line-height:1.45;">' +
-            '📅 <strong>' + c.fecha + '</strong> | Cuota: ' + (c.cuotaInfo || 'N/A') + '<br>' +
-            '🚨 Atraso: $' + (c.montoAtraso || 0).toFixed(2) + ' | Mora: $' + (c.mora || 0).toFixed(2) + '<br>' +
-            '💳 ' + (c.tipoPago || 'Efectivo') + ' | Restante: $' + (c.balanceRestante || 0).toFixed(2) + '<br>' +
-            '📝 ' + (c.nota || '') + '<br>' +
-            '🛰️ GPS: ' + (c.gps || 'N/A') +
-          '</div>' +
-          '<div style="display:flex; gap:6px; margin-top:8px; flex-wrap:wrap;">' +
-            '<button class="btn btn-warning btn-sm" onclick="imprimirReciboDirecto(' + c.id + ')">🖨️ Imprimir</button>' +
-            '<button class="btn btn-whatsapp btn-sm" onclick="enviarReciboWhatsAppDirecto(' + c.id + ')">📲 WhatsApp</button>' +
-            btnBorrar +
-          '</div>' +
-        '</div>';
+          '<div style="display:flex; justify-content:space-between; font-weight:700; font-size:0.9rem;"><span>👤 ' + c.clienteNombre + '</span><span style="color:var(--success);">+$' + Number(c.monto || 0).toFixed(2) + '</span></div>' +
+          '<div style="font-size:0.78rem; color:#475569; margin-top:4px; line-height:1.45;">📅 <strong>' + c.fecha + '</strong> | Cuota: ' + (c.cuotaInfo || 'N/A') + '<br>🚨 Atraso: $' + Number(c.montoAtraso || 0).toFixed(2) + ' | Mora: $' + Number(c.mora || 0).toFixed(2) + '<br>💳 ' + (c.tipoPago || 'Efectivo') + ' | Restante: $' + Number(c.balanceRestante || 0).toFixed(2) + '<br>📝 ' + (c.nota || '') + '<br>🛰️ GPS: ' + (c.gps || 'N/A') + '</div>' +
+          '<div style="display:flex; gap:6px; margin-top:8px; flex-wrap:wrap;"><button class="btn btn-warning btn-sm" onclick="imprimirReciboDirecto(' + c.id + ')">🖨️ Imprimir</button><button class="btn btn-whatsapp btn-sm" onclick="enviarReciboWhatsAppDirecto(' + c.id + ')">📲 WhatsApp</button>' + btnBorrar + '</div></div>';
       }).join('');
     }
 
