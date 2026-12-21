@@ -9404,6 +9404,7 @@ window.ocultarFormularioCliente = ocultarFormularioCliente;
         actualizarBadgeSync('ok');
       } catch (errorClienteNube) {
         errorSincronizacionCliente = errorClienteNube;
+        try { pscMarcarTablaPendiente('clientes'); } catch (ePendiente) {}
         console.error('ERROR GUARDANDO CLIENTE EN SUPABASE:', errorClienteNube);
         actualizarBadgeSync('error');
       }
