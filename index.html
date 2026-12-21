@@ -8668,6 +8668,18 @@ window.iniciarPadFirma = iniciarPadFirma;
     // El recibo solo se crea después de que Supabase confirma las tres escrituras.
     generarMiniContrato(nuevoPrestamo.id, true, balancePendiente);
     guardarEnLocalStorageLocal();
+    // Persistir también el comprobante para que siga disponible al recargar el sistema.
+    try {
+      var reciboNube = await supabase.from('prestamos')
+        .update({ comprobanteDesembolso: nuevoPrestamo.comprobanteDesembolso })
+        .eq('id', nuevoPrestamo.id).eq('empresa_id', empresaIdActual)
+        .select('id').single();
+      if (reciboNube.error) throw reciboNube.error;
+      if (!reciboNube.data || String(reciboNube.data.id) !== String(nuevoPrestamo.id)) throw new Error('Supabase no confirmó el guardado del recibo.');
+    } catch (errorGuardarRecibo) {
+      console.error('Renovación confirmada, pero no se pudo persistir el recibo:', errorGuardarRecibo);
+      alert('La renovación quedó confirmada, pero el recibo no pudo guardarse en la nube. Mantén esta sesión abierta y vuelve a intentar reimprimir cuando tengas conexión.');
+    }
     cerrarModalRenovacion();
     if (typeof renderClientes === 'function') renderClientes();
     if (typeof renderListadoGeneral === 'function') renderListadoGeneral();
@@ -10250,13 +10262,33 @@ function limpiarFiltroTablero() {
       renderCobrosGenerales();
     }
 
-    function verReciboDesembolso(prestamoId, imprimir) {
+    async function verReciboDesembolso(prestamoId, imprimir) {
       var p = (prestamosDB || []).find(function(x) { return String(x.id) === String(prestamoId); });
       if (!p) { alert('No se encontró el préstamo.'); return; }
       var comprobante = p.comprobanteDesembolso || {};
       var html = comprobante.html || p.miniContratoHTML;
+
+      // Las renovaciones antiguas pueden tener el préstamo guardado pero no el recibo persistido.
+      if (!html && (p.esRenovacion || p.prestamoAnteriorId)) {
+        generarMiniContrato(p.id, true, Number(p.saldoAnteriorRenovacion) || 0);
+        comprobante = p.comprobanteDesembolso || {};
+        html = comprobante.html || p.miniContratoHTML;
+        if (html && supabase && empresaIdActual) {
+          try {
+            var guardado = await supabase.from('prestamos')
+              .update({ comprobanteDesembolso: comprobante })
+              .eq('id', p.id).eq('empresa_id', empresaIdActual)
+              .select('id').single();
+            if (guardado.error) throw guardado.error;
+            if (!guardado.data || String(guardado.data.id) !== String(p.id)) throw new Error('Supabase no confirmó el archivo del recibo.');
+          } catch (errorRecibo) {
+            console.error('No se pudo persistir el recibo de renovación:', errorRecibo);
+            alert('El recibo se reconstruyó para verlo, pero no se pudo guardar en Supabase. Revisa tu conexión antes de salir.');
+          }
+        }
+      }
       if (!html) {
-        alert('Este préstamo no tiene un recibo guardado. No se generará uno nuevo automáticamente para evitar cambiar la información histórica.');
+        alert('Este préstamo no tiene un recibo guardado y no fue posible reconstruirlo. No se modificó el préstamo.');
         return;
       }
       document.getElementById('ticketContenido').innerHTML = html;
