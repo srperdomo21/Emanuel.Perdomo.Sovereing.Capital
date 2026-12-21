@@ -4658,10 +4658,13 @@ if (headerSpanNombre) {
     }
 
 async function imprimirReciboBluetoothConLogo(texto) {
-  if (!bluetoothCharacteristic) {
-    alert("Primero debes conectar una impresora termica por Bluetooth.");
-    abrirModalImpresoraBluetooth();
-    return;
+  if (!bluetoothCharacteristic || !bluetoothDevice || !bluetoothDevice.gatt || !bluetoothDevice.gatt.connected) {
+    var reconectada = await reconectarImpresoraBluetooth(false);
+    if (!reconectada) {
+      abrirModalImpresoraBluetooth();
+      alert('No hay una impresora autorizada disponible. Pulsa “Buscar y Conectar Impresora” para elegirla.');
+      return;
+    }
   }
   var encoder = new TextEncoder();
   var pausa = function(ms) { return new Promise(function(resolve) { setTimeout(resolve, ms); }); };
