@@ -8923,8 +8923,10 @@ document.getElementById('recMora').innerText = pago.mora.toFixed(2);
       document.getElementById('recFechaInicio').innerText = prestamo ? (prestamo.fechaInicio || 'N/A') : 'N/A';
       document.getElementById('recFechaTermino').innerText = prestamo ? (prestamo.fechaTermino || 'N/A') : 'N/A';
       document.getElementById('recNota').innerText = (pago.nota || '') + (pago.tipoPago === 'Depósito' ? '\nBanco: '+(pago.bancoDeposito||'N/D')+'\nTransferencia: '+(pago.numeroDeposito||'N/D')+'\nDepositante: '+(pago.nombreDepositante||'N/D') : '');
-      // Datos exclusivos de la imagen de WhatsApp; la salida Bluetooth no se modifica.
-      document.getElementById('recNotaCorta').innerText = pago.nota || 'Pago de cuota';
+      // Identificar claramente el movimiento en el recibo. La cancelación por renovación no es efectivo cobrado.
+      var esCancelacionRenovacion = String(pago.tipoPago || '').toLowerCase() === 'renovacion';
+      var etiquetaMovimientoRecibo = esCancelacionRenovacion ? '🔵 SALDO CANCELADO POR RENOVACIÓN' : '🟢 COBRO RECIBIDO';
+      document.getElementById('recNotaCorta').innerText = etiquetaMovimientoRecibo + (pago.nota ? ' · ' + pago.nota : '');
       var prestamoSaldadoRecibo = !!(prestamo && (prestamo.estado === 'Finalizado' || prestamo.estado === 'Saldado' || Number(prestamo.balancePendiente) <= 0 || Number(pago.balanceRestante) <= 0));
       var estadoReciboEl = document.getElementById('recEstadoPrestamo');
       estadoReciboEl.style.display = prestamoSaldadoRecibo ? 'block' : 'none';
