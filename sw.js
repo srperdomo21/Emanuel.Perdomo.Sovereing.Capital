@@ -1,4 +1,4 @@
-const CACHE_NAME = 'perdomo-app-v23';   // versión de caché actual
+const CACHE_NAME = 'perdomo-app-v24';   // versión de caché actual
 const urlsToCache = [
   './',
   './index.html',
