@@ -1599,7 +1599,7 @@ body.psc-client-profile-active > nav.no-print{display:none!important}
         <div class="login-secure-badge">Acceso cifrado · Roles por empresa</div>
         <h2>PERDOMO SOVEREIGN CAPITAL</h2>
         <p class="login-subtitle">Acceso seguro · Escribe tu usuario o cédula y contraseña</p>
-        <form onsubmit="realizarLogin(event)" style="text-align:left;">
+        <form id="pscLoginForm" onsubmit="realizarLogin(event)" style="text-align:left;">
           <div class="form-group">
             <label>Usuario o cédula</label>
             <input type="text" id="loginUsuario" required maxlength="80" autocomplete="username" placeholder="Usuario del personal o cédula del cliente" style="width:100%;box-sizing:border-box;margin:0;padding:12px 14px;border:1.5px solid #e2e8f0;border-radius:12px;font-size:.95rem;background:#f8fafc;color:#0f172a;">
@@ -1609,7 +1609,7 @@ body.psc-client-profile-active > nav.no-print{display:none!important}
             <label>Contraseña</label>
             <div style="display:flex; gap:8px; align-items:center;">
               <input type="password" id="loginPassword" required placeholder="Tu clave segura" autocomplete="current-password" style="flex:1; margin:0; padding:12px 14px; border:1.5px solid #e2e8f0; border-radius:12px; font-size:0.95rem; background:#f8fafc; color:#0f172a;">
-              <button type="button" id="btnTogglePassword" aria-label="Mostrar contraseña" aria-pressed="false" onclick="toggleLoginPassword(event)" style="margin:0; padding:0; width:48px; height:48px; min-width:48px; font-size:1.25rem; line-height:1; background:#10243f; color:#fff; border:1px solid #d4af37; border-radius:12px; cursor:pointer; flex:0 0 48px; display:flex; align-items:center; justify-content:center; position:relative; z-index:2;" title="Mostrar contraseña">VER</button>
+              <button type="button" id="btnTogglePassword" aria-label="Mostrar contraseña" aria-pressed="false" onclick="(function(b){var i=document.getElementById('loginPassword');if(!i)return;var show=i.type==='password';i.type=show?'text':'password';b.textContent=show?'🙈 OCULTAR':'👁 VER';b.setAttribute('aria-label',show?'Ocultar contraseña':'Mostrar contraseña');b.setAttribute('aria-pressed',show?'true':'false');})(this)" style="margin:0; padding:0 8px; width:88px; height:48px; min-width:88px; font-size:0.82rem; font-weight:800; line-height:1; background:#10243f; color:#fff; border:2px solid #d4af37; border-radius:12px; cursor:pointer; flex:0 0 88px; display:flex; align-items:center; justify-content:center; position:relative; z-index:5; visibility:visible; opacity:1;" title="Mostrar contraseña">👁 VER</button>
             </div>
           </div>
 
@@ -11255,7 +11255,7 @@ window.pscCargarEmpresasLogin = pscCargarEmpresasLogin;
     // Service Worker REAL (Conectado al archivo sw.js)
 if ('serviceWorker' in navigator) {
   window.addEventListener('load', function() {
-    navigator.serviceWorker.register('sw.js').then(function(reg) {
+    navigator.serviceWorker.register('./sw.js', { updateViaCache: 'none' }).then(function(reg) {
       console.log('✅ Service Worker registrado correctamente.');
     }).catch(function(err) {
       console.warn('⚠️ Error al registrar Service Worker:', err);
