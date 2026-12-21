@@ -4481,6 +4481,107 @@ if (headerSpanNombre) {
     function cerrarModalImpresoraBluetooth() {
       document.getElementById('modalImpresoraBox').style.display = 'none';
     }
+    // Preferencias del recibo térmico, independientes para cada empresa.
+    var logoReciboImpresoraTemporal = null;
+    function obtenerClaveConfiguracionRecibo() {
+      var empresa = (empresaIdActual || empresaActual || 'empresa').toString();
+      return 'psc_config_recibo_impresora_' + empresa.replace(/[^a-zA-Z0-9_-]/g, '_');
+    }
+    function obtenerConfiguracionReciboImpresora() {
+      var defecto = {
+        encabezado: 'PERDOMO SOVEREIGN CAPITAL\\nSan Francisco de Macoris | Tel: 849-581-9150',
+        pie: 'No somos responsables de dinero entregado sin recibo.\\nGracias por su pago!',
+        logo: ''
+      };
+      try {
+        var guardado = JSON.parse(localStorage.getItem(obtenerClaveConfiguracionRecibo()) || '{}');
+        return Object.assign(defecto, guardado || {});
+      } catch (e) { return defecto; }
+    }
+    function cargarConfiguracionReciboEnFormulario() {
+      var cfg = obtenerConfiguracionReciboImpresora();
+      var encabezado = document.getElementById('configReciboEncabezado');
+      var pie = document.getElementById('configReciboPie');
+      if (encabezado) encabezado.value = cfg.encabezado;
+      if (pie) pie.value = cfg.pie;
+      logoReciboImpresoraTemporal = cfg.logo || '';
+      actualizarVistaPreviaLogoRecibo();
+    }
+    function actualizarVistaPreviaLogoRecibo() {
+      var img = document.getElementById('configReciboLogoPreview');
+      var estado = document.getElementById('configReciboLogoEstado');
+      var cfg = obtenerConfiguracionReciboImpresora();
+      var src = logoReciboImpresoraTemporal || cfg.logo;
+      if (img) {
+        if (src) { img.src = src; img.style.display = 'block'; }
+        else { img.removeAttribute('src'); img.style.display = 'none'; }
+      }
+      if (estado) estado.textContent = src ? 'Logo personalizado listo para imprimir.' : 'Se usará el logo de la empresa activa.';
+    }
+    function prepararLogoImpresora(event) {
+      var archivo = event && event.target && event.target.files ? event.target.files[0] : null;
+      if (!archivo) return;
+      if (!/^image\\/(png|jpeg|webp)$/.test(archivo.type)) {
+        alert('Selecciona una imagen PNG, JPG o WEBP.');
+        event.target.value = '';
+        return;
+      }
+      var lector = new FileReader();
+      lector.onload = function() {
+        var imagen = new Image();
+        imagen.onload = function() {
+          var escala = Math.min(1, 720 / imagen.naturalWidth);
+          var canvas = document.createElement('canvas');
+          canvas.width = Math.max(1, Math.round(imagen.naturalWidth * escala));
+          canvas.height = Math.max(1, Math.round(imagen.naturalHeight * escala));
+          var ctx = canvas.getContext('2d');
+          ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, canvas.width, canvas.height);
+          ctx.drawImage(imagen, 0, 0, canvas.width, canvas.height);
+          logoReciboImpresoraTemporal = canvas.toDataURL('image/png');
+          actualizarVistaPreviaLogoRecibo();
+        };
+        imagen.onerror = function() { alert('No se pudo leer la imagen del logo.'); };
+        imagen.src = lector.result;
+      };
+      lector.onerror = function() { alert('No se pudo abrir el archivo seleccionado.'); };
+      lector.readAsDataURL(archivo);
+    }
+    function guardarConfiguracionRecibo() {
+      var encabezado = document.getElementById('configReciboEncabezado');
+      var pie = document.getElementById('configReciboPie');
+      var cfg = {
+        encabezado: encabezado ? encabezado.value.trim() : '',
+        pie: pie ? pie.value.trim() : '',
+        logo: logoReciboImpresoraTemporal || ''
+      };
+      try {
+        localStorage.setItem(obtenerClaveConfiguracionRecibo(), JSON.stringify(cfg));
+        alert('Configuración del recibo guardada para esta empresa en este dispositivo.');
+      } catch (e) {
+        alert('No se pudo guardar. Reduce el tamaño del logo e inténtalo de nuevo.');
+        return;
+      }
+      actualizarVistaPreviaLogoRecibo();
+    }
+    function quitarLogoPersonalizadoImpresora() {
+      logoReciboImpresoraTemporal = '';
+      var input = document.getElementById('configReciboLogoFile');
+      if (input) input.value = '';
+      var cfg = obtenerConfiguracionReciboImpresora();
+      cfg.logo = '';
+      try { localStorage.setItem(obtenerClaveConfiguracionRecibo(), JSON.stringify(cfg)); }
+      catch (e) { alert('No se pudo actualizar la configuración del logo.'); }
+      actualizarVistaPreviaLogoRecibo();
+    }
+    function obtenerEncabezadoImpresionRecibo() {
+      var cfg = obtenerConfiguracionReciboImpresora();
+      return (cfg.encabezado || '').trim() || 'PERDOMO SOVEREIGN CAPITAL\\nSan Francisco de Macoris | Tel: 849-581-9150';
+    }
+    function obtenerPieImpresionRecibo() {
+      var cfg = obtenerConfiguracionReciboImpresora();
+      return (cfg.pie || '').trim() || 'No somos responsables de dinero entregado sin recibo.\\nGracias por su pago!';
+    }
+
 
     // ========== SOPORTE WHATSAPP ==========
     function obtenerTelefonoSoporte() {
