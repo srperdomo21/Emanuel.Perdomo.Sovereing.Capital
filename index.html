@@ -4661,102 +4661,114 @@ async function imprimirReciboBluetoothConLogo(texto) {
     var reconectada = await reconectarImpresoraBluetooth(false);
     if (!reconectada) {
       abrirModalImpresoraBluetooth();
-      alert('No hay una impresora autorizada disponible. Pulsa “Buscar y Conectar Impresora” para elegirla.');
+      alert('No hay una impresora autorizada disponible. Conecta la JACL-P280 y vuelve a imprimir.');
       return;
     }
   }
-  var encoder = new TextEncoder();
-  var pausa = function(ms) { return new Promise(function(resolve) { setTimeout(resolve, ms); }); };
 
-  // Carga el logo antes de dibujarlo. Si el logo de la empresa falla,
-  // utiliza el logo local de respaldo sin modificar la identidad guardada.
-  async function cargarImagenLogo(src) {
-    return new Promise(function(resolve, reject) {
-      var imagen = new Image();
-      var terminado = false;
-      var temporizador = setTimeout(function() {
-        if (!terminado) { terminado = true; reject(new Error('Tiempo agotado al cargar el logo')); }
-      }, 5000);
-      imagen.onload = function() {
-        if (terminado) return;
-        terminado = true; clearTimeout(temporizador);
-        if (imagen.naturalWidth > 0 && imagen.naturalHeight > 0) resolve(imagen);
-        else reject(new Error('El logo no tiene dimensiones válidas'));
-      };
-      imagen.onerror = function() {
-        if (terminado) return;
-        terminado = true; clearTimeout(temporizador);
-        reject(new Error('No se pudo cargar el archivo del logo'));
-      };
-      // Debe establecerse antes de src para permitir canvas cuando el servidor lo autorice.
-      imagen.crossOrigin = 'anonymous';
-      imagen.src = src;
-      if (imagen.complete && imagen.naturalWidth > 0) {
-        terminado = true; clearTimeout(temporizador); resolve(imagen);
+  var pausa = function(ms) { return new Promise(function(resolve) { setTimeout(resolve, ms); }); };
+  var encoder = new TextEncoder();
+
+  // La P280 recibe datos ESC/POS por Bluetooth. Se usan bloques pequeños
+  // para evitar superar el tamaño de escritura permitido por el canal BLE.
+  async function escribirBluetoothEnBloques(datos, tamanoBloque) {
+    var bloque = tamanoBloque || 20;
+    for (var p = 0; p < datos.length; p += bloque) {
+      var parte = datos.slice(p, Math.min(p + bloque, datos.length));
+      if (bluetoothCharacteristic.writeValueWithResponse) {
+        await bluetoothCharacteristic.writeValueWithResponse(parte);
+      } else if (bluetoothCharacteristic.writeValueWithoutResponse) {
+        await bluetoothCharacteristic.writeValueWithoutResponse(parte);
+      } else {
+        await bluetoothCharacteristic.writeValue(parte);
       }
+      await pausa(12);
+    }
+  }
+
+  function esperarImagen(img) {
+    return new Promise(function(resolve, reject) {
+      if (img.complete) {
+        if (img.naturalWidth > 0 && img.naturalHeight > 0) resolve(img);
+        else reject(new Error('El logo de la empresa no se pudo cargar.'));
+        return;
+      }
+      var limite = setTimeout(function() {
+        limpiar();
+        reject(new Error('Tiempo agotado cargando el logo de la empresa.'));
+      }, 8000);
+      function limpiar() {
+        clearTimeout(limite);
+        img.removeEventListener('load', alCargar);
+        img.removeEventListener('error', alFallar);
+      }
+      function alCargar() { limpiar(); resolve(img); }
+      function alFallar() { limpiar(); reject(new Error('No se pudo cargar el logo de la empresa.')); }
+      img.addEventListener('load', alCargar, { once: true });
+      img.addEventListener('error', alFallar, { once: true });
     });
   }
 
   try {
-    await bluetoothCharacteristic.writeValue(new Uint8Array([0x1B, 0x40]));
+    await escribirBluetoothEnBloques(new Uint8Array([0x1B, 0x40]), 20);
     await pausa(100);
 
     var logoElement = document.getElementById('imgReciboLogo');
-    var fuentesLogo = [];
-    if (logoElement && logoElement.getAttribute('src')) fuentesLogo.push(logoElement.getAttribute('src'));
-    if (!fuentesLogo.includes('./Logosv.png')) fuentesLogo.push('./Logosv.png');
-    if (!fuentesLogo.includes('Logosv.png')) fuentesLogo.push('Logosv.png');
+    if (!logoElement) throw new Error('No se encontró el logo configurado para esta empresa.');
 
-    var imagenLogo = null;
-    for (var n = 0; n < fuentesLogo.length && !imagenLogo; n++) {
-      try { imagenLogo = await cargarImagenLogo(fuentesLogo[n]); }
-      catch (errorCargaLogo) { console.warn('Falló una fuente del logo:', fuentesLogo[n], errorCargaLogo); }
-    }
+    // Se imprime el logo que ya muestra el recibo (logo de la empresa activa).
+    // No se sustituye silenciosamente por el logo de otra empresa.
+    await esperarImagen(logoElement);
 
-    if (imagenLogo) {
-      try {
-        var ancho = 384;
-        var alto = Math.max(1, Math.round(imagenLogo.naturalHeight * ancho / imagenLogo.naturalWidth));
-        alto = Math.min(alto, 240);
-        var canvas = document.createElement('canvas');
-        canvas.width = ancho; canvas.height = alto;
-        var ctx = canvas.getContext('2d', { willReadFrequently: true });
-        if (!ctx) throw new Error('No se pudo crear el canvas del logo');
-        ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, ancho, alto);
-        ctx.drawImage(imagenLogo, 0, 0, ancho, alto);
-        var pixels = ctx.getImageData(0, 0, ancho, alto).data;
-        var bytesPorFila = Math.ceil(ancho / 8);
-        var raster = new Uint8Array(bytesPorFila * alto);
-        for (var y = 0; y < alto; y++) for (var x = 0; x < ancho; x++) {
-          var k = (y * ancho + x) * 4;
-          var gris = (pixels[k] * 299 + pixels[k + 1] * 587 + pixels[k + 2] * 114) / 1000;
-          if (gris < 170) raster[y * bytesPorFila + Math.floor(x / 8)] |= (0x80 >> (x % 8));
-        }
-        // ESC/POS GS v 0: imagen monocromática, seguida del texto del recibo.
-        await bluetoothCharacteristic.writeValue(new Uint8Array([0x1D,0x76,0x30,0x00,bytesPorFila & 255,(bytesPorFila >> 8) & 255,alto & 255,(alto >> 8) & 255]));
-        for (var i = 0; i < raster.length; i += 180) {
-          await bluetoothCharacteristic.writeValue(raster.slice(i, Math.min(i + 180, raster.length)));
-          await pausa(35);
-        }
-        await bluetoothCharacteristic.writeValue(encoder.encode('\n\n'));
-        await pausa(150);
-      } catch (errorLogo) {
-        console.warn('No se pudo convertir o enviar el logo; se continuará con el texto:', errorLogo);
+    var anchoPapel = 384;
+    var anchoLogo = 360;
+    var altoMaximo = 200;
+    var escala = Math.min(anchoLogo / logoElement.naturalWidth, altoMaximo / logoElement.naturalHeight);
+    var dibujoAncho = Math.max(1, Math.round(logoElement.naturalWidth * escala));
+    var dibujoAlto = Math.max(1, Math.round(logoElement.naturalHeight * escala));
+    var canvas = document.createElement('canvas');
+    canvas.width = anchoPapel;
+    canvas.height = dibujoAlto + 8;
+    var ctx = canvas.getContext('2d', { willReadFrequently: true });
+    if (!ctx) throw new Error('No se pudo preparar la imagen del logo.');
+    ctx.fillStyle = '#fff';
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    ctx.imageSmoothingEnabled = true;
+    ctx.imageSmoothingQuality = 'high';
+    ctx.drawImage(logoElement, Math.round((anchoPapel - dibujoAncho) / 2), 4, dibujoAncho, dibujoAlto);
+
+    // Convertir a blanco y negro: 1 bit por punto, compatible con ESC/POS.
+    var pixeles = ctx.getImageData(0, 0, canvas.width, canvas.height).data;
+    var bytesPorFila = Math.ceil(anchoPapel / 8);
+    var raster = new Uint8Array(bytesPorFila * canvas.height);
+    for (var y = 0; y < canvas.height; y++) {
+      for (var x = 0; x < anchoPapel; x++) {
+        var k = (y * anchoPapel + x) * 4;
+        var gris = (pixeles[k] * 299 + pixeles[k + 1] * 587 + pixeles[k + 2] * 114) / 1000;
+        if (gris < 170) raster[y * bytesPorFila + Math.floor(x / 8)] |= (0x80 >> (x % 8));
       }
-    } else {
-      console.warn('No se encontró un logo cargable; se imprimirá el recibo sin imagen.');
     }
 
-    var lineas = limpiarTextoParaImpresora(texto).split('\n');
-    for (var j = 0; j < lineas.length; j++) {
-      await bluetoothCharacteristic.writeValue(encoder.encode(lineas[j] + '\n'));
-      await pausa(55);
-    }
-    await bluetoothCharacteristic.writeValue(encoder.encode('\n\n\n\n'));
-    alert(imagenLogo ? 'Recibo enviado a la impresora.' : 'Recibo enviado. No se pudo cargar el logo; revisa el archivo Logosv.png.');
+    // Centrar el gráfico y enviarlo en bloques BLE seguros.
+    await escribirBluetoothEnBloques(new Uint8Array([0x1B, 0x61, 0x01]), 20);
+    var comandoImagen = new Uint8Array([
+      0x1D, 0x76, 0x30, 0x00,
+      bytesPorFila & 255, (bytesPorFila >> 8) & 255,
+      canvas.height & 255, (canvas.height >> 8) & 255
+    ]);
+    await escribirBluetoothEnBloques(comandoImagen, 20);
+    await escribirBluetoothEnBloques(raster, 20);
+    await escribirBluetoothEnBloques(encoder.encode('\n\n'), 20);
+    await pausa(180);
+    await escribirBluetoothEnBloques(new Uint8Array([0x1B, 0x61, 0x00]), 20);
+
+    // El texto también se divide en bloques para que no se corte por el límite BLE.
+    var textoLimpio = limpiarTextoParaImpresora(texto);
+    await escribirBluetoothEnBloques(encoder.encode(textoLimpio + '\n\n\n\n'), 20);
+    alert('Recibo enviado con el logo de la empresa. Si no aparece, revisa que el logo esté cargado en la ficha de la empresa.');
   } catch (error) {
-    console.error(error);
-    alert('Error al imprimir el recibo por Bluetooth: ' + error.message);
+    console.error('Error imprimiendo recibo con logo en JACL-P280:', error);
+    alert('No se pudo imprimir el recibo con el logo: ' + error.message + '\nNo se imprimió el recibo incompleto. Verifica la conexión Bluetooth y el logo de la empresa.');
   }
 }
 
