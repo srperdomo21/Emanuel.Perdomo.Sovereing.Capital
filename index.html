@@ -8043,7 +8043,13 @@ window.iniciarPadFirma = iniciarPadFirma;
             '<div style="font-size:0.72rem;color:#64748b;margin-top:4px;">' + escaparTextoCliente(r.detalle || '') + '</div>';
           })() +
         '</div>' +
-      '</div>' + '<div class="psc-profile-section-title"><span>▤</span> Historial de Préstamos</div>';
+      '</div>' +
+      '<div class="psc-client-profile-actions" style="display:flex;flex-wrap:wrap;gap:9px;margin:12px 0 18px;padding:12px;background:#fff;border:1px solid #dbe4f0;border-radius:16px;box-shadow:0 4px 14px rgba(16,38,75,.06);">' +
+        '<button type="button" class="btn btn-primary btn-sm" style="flex:1 1 145px;min-height:42px;border-radius:10px;" onclick="editarCliente(' + cliente.id + ')">✏️ Editar cliente</button>' +
+        '<button type="button" class="btn btn-danger btn-sm" style="flex:1 1 145px;min-height:42px;border-radius:10px;" onclick="eliminarCliente(' + cliente.id + ')">🗑️ Eliminar cliente</button>' +
+        '<button type="button" class="btn btn-secondary btn-sm" style="flex:1 1 145px;min-height:42px;border-radius:10px;background:#1e3a8a;color:#fff;" onclick="verHistorialPrestamosCliente(' + cliente.id + ')">📚 Historial de préstamo</button>' +
+      '</div>' +
+      '<div class="psc-profile-section-title"><span>▤</span> Historial de Préstamos</div>';
 
     if(prestamosCliente.length === 0) {
       html += '<div class="card" style="text-align: center; padding: 25px;">' +
