@@ -4793,8 +4793,6 @@ if (headerSpanNombre) {
       enviarComandosBluetooth(ticketPrueba);
     }
 
-async 
-
 function pscCrearLogoMonocromo(imagen) {
   return new Promise(function(resolve,reject){
     try {
@@ -4838,9 +4836,8 @@ function pscCrearLogoMonocromo(imagen) {
  }
  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',prepararVistaLogo);else prepararVistaLogo();
 })();
-</script>
 
-function imprimirReciboBluetoothConLogo(texto) {
+async function imprimirReciboBluetoothConLogo(texto) {
   if (!bluetoothCharacteristic || !bluetoothDevice || !bluetoothDevice.gatt || !bluetoothDevice.gatt.connected) {
     var reconectada = await reconectarImpresoraBluetooth(false);
     if (!reconectada) {
