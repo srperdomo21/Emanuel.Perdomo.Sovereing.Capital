@@ -4355,6 +4355,17 @@ const resultados = resultadosRaw.map((r, i) => {
       }
     }
 
+// Evita que valores incompletos o corruptos de cuota se muestren en el historial.
+window.pscCuotaInfoLegible = function(valor) {
+  if (valor === null || valor === undefined) return '';
+  var texto = String(valor).trim();
+  if (!texto || /\b(null|undefined|nan)\b/i.test(texto)) return '';
+  if (/^(?:n\/a|no disponible|no especificada)$/i.test(texto)) return '';
+  if (/^0\s*(?:a|al)\s*0\s*(?:de)?\s*0$/i.test(texto)) return '';
+  return texto;
+};
+
+
     function aplicarTemaEmpresa(empObjDirecto) {
   var emp = empObjDirecto || empresasGlobalesDB.find(function(e) { return e.nombre === empresaActual; });
   
@@ -4375,15 +4386,6 @@ const resultados = resultadosRaw.map((r, i) => {
 
   // Identidad visual de la empresa activa: sistema, login, contrato y todos los recibos.
   // Usar siempre el logo guardado en la fila de empresas de Supabase.
-// Evita que valores incompletos o corruptos de cuota se muestren en el historial.
-window.pscCuotaInfoLegible = function(valor) {
-  if (valor === null || valor === undefined) return '';
-  var texto = String(valor).trim();
-  if (!texto || /\b(null|undefined|nan)\b/i.test(texto)) return '';
-  if (/^(?:n\/a|no disponible|no especificada)$/i.test(texto)) return '';
-  if (/^0\s*(?:a|al)\s*0\s*(?:de)?\s*0$/i.test(texto)) return '';
-  return texto;
-};
   var logoSrc = (emp.logo && String(emp.logo).trim()) ? emp.logo : 'Logosv.png';
   var esPerdomoSovereign = /perdomo\s+sovereign\s+capital/i.test(String(emp.nombre || ''));
   window.pscForzarLogoOficialRecibo = esPerdomoSovereign;
@@ -13677,7 +13679,7 @@ function verDetalleCuadre(id) {
       tbody.innerHTML = c.detalles.map(function(d) {
         return '<tr>' +
           '<td style="padding:10px; border-bottom:1px solid var(--border);">' + d.clienteNombre + '</td>' +
-          '<td style="padding:10px; border-bottom:1px solid var(--border);">' + (d.cuotaInfo || '-') + '</td>' +
+          '<td style="padding:10px; border-bottom:1px solid var(--border);">' + (window.pscCuotaInfoLegible(d.cuotaInfo) || '-') + '</td>' +
           '<td style="padding:10px; border-bottom:1px solid var(--border);">' + (d.tipoPago || 'Efectivo') + '</td>' +
           '<td style="padding:10px; border-bottom:1px solid var(--border); text-align:right; font-weight:700;">$' + parseFloat(d.monto || 0).toFixed(2) + '</td>' +
         '</tr>';
