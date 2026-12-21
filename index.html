@@ -4794,7 +4794,7 @@ if (headerSpanNombre) {
     }
 
 async 
-<script id="psc-logo-termico-helper">
+
 function pscCrearLogoMonocromo(imagen) {
   return new Promise(function(resolve,reject){
     try {
@@ -5047,7 +5047,7 @@ function imprimirReciboBluetoothConLogo(texto) {
         lineas.push(pscFilaTicket('Depositante', pscTextoTicket('recDepositante')).trim());
       }
       lineas.push('================================', pie, '', ' ');
-      imprimirReciboBluetoothConLogo(lineas.filter(function(x){return x !== '';}).join('\\n'));
+      imprimirReciboBluetoothConLogo(lineas.map(function(x){return String(x).replace(/\\\\n$/,'');}).filter(function(x){return x !== '';}).join('\\n'));
     }
     function verificarModalidadNuevo() {
       var plazo = document.getElementById('pPlazo').value;
