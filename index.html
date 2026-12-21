@@ -5203,7 +5203,8 @@ async function sincronizarTablaCompleta(nombreTabla, arrayLocal) {
       'monto','gastoCierre','montoNeto','tasa','plazo','numCuotas','valorCuota',
       'totalPagar','balancePendiente','fechaInicio','fechaTermino','fotoConfirmacion',
       'firma','estado','lat','lng','precision','moraManualFija','solicitud_id',
-      'fotoConfirmaciones','calendarioPagos','comprobanteDesembolso'
+      'fotoConfirmaciones','calendarioPagos','comprobanteDesembolso',
+      'esRenovacion','prestamoAnteriorId','saldoAnteriorRenovacion','fechaOperacion','miniContratoHTML'
     ];
     const columnasPorTabla = nombreTabla === 'cobros' ? columnasCobro
       : (nombreTabla === 'prestamos' ? columnasPrestamo : null);
