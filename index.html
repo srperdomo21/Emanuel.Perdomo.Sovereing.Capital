@@ -4454,6 +4454,10 @@ if (headerSpanNombre) {
 
     function abrirModalImpresoraBluetooth() {
       document.getElementById('modalImpresoraBox').style.display = 'flex';
+      reconectarImpresoraBluetooth(false).then(function(ok) {
+        var estado = document.getElementById('estadoBluetoothLbl');
+        if (!ok && estado) { estado.innerText = 'Desconectada · pulsa Buscar y Conectar'; estado.style.color = 'var(--warning)'; }
+      }).catch(function(error) { console.warn('Estado impresora:', error); });
     }
 
     function cerrarModalImpresoraBluetooth() {
@@ -4496,49 +4500,89 @@ if (headerSpanNombre) {
       alert('✅ Número de soporte actualizado correctamente.\nNuevo número: ' + nuevo);
     }
 
+    async function conectarDispositivoBluetooth(device) {
+      if (!device) throw new Error('No se seleccionó ninguna impresora.');
+      bluetoothDevice = device;
+      var estado = document.getElementById('estadoBluetoothLbl');
+      var nombre = document.getElementById('nombreImpresoraLbl');
+      if (nombre) nombre.innerText = device.name || 'Impresora Bluetooth';
+      if (estado) { estado.innerText = 'Conectando…'; estado.style.color = 'var(--warning)'; }
+
+      if (!device.gatt) throw new Error('El dispositivo no ofrece conexión GATT. Algunas impresoras Bluetooth clásicas requieren el APK y un complemento nativo compatible.');
+      var server = device.gatt.connected ? device.gatt : await device.gatt.connect();
+      var services = await server.getPrimaryServices();
+      bluetoothCharacteristic = null;
+      for (var i = 0; i < services.length && !bluetoothCharacteristic; i++) {
+        var characteristics = await services[i].getCharacteristics();
+        for (var j = 0; j < characteristics.length; j++) {
+          var ch = characteristics[j];
+          if (ch.properties.write || ch.properties.writeWithoutResponse) {
+            bluetoothCharacteristic = ch;
+            break;
+          }
+        }
+      }
+      if (!bluetoothCharacteristic) throw new Error('Se conectó el dispositivo, pero no se encontró un canal de impresión compatible.');
+      try { localStorage.setItem('psc_impresora_bt_id', device.id); } catch(e) {}
+      device.addEventListener('gattserverdisconnected', function() {
+        bluetoothCharacteristic = null;
+        var st = document.getElementById('estadoBluetoothLbl');
+        if (st) { st.innerText = 'Desconectada'; st.style.color = 'var(--danger)'; }
+      });
+      if (estado) { estado.innerText = 'Conectada'; estado.style.color = 'var(--success)'; }
+      return true;
+    }
+
+    async function reconectarImpresoraBluetooth(solicitarSeleccion) {
+      if (bluetoothCharacteristic && bluetoothDevice && bluetoothDevice.gatt && bluetoothDevice.gatt.connected) return true;
+      if (!navigator.bluetooth) return false;
+      // Reutiliza dispositivos que el usuario ya autorizó previamente, sin mostrar otro selector.
+      if (typeof navigator.bluetooth.getDevices === 'function') {
+        try {
+          var autorizados = await navigator.bluetooth.getDevices();
+          var idGuardado = '';
+          try { idGuardado = localStorage.getItem('psc_impresora_bt_id') || ''; } catch(e) {}
+          var device = autorizados.find(function(d) { return idGuardado && d.id === idGuardado; });
+          if (!device && autorizados.length === 1) device = autorizados[0];
+          if (device) {
+            await conectarDispositivoBluetooth(device);
+            return true;
+          }
+        } catch(errorReconexion) {
+          console.warn('Reconexión automática Bluetooth:', errorReconexion);
+        }
+      }
+      if (solicitarSeleccion) {
+        await conectarImpresoraBluetooth();
+        return !!bluetoothCharacteristic;
+      }
+      return false;
+    }
+
     async function conectarImpresoraBluetooth() {
       if (!navigator.bluetooth) {
-        alert("Tu navegador o dispositivo no soporta Web Bluetooth. Usa Google Chrome para Android o PC.");
+        alert('Este navegador no permite Web Bluetooth. Usa Chrome actualizado o la versión APK con soporte Bluetooth.');
         return;
       }
       try {
-        document.getElementById('estadoBluetoothLbl').innerText = 'Buscando...';
-        document.getElementById('estadoBluetoothLbl').style.color = 'var(--warning)';
-
-        const device = await navigator.bluetooth.requestDevice({
+        var estado = document.getElementById('estadoBluetoothLbl');
+        if (estado) { estado.innerText = 'Buscando impresoras…'; estado.style.color = 'var(--warning)'; }
+        // El selector del sistema operativo requiere una acción directa del usuario.
+        var device = await navigator.bluetooth.requestDevice({
           acceptAllDevices: true,
-          optionalServices: ['000018f0-0000-1000-8000-00805f9b34fb', '0000ff00-0000-1000-8000-00805f9b34fb', 'e7810a71-73ae-499d-8c15-faa9aef0c3f2']
+          optionalServices: [
+            '000018f0-0000-1000-8000-00805f9b34fb',
+            '0000ff00-0000-1000-8000-00805f9b34fb',
+            'e7810a71-73ae-499d-8c15-faa9aef0c3f2'
+          ]
         });
-
-        bluetoothDevice = device;
-        document.getElementById('nombreImpresoraLbl').innerText = device.name || 'Impresora Bluetooth';
-        
-        const server = await device.gatt.connect();
-        const services = await server.getPrimaryServices();
-        
-        for (const service of services) {
-          const characteristics = await service.getCharacteristics();
-          for (const characteristic of characteristics) {
-            if (characteristic.properties.write || characteristic.properties.writeWithoutResponse) {
-              bluetoothCharacteristic = characteristic;
-              break;
-            }
-          }
-          if (bluetoothCharacteristic) break;
-        }
-
-        if (bluetoothCharacteristic) {
-          document.getElementById('estadoBluetoothLbl').innerText = 'Conectada';
-          document.getElementById('estadoBluetoothLbl').style.color = 'var(--success)';
-          alert("Impresora Bluetooth conectada con exito!");
-        } else {
-          alert("Se conecto al dispositivo pero no se encontro canal de escritura compatible.");
-        }
+        await conectarDispositivoBluetooth(device);
+        alert('Impresora Bluetooth conectada correctamente.');
       } catch (error) {
         console.error(error);
-        document.getElementById('estadoBluetoothLbl').innerText = 'Error / Desconectada';
-        document.getElementById('estadoBluetoothLbl').style.color = 'var(--danger)';
-        alert("Error al conectar con la impresora: " + error.message);
+        var estadoError = document.getElementById('estadoBluetoothLbl');
+        if (estadoError) { estadoError.innerText = 'Error / Desconectada'; estadoError.style.color = 'var(--danger)'; }
+        if (error && error.name !== 'NotFoundError') alert('No se pudo conectar la impresora: ' + error.message);
       }
     }
 
@@ -4554,12 +4598,15 @@ if (headerSpanNombre) {
 
     
     async function enviarComandosBluetooth(texto) {
-  if (!bluetoothCharacteristic) {
-    alert("Primero debes conectar una impresora termica por Bluetooth.");
-    abrirModalImpresoraBluetooth();
-    return;
-  }
   try {
+    if (!bluetoothCharacteristic || !bluetoothDevice || !bluetoothDevice.gatt || !bluetoothDevice.gatt.connected) {
+      var reconectada = await reconectarImpresoraBluetooth(false);
+      if (!reconectada) {
+        abrirModalImpresoraBluetooth();
+        alert('No hay una impresora autorizada disponible. Pulsa “Buscar y Conectar Impresora” para elegirla.');
+        return;
+      }
+    }
     // 1. Comando de inicialización (ESC @)
     const initCommand = new Uint8Array([0x1B, 0x40]);
     await bluetoothCharacteristic.writeValue(initCommand);
