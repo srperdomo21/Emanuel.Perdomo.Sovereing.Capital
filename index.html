@@ -3650,6 +3650,24 @@ body.psc-client-profile-active > nav.no-print{display:none!important}
         <p style="margin-top:4px;">Dispositivo: <strong id="nombreImpresoraLbl">Ninguno</strong></p>
       </div>
 
+      <div style="border:1px solid #d7dfeb;border-radius:10px;padding:12px;margin:14px 0;background:#f8fafc;">
+        <h4 style="margin:0 0 10px;color:#0b2852;">🧾 Personalizar recibo térmico</h4>
+        <label style="display:block;font-weight:700;margin:8px 0 5px;">Principio del recibo</label>
+        <textarea id="configReciboEncabezado" rows="3" maxlength="350" placeholder="Nombre de la empresa, teléfono, dirección..." style="width:100%;box-sizing:border-box;padding:9px;border:1px solid #cbd5e1;border-radius:7px;"></textarea>
+        <label style="display:block;font-weight:700;margin:10px 0 5px;">Pie de página</label>
+        <textarea id="configReciboPie" rows="3" maxlength="350" placeholder="Mensaje legal, agradecimiento..." style="width:100%;box-sizing:border-box;padding:9px;border:1px solid #cbd5e1;border-radius:7px;"></textarea>
+        <label style="display:block;font-weight:700;margin:10px 0 5px;">Logo del recibo</label>
+        <input id="configReciboLogoFile" type="file" accept="image/png,image/jpeg,image/webp" onchange="prepararLogoImpresora(event)" style="width:100%;padding:7px;background:#fff;border:1px solid #cbd5e1;border-radius:7px;">
+        <div style="display:flex;align-items:center;gap:10px;margin-top:9px;">
+          <img id="configReciboLogoPreview" alt="Vista previa del logo" style="display:none;width:76px;height:76px;object-fit:contain;background:#fff;border:1px solid #cbd5e1;border-radius:8px;padding:4px;">
+          <span id="configReciboLogoEstado" style="font-size:12px;color:#475569;">Se usará el logo de la empresa si no cargas otro.</span>
+        </div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px;">
+          <button type="button" class="btn btn-success" onclick="guardarConfiguracionRecibo()">💾 Guardar diseño del recibo</button>
+          <button type="button" class="btn btn-secondary" onclick="quitarLogoPersonalizadoImpresora()">Usar logo de empresa</button>
+        </div>
+        <p style="font-size:11px;color:#64748b;margin:8px 0 0;">Se guarda en este dispositivo y para la empresa activa. Optimizado para papel térmico de 58 mm.</p>
+      </div>
       <div style="display:flex; flex-direction:column; gap:8px;">
         <button type="button" class="btn btn-success" onclick="conectarImpresoraBluetooth()">🔍 Buscar y Conectar Impresora</button>
         <button type="button" class="btn btn-warning" onclick="probarImpresionBluetooth()">🧾 Imprimir Recibo de Prueba</button>
@@ -4452,6 +4470,7 @@ if (headerSpanNombre) {
     }
 
     function abrirModalImpresoraBluetooth() {
+      cargarConfiguracionReciboEnFormulario();
       document.getElementById('modalImpresoraBox').style.display = 'flex';
       reconectarImpresoraBluetooth(false).then(function(ok) {
         var estado = document.getElementById('estadoBluetoothLbl');
