@@ -10417,8 +10417,8 @@ function limpiarFiltroTablero() {
           var fecha = p.fechaOperacion || p.fechaInicio || 'Sin fecha';
           var monto = Number(p.monto || 0);
           var saldoAnterior = Number(recibo.saldoAnterior || p.saldoAnteriorRenovacion || 0);
-          var botones = tieneRecibo
-            ? '<button class="btn btn-secondary btn-sm" onclick="verReciboDesembolso(' + JSON.stringify(String(p.id)) + ',false)">👁️ Ver recibo</button>' +
+          var botones = (tieneRecibo || esRenovo)
+            ? '<button class="btn btn-secondary btn-sm" onclick="verReciboDesembolso(' + JSON.stringify(String(p.id)) + ',false)">' + (tieneRecibo ? '👁️ Ver recibo' : '🧾 Recuperar recibo') + '</button>' +
               '<button class="btn btn-warning btn-sm" onclick="verReciboDesembolso(' + JSON.stringify(String(p.id)) + ',true)">🖨️ Reimprimir</button>'
             : '<span style="font-size:.78rem;color:#b45309;">⚠️ Sin recibo guardado</span>';
           if (verificarPermisoEdicion()) {
