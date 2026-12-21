@@ -4864,8 +4864,8 @@ async function imprimirReciboBluetoothConLogo(texto) {
     await esperarImagen(logoElement);
 
     var anchoPapel = 384;
-    var anchoLogo = 360;
-    var altoMaximo = 200;
+    var anchoLogo = 340;
+    var altoMaximo = 270;
     var escala = Math.min(anchoLogo / logoElement.naturalWidth, altoMaximo / logoElement.naturalHeight);
     var dibujoAncho = Math.max(1, Math.round(logoElement.naturalWidth * escala));
     var dibujoAlto = Math.max(1, Math.round(logoElement.naturalHeight * escala));
@@ -4882,16 +4882,6 @@ async function imprimirReciboBluetoothConLogo(texto) {
 
     // Convertir a blanco y negro: 1 bit por punto, compatible con ESC/POS.
     var pixeles = ctx.getImageData(0, 0, canvas.width, canvas.height).data;
-    var bytesPorFila = Math.ceil(anchoPapel / 8);
-    var raster = new Uint8Array(bytesPorFila * canvas.height);
-    for (var y = 0; y < canvas.height; y++) {
-      for (var x = 0; x < anchoPapel; x++) {
-        var k = (y * anchoPapel + x) * 4;
-        var gris = (pixeles[k] * 299 + pixeles[k + 1] * 587 + pixeles[k + 2] * 114) / 1000;
-        if (gris < 170) raster[y * bytesPorFila + Math.floor(x / 8)] |= (0x80 >> (x % 8));
-      }
-    }
-
     // Imprimir el logo como imagen raster ESC/POS (GS v 0), formato por filas.
     // Este formato evita la distorsión de bandas que algunas impresoras BLE producen con ESC *.
     var anchoBytes = Math.ceil(anchoPapel / 8);
@@ -9233,7 +9223,10 @@ window.iniciarPadFirma = iniciarPadFirma;
       document.getElementById('recRuta').innerText = pscValorRecibo(rutaClienteReal, 'No asignada');
       document.getElementById('recCliente').innerText = pscValorRecibo(pago.clienteNombre || (cliente && cliente.nombre), 'Cliente no identificado');
       document.getElementById('recMontoPrestamo').innerText = pscNumeroRecibo(prestamo && prestamo.monto).toFixed(2);
-      var cuotaReciboTexto = pscCuotaRecibo(pago, prestamo);\n      var cuotaReciboEl = document.getElementById('recCuotaInfo');\n      cuotaReciboEl.innerText = cuotaReciboTexto;\n      if (cuotaReciboEl.parentElement) cuotaReciboEl.parentElement.style.display = cuotaReciboTexto ? '' : 'none';
+      var cuotaReciboTexto = pscCuotaRecibo(pago, prestamo);
+      var cuotaReciboEl = document.getElementById('recCuotaInfo');
+      cuotaReciboEl.innerText = cuotaReciboTexto;
+      if (cuotaReciboEl.parentElement) cuotaReciboEl.parentElement.style.display = cuotaReciboTexto ? '' : 'none';
       var abonoRecibo = Math.max(0, parseFloat(pago.abonoProximaCuota) || 0);
       var aplicadoRecibo = Math.max(0, (parseFloat(pago.monto) || 0) - abonoRecibo);
       document.getElementById('recMontoAplicado').innerText = aplicadoRecibo.toFixed(2);
