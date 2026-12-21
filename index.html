@@ -3270,6 +3270,8 @@ body.psc-client-profile-active > nav.no-print{display:none!important}
     <button class="btn btn-success" onclick="generarReportes()" style="margin-top:10px;">🔄 Generar Reporte</button>
   </div>
 
+  <!-- RESUMEN DE OPERACIONES: PRÉSTAMOS, RENOVACIONES Y COBROS -->
+  <div id="repResumenTipos"></div>
   <!-- KPIs PRINCIPALES -->
   <div class="metrics-summary-bar" id="repKPIs">
     <div class="metric-item">
@@ -8260,6 +8262,7 @@ window.iniciarPadFirma = iniciarPadFirma;
               (verificarPermisoEdicion() ? '<button class="btn btn-danger btn-sm" style="flex:1; min-width:120px;" onclick="abrirModalMora(' + p.id + ')">⚖️ Editar Mora</button>' : '') +
             '</div>' +
 
+            '<div style="display:inline-flex;align-items:center;gap:6px;margin:8px 0;padding:5px 10px;border-radius:20px;font-size:11px;font-weight:800;background:' + ((p.esRenovacion === true || p.prestamoAnteriorId) ? '#dbeafe' : '#fef3c7') + ';color:' + ((p.esRenovacion === true || p.prestamoAnteriorId) ? '#1d4ed8' : '#92400e') + ';">' + ((p.esRenovacion === true || p.prestamoAnteriorId) ? '🔵 RENOVACIÓN' : '🟡 PRÉSTAMO NUEVO') + '</div>' +
             '<div class="loan-grid-table">' +
               '<div class="loan-grid-row"><div class="loan-grid-label">MODALIDAD</div><div class="loan-grid-val">' + String(p.plazo || '').replace(/_/g, ' ').toUpperCase() + '</div></div>' +
               (Array.isArray(p.calendarioPagos) && p.calendarioPagos.length ? '<div class="loan-grid-row"><div class="loan-grid-label">FECHAS DE PAGO</div><div class="loan-grid-val" style="white-space:normal;">' + p.calendarioPagos.join(' · ') + '</div></div>' : '') +
@@ -11499,21 +11502,35 @@ function generarReportes() {
   desde.setHours(0, 0, 0, 0);
   hasta.setHours(23, 59, 59, 999);
 
-  var cobrosPeriodo = cobrosDB.filter(function(c) {
+  // Separar pagos reales de cancelaciones contables generadas por renovaciones.
+  var movimientosCobroPeriodo = cobrosDB.filter(function(c) {
     var f = parseFechaLocal(c.fecha);
     if (!f) f = new Date(c.timestamp || 0);
     return f >= desde && f <= hasta;
+  });
+  var cobrosRenovacionPeriodo = movimientosCobroPeriodo.filter(function(c) {
+    return String(c.tipoPago || '').toLowerCase() === 'renovacion';
+  });
+  var cobrosPeriodo = movimientosCobroPeriodo.filter(function(c) {
+    return String(c.tipoPago || '').toLowerCase() !== 'renovacion';
   });
 
   var prestamosPeriodo = prestamosDB.filter(function(p) {
     var f = parseFechaLocal(p.fechaInicio);
     return f && f >= desde && f <= hasta;
   });
+  var renovacionesPeriodo = prestamosPeriodo.filter(function(p) { return p.esRenovacion === true || !!p.prestamoAnteriorId; });
+  var prestamosNuevosPeriodo = prestamosPeriodo.filter(function(p) { return !(p.esRenovacion === true || !!p.prestamoAnteriorId); });
+  var capitalPrestamosNuevos = prestamosNuevosPeriodo.reduce(function(a,p){ return a + (parseFloat(p.monto)||0); },0);
+  var capitalRenovado = renovacionesPeriodo.reduce(function(a,p){ return a + (parseFloat(p.monto)||0); },0);
+  var netoEntregadoRenovaciones = renovacionesPeriodo.reduce(function(a,p){ return a + (parseFloat(p.montoNeto)||0); },0);
+  var saldoAnteriorRenovado = renovacionesPeriodo.reduce(function(a,p){ return a + (parseFloat(p.saldoAnteriorRenovacion)||0); },0);
+  var totalSaldoCanceladoRenovacion = cobrosRenovacionPeriodo.reduce(function(a,c){ return a + (parseFloat(c.monto)||0); },0);
 
   var prestamosActivos = prestamosDB.filter(function(p) { return p.balancePendiente > 0; });
   var clientesActivos = new Set(prestamosActivos.map(function(p) { return p.clienteId; })).size;
 
-  var totalPrestado = prestamosPeriodo.reduce(function(a, p) { return a + (parseFloat(p.monto) || 0); }, 0);
+  var totalPrestado = capitalPrestamosNuevos + capitalRenovado;
   var totalCobrado = cobrosPeriodo.reduce(function(a, c) { return a + (parseFloat(c.monto) || 0); }, 0);
   var carteraActiva = prestamosActivos.reduce(function(a, p) { return a + (p.balancePendiente || 0); }, 0);
 
@@ -11529,8 +11546,16 @@ function generarReportes() {
   var recuperacionPct = (totalPrestado + totalCobrado) > 0 ? (totalCobrado / (totalPrestado + totalCobrado) * 100) : 0;
   if (recuperacionPct > 100) recuperacionPct = 100;
 
-  document.getElementById('kpiCapitalPrestado').innerText = '$' + totalPrestado.toFixed(2);
+  document.getElementById('kpiCapitalPrestado').innerText = '$' + capitalPrestamosNuevos.toFixed(2);
   document.getElementById('kpiTotalCobrado').innerText = '$' + totalCobrado.toFixed(2);
+  var resumenTipos = document.getElementById('repResumenTipos');
+  if (resumenTipos) resumenTipos.innerHTML =
+    '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(155px,1fr));gap:10px;margin:12px 0;">' +
+      '<div style="background:#fffbeb;border:1px solid #fcd34d;border-radius:10px;padding:12px;"><div style="font-size:12px;color:#92400e;font-weight:700;">🟡 PRÉSTAMOS NUEVOS</div><strong style="font-size:19px;color:#92400e;">RD$ '+capitalPrestamosNuevos.toFixed(2)+'</strong><div style="font-size:11px;color:#92400e;">'+prestamosNuevosPeriodo.length+' operaciones</div></div>' +
+      '<div style="background:#eff6ff;border:1px solid #93c5fd;border-radius:10px;padding:12px;"><div style="font-size:12px;color:#1d4ed8;font-weight:700;">🔵 RENOVACIONES</div><strong style="font-size:19px;color:#1d4ed8;">RD$ '+capitalRenovado.toFixed(2)+'</strong><div style="font-size:11px;color:#1d4ed8;">'+renovacionesPeriodo.length+' operaciones · Neto entregado RD$ '+netoEntregadoRenovaciones.toFixed(2)+'</div></div>' +
+      '<div style="background:#f0fdf4;border:1px solid #86efac;border-radius:10px;padding:12px;"><div style="font-size:12px;color:#166534;font-weight:700;">🟢 COBROS REALES</div><strong style="font-size:19px;color:#166534;">RD$ '+totalCobrado.toFixed(2)+'</strong><div style="font-size:11px;color:#166534;">No incluye saldos cancelados por renovación</div></div>' +
+      '<div style="background:#f8fafc;border:1px solid #cbd5e1;border-radius:10px;padding:12px;"><div style="font-size:12px;color:#334155;font-weight:700;">⚪ SALDO CANCELADO EN RENOVACIÓN</div><strong style="font-size:19px;color:#334155;">RD$ '+totalSaldoCanceladoRenovacion.toFixed(2)+'</strong><div style="font-size:11px;color:#334155;">Saldo anterior identificado: RD$ '+saldoAnteriorRenovado.toFixed(2)+'</div></div>' +
+    '</div>';
   document.getElementById('kpiCarteraActiva').innerText = '$' + carteraActiva.toFixed(2);
   document.getElementById('kpiEnMora').innerText = '$' + enMora.toFixed(2);
   document.getElementById('kpiMorosidad').innerText = morosidadPct.toFixed(1) + '%';
