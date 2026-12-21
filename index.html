@@ -4521,7 +4521,7 @@ if (headerSpanNombre) {
     function prepararLogoImpresora(event) {
       var archivo = event && event.target && event.target.files ? event.target.files[0] : null;
       if (!archivo) return;
-      if (!/^image\\/(png|jpeg|webp)$/.test(archivo.type)) {
+      if (!/^image\/(png|jpeg|webp)$/.test(archivo.type)) {
         alert('Selecciona una imagen PNG, JPG o WEBP.');
         event.target.value = '';
         return;
