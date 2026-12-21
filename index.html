@@ -9035,9 +9035,7 @@ document.getElementById('recMora').innerText = pago.mora.toFixed(2);
   if(confirm("Deseas eliminar este registro de pago directamente?")) {
     // 1. Borrar de la NUBE (Supabase) primero
     if (typeof supabase !== 'undefined' && supabase && typeof empresaIdActual !== 'undefined' && empresaIdActual) {
-      supabase.from('cobros').delete().eq('id', pagoId).eq('empresa_id', empresaIdActual).then(function(res){
-          if(res.error) console.error('Error borrando en Supabase:', res.error);
-      });
+      eliminarRegistroNube('cobros', pagoId);
     }
 
     // 2. Borrar del teléfono (Local)
@@ -9057,7 +9055,7 @@ document.getElementById('recMora').innerText = pago.mora.toFixed(2);
   if(confirm("Deseas eliminar esta nota?")) {
     // Borrar de Supabase
     if (typeof supabase !== 'undefined' && supabase && typeof empresaIdActual !== 'undefined' && empresaIdActual) {
-      supabase.from('notas').delete().eq('id', notaId).eq('empresa_id', empresaIdActual).then(function(res){});
+      eliminarRegistroNube('notas', notaId);
     }
     
     notasDB = notasDB.filter(function(np) { return np.id !== notaId; });
@@ -9133,9 +9131,9 @@ window.ocultarFormularioCliente = ocultarFormularioCliente;
       // Borrar también en Supabase (para que no vuelvan al sincronizar)
       try {
         if (typeof supabase !== 'undefined' && supabase && typeof empresaIdActual !== 'undefined' && empresaIdActual) {
-          supabase.from('clientes').delete().eq('id', id).eq('empresa_id', empresaIdActual).then(function(){});
+          eliminarRegistroNube('clientes', id);
           prestamosDel.forEach(function(pid) {
-            supabase.from('prestamos').delete().eq('id', pid).eq('empresa_id', empresaIdActual).then(function(){});
+            eliminarRegistroNube('prestamos', pid);
             supabase.from('cobros').delete().eq('prestamo_id', pid).eq('empresa_id', empresaIdActual).then(function(){});
             supabase.from('notas').delete().eq('prestamo_id', pid).eq('empresa_id', empresaIdActual).then(function(){});
           });
@@ -9256,7 +9254,7 @@ window.ocultarFormularioCliente = ocultarFormularioCliente;
   if (confirm("Estas seguro de eliminar este prestamo?")) {
     // Borrar de Supabase
     if (typeof supabase !== 'undefined' && supabase && typeof empresaIdActual !== 'undefined' && empresaIdActual) {
-      supabase.from('prestamos').delete().eq('id', prestamoId).eq('empresa_id', empresaIdActual).then(function(res){});
+      eliminarRegistroNube('prestamos', prestamoId);
       supabase.from('cobros').delete().eq('prestamo_id', prestamoId).eq('empresa_id', empresaIdActual).then(function(res){});
       supabase.from('notas').delete().eq('prestamo_id', prestamoId).eq('empresa_id', empresaIdActual).then(function(res){});
     }
