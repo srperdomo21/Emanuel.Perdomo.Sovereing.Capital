@@ -10394,6 +10394,33 @@ function limpiarFiltroTablero() {
       var cont = document.getElementById('listaCobrosGeneralesDiv');
       var contOperaciones = document.getElementById('listaRecibosOperacionesDiv');
       if (!cont || !contOperaciones) return;
+      // Delegación de eventos: las acciones se ejecutan dentro del mismo ámbito
+      // donde están declaradas, sin depender de onclick/globales del navegador.
+      if (!contOperaciones.dataset.pscRecibosDelegados) {
+        contOperaciones.dataset.pscRecibosDelegados = '1';
+        contOperaciones.addEventListener('click', async function(ev) {
+          var btn = ev.target && ev.target.closest ? ev.target.closest('[data-psc-recibo-accion]') : null;
+          if (!btn || !contOperaciones.contains(btn)) return;
+          ev.preventDefault();
+          ev.stopPropagation();
+          var id = btn.getAttribute('data-psc-prestamo-id');
+          var accion = btn.getAttribute('data-psc-recibo-accion');
+          if (!id) { alert('No se identificó el préstamo de este recibo.'); return; }
+          var textoOriginal = btn.textContent;
+          btn.disabled = true;
+          btn.textContent = 'Procesando…';
+          try {
+            if (accion === 'ver') await verReciboDesembolso(id, false);
+            else if (accion === 'imprimir') await verReciboDesembolso(id, true);
+            else if (accion === 'eliminar') await eliminarSoloReciboDesembolso(id);
+          } catch (errAccionRecibo) {
+            console.error('Error en acción de recibo:', errAccionRecibo);
+            alert('No se pudo completar la acción del recibo: ' + (errAccionRecibo && errAccionRecibo.message ? errAccionRecibo.message : String(errAccionRecibo)));
+          } finally {
+            if (btn.isConnected) { btn.disabled = false; btn.textContent = textoOriginal; }
+          }
+        });
+      }
       var busqueda = (document.getElementById('inputBusquedaCobrosGenerales') || {}).value || '';
       busqueda = busqueda.toLowerCase().trim();
 
@@ -10426,11 +10453,11 @@ function limpiarFiltroTablero() {
           var monto = Number(p.monto || 0);
           var saldoAnterior = Number(recibo.saldoAnterior || p.saldoAnteriorRenovacion || 0);
           var botones = (tieneRecibo || esRenovo)
-            ? '<button class="btn btn-secondary btn-sm" onclick="verReciboDesembolso(' + JSON.stringify(String(p.id)) + ',false)">' + (tieneRecibo ? '👁️ Ver recibo' : '🧾 Recuperar recibo') + '</button>' +
-              '<button class="btn btn-warning btn-sm" onclick="verReciboDesembolso(' + JSON.stringify(String(p.id)) + ',true)">🖨️ Reimprimir</button>'
+            ? '<button type="button" class="btn btn-secondary btn-sm" data-psc-recibo-accion="ver" data-psc-prestamo-id="' + String(p.id) + '">' + (tieneRecibo ? '👁️ Ver recibo' : '🧾 Recuperar recibo') + '</button>' +
+              '<button type="button" class="btn btn-warning btn-sm" data-psc-recibo-accion="imprimir" data-psc-prestamo-id="' + String(p.id) + '">🖨️ Reimprimir</button>
             : '<span style="font-size:.78rem;color:#b45309;">⚠️ Sin recibo guardado</span>';
           if (verificarPermisoEdicion()) {
-            botones += '<button class="btn btn-danger btn-sm" onclick="eliminarSoloReciboDesembolso(' + JSON.stringify(String(p.id)) + ')">🗑️ Eliminar recibo</button>';
+            botones += '<button type="button" class="btn btn-danger btn-sm" data-psc-recibo-accion="eliminar" data-psc-prestamo-id="' + String(p.id) + '">🗑️ Eliminar recibo</button>';
           }
           return '<div style="background:#f8fafc;padding:12px;border:1px solid var(--border);border-left:4px solid ' + (esRenovo ? '#2563eb' : '#d4af37') + ';border-radius:10px;min-width:0;">' +
             '<div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;font-weight:800;">' +
