@@ -10318,6 +10318,29 @@ function limpiarFiltroTablero() {
       var comprobante = p.comprobanteDesembolso || {};
       var html = comprobante.html || p.miniContratoHTML;
 
+      // Reconstruir el recibo de renovación con el desglose correcto cada vez que se consulta.
+      // Esto actualiza únicamente el comprobante, no modifica el préstamo, saldo ni movimientos.
+      if (p.esRenovacion || p.prestamoAnteriorId) {
+        generarMiniContrato(p.id, true, Number(p.saldoAnteriorRenovacion) || 0);
+        comprobante = p.comprobanteDesembolso || {};
+        html = comprobante.html || p.miniContratoHTML;
+        if (html && supabase && empresaIdActual) {
+          try {
+            var reciboActualizado = await supabase.from('prestamos')
+              .update({ comprobanteDesembolso: comprobante })
+              .eq('id', p.id).eq('empresa_id', empresaIdActual)
+              .select('id').single();
+            if (reciboActualizado.error) throw reciboActualizado.error;
+            if (!reciboActualizado.data || String(reciboActualizado.data.id) !== String(p.id)) {
+              throw new Error('Supabase no confirmó la actualización del recibo.');
+            }
+          } catch (errorActualizarRecibo) {
+            console.error('No se pudo actualizar el recibo de renovación:', errorActualizarRecibo);
+            alert('El recibo se corrigió en esta pantalla, pero no se pudo guardar la corrección en Supabase. Revisa la conexión y vuelve a abrirlo.');
+          }
+        }
+      }
+
       // Las renovaciones antiguas pueden tener el préstamo guardado pero no el recibo persistido.
       if (!html && (p.esRenovacion || p.prestamoAnteriorId)) {
         generarMiniContrato(p.id, true, Number(p.saldoAnteriorRenovacion) || 0);
@@ -13766,11 +13789,16 @@ function generarMiniContrato(prestamoId, esRenovacion = false, saldoAnterior = 0
   const totalPagar = (prestamo.totalPagar || ((prestamo.montoCuota || prestamo.valorCuota || 0) * (prestamo.cuotas || prestamo.plazo || 13)) || 0).toLocaleString('en-US', {minimumFractionDigits: 2});
   const cantidadCuotas = prestamo.cuotas || prestamo.plazo || 13;
   
+  const gastoCierreRenovacion = esRenovacion ? (Number(prestamo.gastoCierre) || 0) : 0;
   let montoEntregado = montoPrestado;
   let saldoAntStr = "0.00";
+  let gastoCierreStr = "0.00";
   if (esRenovacion) {
-    montoEntregado = ((prestamo.monto || 0) - (saldoAnterior || 0)).toLocaleString('en-US', {minimumFractionDigits: 2});
-    saldoAntStr = (saldoAnterior || 0).toLocaleString('en-US', {minimumFractionDigits: 2});
+    const netoCalculado = Number(prestamo.monto || 0) - (Number(saldoAnterior) || 0) - gastoCierreRenovacion;
+    // montoNeto se guarda al confirmar la renovación; el cálculo explícito evita omitir el gasto.
+    montoEntregado = Math.max(0, netoCalculado).toLocaleString('en-US', {minimumFractionDigits: 2});
+    saldoAntStr = (Number(saldoAnterior) || 0).toLocaleString('en-US', {minimumFractionDigits: 2});
+    gastoCierreStr = gastoCierreRenovacion.toLocaleString('en-US', {minimumFractionDigits: 2});
   }
 
   const titulo = esRenovacion ? "RENOVO DE PRESTAMO" : "CONTRATO DE PRESTAMO";
@@ -13794,9 +13822,10 @@ function generarMiniContrato(prestamoId, esRenovacion = false, saldoAnterior = 0
 
   if (esRenovacion) {
     html += `
-       <span>${saldoAntStr}</span>
-       <span>${montoPrestado}</span>
-      <span>${montoEntregado}</span>
+      <div class="ticket-row"><span>MONTO DEL NUEVO PRÉSTAMO:</span> <span>${montoPrestado}</span></div>
+      <div class="ticket-row"><span>SALDO ANTERIOR DESCONTADO:</span> <span>${saldoAntStr}</span></div>
+      <div class="ticket-row"><span>GASTO DE CIERRE:</span> <span>${gastoCierreStr}</span></div>
+      <div class="ticket-row"><strong>TOTAL NETO ENTREGADO:</strong> <strong>${montoEntregado}</strong></div>
     `;
   } else {
     html += `
@@ -13832,7 +13861,7 @@ function generarMiniContrato(prestamoId, esRenovacion = false, saldoAnterior = 0
     `📅 *Fecha:* ${fechaHoy}\n` +
     `👤 *Cobrador:* ${nombreCobrador} (${zonaCobrador})\n` +
     (esRenovacion 
-        ? `💵 *Saldo Anterior:* ${saldoAntStr}\n💵 *Monto Entregado:* ${montoEntregado}\n` 
+        ? `💵 *Monto del nuevo préstamo:* ${montoPrestado}\n💵 *Saldo anterior descontado:* ${saldoAntStr}\n💵 *Gasto de cierre:* ${gastoCierreStr}\n💵 *TOTAL NETO ENTREGADO:* ${montoEntregado}\n` 
         : `💵 *Monto Prestado:* ${montoPrestado}\n`) +
     `⏳ *Plazo:* ${cantidadCuotas} semanas\n` +
     `💰 *Cuota Semanal:* ${montoCuota}\n` +
@@ -13857,9 +13886,10 @@ Zona: ${zonaCobrador.toUpperCase()}
 
     if (esRenovacion) {
         textoTicketBluetooth += `
-Saldo Anterior: ${saldoAntStr}
 Prestamo Nuevo: ${montoPrestado}
-Monto Entregado: ${montoEntregado}
+Saldo Anterior Descontado: ${saldoAntStr}
+Gasto de Cierre: ${gastoCierreStr}
+TOTAL NETO ENTREGADO: ${montoEntregado}
 `;
     } else {
         textoTicketBluetooth += `
