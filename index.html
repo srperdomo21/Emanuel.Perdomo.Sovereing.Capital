@@ -5194,10 +5194,19 @@ async function sincronizarTablaCompleta(nombreTabla, arrayLocal) {
       'balanceRestante','cuotaInfo','montoAtraso','fecha','timestamp','nota','tipoPago',
       'gps','lat','lng','precision','cobrador','bancoDeposito','numeroDeposito','nombreDepositante'
     ];
-    const payload = nombreTabla === 'cobros'
+    const columnasPrestamo = [
+      'id','empresa_id','clienteId','clienteNombre','cedula','telefono','direccion',
+      'monto','gastoCierre','montoNeto','tasa','plazo','numCuotas','valorCuota',
+      'totalPagar','balancePendiente','fechaInicio','fechaTermino','fotoConfirmacion',
+      'firma','estado','lat','lng','precision','moraManualFija','solicitud_id',
+      'fotoConfirmaciones','calendarioPagos','comprobanteDesembolso'
+    ];
+    const columnasPorTabla = nombreTabla === 'cobros' ? columnasCobro
+      : (nombreTabla === 'prestamos' ? columnasPrestamo : null);
+    const payload = columnasPorTabla
       ? registros.map(function(row) {
           var limpio = {};
-          columnasCobro.forEach(function(k) {
+          columnasPorTabla.forEach(function(k) {
             if (Object.prototype.hasOwnProperty.call(row, k)) limpio[k] = row[k];
           });
           return limpio;
@@ -13605,15 +13614,25 @@ Firma del Cliente:
   prestamo.miniContratoTextoBluetooth = textoTicketBluetooth;
   prestamo.miniContratoWhatsApp = textoContratoWhatsApp;
   prestamo.miniContratoGuardadoEn = new Date().toISOString();
+  prestamo.comprobanteDesembolso = {
+    html: html,
+    textoBluetooth: textoTicketBluetooth,
+    textoWhatsApp: textoContratoWhatsApp,
+    esRenovacion: !!esRenovacion,
+    saldoAnterior: Number(saldoAnterior) || 0,
+    guardadoEn: prestamo.miniContratoGuardadoEn
+  };
 }
 
 function reimprimirMiniContrato(prestamoId) {
   var p = (prestamosDB || []).find(function(item){ return String(item.id) === String(prestamoId); });
   if (!p) { alert('No se encontró el préstamo.'); return; }
-  if (p.miniContratoHTML) {
-    document.getElementById('ticketContenido').innerHTML = p.miniContratoHTML;
-    textoTicketBluetooth = p.miniContratoTextoBluetooth || '';
-    textoContratoWhatsApp = p.miniContratoWhatsApp || '';
+  var comprobante = p.comprobanteDesembolso || null;
+  var htmlGuardado = (comprobante && comprobante.html) || p.miniContratoHTML;
+  if (htmlGuardado) {
+    document.getElementById('ticketContenido').innerHTML = htmlGuardado;
+    textoTicketBluetooth = (comprobante && comprobante.textoBluetooth) || p.miniContratoTextoBluetooth || '';
+    textoContratoWhatsApp = (comprobante && comprobante.textoWhatsApp) || p.miniContratoWhatsApp || '';
     document.getElementById('modalMiniContrato').style.display = 'flex';
     return;
   }
