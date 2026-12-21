@@ -1609,7 +1609,7 @@ body.psc-client-profile-active > nav.no-print{display:none!important}
             <label>Contraseña</label>
             <div style="display:flex; gap:8px; align-items:center;">
               <input type="password" id="loginPassword" required placeholder="Tu clave segura" autocomplete="current-password" style="flex:1; margin:0; padding:12px 14px; border:1.5px solid #e2e8f0; border-radius:12px; font-size:0.95rem; background:#f8fafc; color:#0f172a;">
-              <button type="button" id="btnTogglePassword" onclick="toggleLoginPassword(event)" style="margin:0; padding:0; width:48px; height:48px; font-size:1.15rem; background:#10243f; color:#fff; border:none; border-radius:12px; cursor:pointer; flex-shrink:0; display:flex; align-items:center; justify-content:center;" title="Ver / ocultar">👁</button>
+              <button type="button" id="btnTogglePassword" aria-label="Mostrar contraseña" aria-pressed="false" onclick="(function(b){var i=document.getElementById('loginPassword');if(!i)return;var mostrar=i.type==='password';i.type=mostrar?'text':'password';b.textContent=mostrar?'🙈':'👁️';b.setAttribute('aria-label',mostrar?'Ocultar contraseña':'Mostrar contraseña');b.setAttribute('aria-pressed',mostrar?'true':'false');})(this)" style="margin:0; padding:0; width:48px; height:48px; min-width:48px; font-size:1.25rem; line-height:1; background:#10243f; color:#fff; border:1px solid #d4af37; border-radius:12px; cursor:pointer; flex:0 0 48px; display:flex; align-items:center; justify-content:center; position:relative; z-index:2;" title="Mostrar contraseña">👁️</button>
             </div>
           </div>
 
