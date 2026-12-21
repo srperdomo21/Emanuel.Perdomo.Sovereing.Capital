@@ -4833,11 +4833,15 @@ async function imprimirReciboBluetoothConLogo(texto) {
     await escribirBluetoothEnBloques(new Uint8Array([0x1B, 0x40]), 20);
     await pausa(100);
 
-    var logoElement = document.getElementById('imgReciboLogo');
-    if (!logoElement) throw new Error('No se encontró el logo configurado para esta empresa.');
-
-    // Se imprime el logo que ya muestra el recibo (logo de la empresa activa).
-    // No se sustituye silenciosamente por el logo de otra empresa.
+    var cfgImpresora = obtenerConfiguracionReciboImpresora();
+    var logoElement;
+    if (cfgImpresora.logo) {
+      logoElement = new Image();
+      logoElement.src = cfgImpresora.logo;
+    } else {
+      logoElement = document.getElementById('imgReciboLogo');
+    }
+    if (!logoElement) throw new Error('No se encontró el logo de la empresa ni uno personalizado.');
     await esperarImagen(logoElement);
 
     var anchoPapel = 384;
@@ -4920,8 +4924,7 @@ async function imprimirReciboBluetoothConLogo(texto) {
     enviarComandosBluetooth(texto);
   } else if (tipo === 'RECIBO') {
     var texto = 
-      "PERDOMO SOVEREIGN CAPITAL\n" +
-      "San Francisco de Macoris | Tel: 849-581-9150\n" +
+      obtenerEncabezadoImpresionRecibo() + "\n" +
       "RECIBO DE PAGO\n" +
       "--------------------------------\n" +
       "Financiera: " + empresaActual + "\n" +
@@ -4951,8 +4954,7 @@ async function imprimirReciboBluetoothConLogo(texto) {
       "Fecha Termino Prestamo: " + document.getElementById('recFechaTermino').innerText + "\n" +
       "Nota: " + document.getElementById('recNota').innerText + "\n" +
       "--------------------------------\n" +
-      "No somos responsables de dinero entregado sin recibo.\n" +
-      "Gracias por su pago!";
+      obtenerPieImpresionRecibo();
     imprimirReciboBluetoothConLogo(texto);
   }
 }
