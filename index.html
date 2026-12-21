@@ -4379,13 +4379,13 @@ const resultados = resultadosRaw.map((r, i) => {
 window.pscCuotaInfoLegible = function(valor) {
   if (valor === null || valor === undefined) return '';
   var texto = String(valor).trim();
-  if (!texto || /\\b(null|undefined|nan)\\b/i.test(texto)) return '';
-  if (/^(?:n\\/a|no disponible|no especificada)$/i.test(texto)) return '';
-  if (/^0\\s*(?:a|al)\\s*0\\s*(?:de)?\\s*0$/i.test(texto)) return '';
+  if (!texto || /\b(null|undefined|nan)\b/i.test(texto)) return '';
+  if (/^(?:n\/a|no disponible|no especificada)$/i.test(texto)) return '';
+  if (/^0\s*(?:a|al)\s*0\s*(?:de)?\s*0$/i.test(texto)) return '';
   return texto;
 };
   var logoSrc = (emp.logo && String(emp.logo).trim()) ? emp.logo : 'Logosv.png';
-  var esPerdomoSovereign = /perdomo\\s+sovereign\\s+capital/i.test(String(emp.nombre || ''));
+  var esPerdomoSovereign = /perdomo\s+sovereign\s+capital/i.test(String(emp.nombre || ''));
   window.pscForzarLogoOficialRecibo = esPerdomoSovereign;
   ['headerLogoImg', 'imgLoginLogo', 'imgContratoLogo', 'imgReciboLogo'].forEach(function(id) {
     var img = document.getElementById(id);
