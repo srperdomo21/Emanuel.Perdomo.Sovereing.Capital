@@ -4873,21 +4873,31 @@ async function imprimirReciboBluetoothConLogo(texto) {
       }
     }
 
-    // Centrar el gráfico y enviarlo en bloques BLE seguros.
+    // Imprimir el logo con ESC * (modo gráfico clásico de 24 puntos).
+    // Se usa este modo gráfico ESC/POS para mejorar la compatibilidad con firmwares portátiles.
     await escribirBluetoothEnBloques(new Uint8Array([0x1B, 0x61, 0x01]), 20);
-    var comandoImagen = new Uint8Array([
-      0x1D, 0x76, 0x30, 0x00,
-      bytesPorFila & 255, (bytesPorFila >> 8) & 255,
-      canvas.height & 255, (canvas.height >> 8) & 255
-    ]);
-    await escribirBluetoothEnBloques(comandoImagen, 20);
-    await escribirBluetoothEnBloques(raster, 20);
-    await escribirBluetoothEnBloques(encoder.encode('\n\n'), 20);
+    var anchoGrafico = canvas.width;
+    for (var fila = 0; fila < canvas.height; fila += 24) {
+      var altoBloque = Math.min(24, canvas.height - fila);
+      var datosBloque = new Uint8Array(anchoGrafico * 3);
+      for (var xGraf = 0; xGraf < anchoGrafico; xGraf++) {
+        for (var dy = 0; dy < altoBloque; dy++) {
+          var indiceRaster = (fila + dy) * bytesPorFila + Math.floor(xGraf / 8);
+          var bitNegro = (raster[indiceRaster] & (0x80 >> (xGraf % 8))) !== 0;
+          if (bitNegro) datosBloque[xGraf * 3 + Math.floor(dy / 8)] |= (0x80 >> (dy % 8));
+        }
+      }
+      var comandoBanda = new Uint8Array([0x1B, 0x2A, 33, anchoGrafico & 255, (anchoGrafico >> 8) & 255]);
+      await escribirBluetoothEnBloques(comandoBanda, 20);
+      await escribirBluetoothEnBloques(datosBloque, 20);
+      await escribirBluetoothEnBloques(new Uint8Array([0x0A]), 20);
+    }
     await pausa(180);
     await escribirBluetoothEnBloques(new Uint8Array([0x1B, 0x61, 0x00]), 20);
 
-    // El texto también se divide en bloques para que no se corte por el límite BLE.
-    var textoLimpio = limpiarTextoParaImpresora(texto);
+    // Normalizar los saltos guardados literalmente como barra invertida + n.
+    var textoNormalizado = String(texto || '').replace(/\\n/g, '\n');
+    var textoLimpio = limpiarTextoParaImpresora(textoNormalizado);
     await escribirBluetoothEnBloques(encoder.encode(textoLimpio + '\n\n\n\n'), 20);
     alert('Recibo enviado con el logo de la empresa. Si no aparece, revisa que el logo esté cargado en la ficha de la empresa.');
   } catch (error) {
