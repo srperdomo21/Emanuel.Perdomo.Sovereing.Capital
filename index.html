@@ -8558,128 +8558,135 @@ window.iniciarPadFirma = iniciarPadFirma;
     }
 
     async function procesarRenovacionForm(e) {
-      e.preventDefault();
-      var pOld = prestamosDB.find(function(item) { return item.id == prestamoActualId; });
-      if(!pOld) return;
+  e.preventDefault();
+  var pOld = prestamosDB.find(function(item) { return String(item.id) === String(prestamoActualId); });
+  if (!pOld) { alert('No se encontró el préstamo anterior. No se realizó ningún cambio.'); return; }
 
-      var balancePendiente = parseFloat(document.getElementById('renBalancePendiente').value) || 0;
-      var nuevoMontoAprobado = parseFloat(document.getElementById('renNuevoMonto').value) || 0;
-      var gastoCierre = parseFloat(document.getElementById('renGasto').value) || 0;
-      var tasa = parseFloat(document.getElementById('renInteres').value) || 0;
-      var plazo = document.getElementById('renPlazo').value;
-      var fechaInicio = document.getElementById('renFecha').value;
-
-      if (nuevoMontoAprobado <= (balancePendiente + gastoCierre)) {
-        alert("El nuevo prestamo debe ser mayor al balance pendiente mas el gasto de cierre.");
-        return;
-      }
-
-      var numCuotas = (plazo === 'diario') ? 30 : ((plazo === '10_semanas') ? 10 : (plazo === 'quincenal' ? 6 : (plazo === 'mensual' ? 3 : (plazo === 'capital_final' ? 1 : 13))));
-      var totalPagar = nuevoMontoAprobado + (nuevoMontoAprobado * (tasa / 100));
-      var valorCuota = totalPagar / numCuotas;
-      var netoEntrega = nuevoMontoAprobado - balancePendiente - gastoCierre;
-
-      pOld.balancePendiente = 0;
-      pOld.estado = 'Renovado';
-
-      if (balancePendiente > 0) {
-        cobrosDB.push({
-          id: Date.now() - 1,
-          prestamoId: pOld.id,
-          clienteNombre: pOld.clienteNombre,
-          telefonoCliente: pOld.telefono,
-          monto: balancePendiente,
-          mora: 0,
-          balanceRestante: 0,
-          cuotaInfo: "Saldado por Renovacion",
-          montoAtraso: 0,
-          fecha: new Date().toLocaleDateString(),
-          timestamp: Date.now(),
-          nota: "Descontado de renovacion",
-          tipoPago: "Renovacion",
-          gps: 'Oficina Central'
-        });
-      }
-
-      var clienteObj = clientesDB.find(function(c) { return c.id == pOld.clienteId; });
-      var fechaObj = new Date(fechaInicio + 'T00:00:00');
-      if (plazo === 'diario') {
-        fechaObj.setDate(fechaObj.getDate() + numCuotas);
-      } else if (plazo === 'quincenal') {
-        fechaObj.setDate(fechaObj.getDate() + (numCuotas * 15));
-      } else if (plazo === 'mensual') {
-        fechaObj.setMonth(fechaObj.getMonth() + numCuotas);
-      } else {
-        fechaObj.setDate(fechaObj.getDate() + (numCuotas * 7));
-      }
-      var fechaTerminoStr = fechaObj.toLocaleDateString();
-
-      var nuevoPrestamo = {
-        id: Date.now(),
-        clienteId: pOld.clienteId,
-        clienteNombre: pOld.clienteNombre,
-        cedula: pOld.cedula,
-        telefono: pOld.telefono,
-        direccion: pOld.direccion,
-        monto: nuevoMontoAprobado,
-        gastoCierre: gastoCierre,
-        montoNeto: netoEntrega,
-        tasa: tasa,
-        plazo: plazo,
-        numCuotas: numCuotas,
-        valorCuota: valorCuota,
-        totalPagar: totalPagar,
-        balancePendiente: totalPagar,
-        fechaInicio: fechaInicio,
-        fechaTermino: fechaTerminoStr,
-        fotoConfirmacion: fotosRenovacionTemporales[0] || fotoConfirmacionTemporal || "",
-        fotoConfirmaciones: fotosRenovacionTemporales.slice(),
-        firma: clienteObj ? clienteObj.firma : "",
-        estado: 'Activo'
-      };
-
-      
-      nuevoPrestamo.esRenovacion = true;
-      nuevoPrestamo.prestamoAnteriorId = pOld.id;
-      nuevoPrestamo.saldoAnteriorRenovacion = balancePendiente;
-      nuevoPrestamo.fechaOperacion = new Date().toISOString();
-      prestamosDB.push(nuevoPrestamo);
-      guardarEnLocalStorageLocal();
-
-// Generar y archivar el comprobante de desembolso del renovo.
-generarMiniContrato(nuevoPrestamo.id, true, balancePendiente);
-guardarEnLocalStorageLocal();
-
-// Confirmar en Supabase antes de informar que quedó sincronizado.
-var renovacionSincronizada = false;
-try {
-  if (supabase && empresaIdActual) {
-    await sincronizarTablaCompleta('prestamos', prestamosDB);
-    await sincronizarTablaCompleta('cobros', cobrosDB);
-    actualizarBadgeSync('ok');
-    renovacionSincronizada = true;
-  } else {
-    actualizarBadgeSync('local');
+  if (!supabase || !empresaIdActual) {
+    alert('No hay conexión activa con Supabase. La renovación no se procesó y no se imprimió ningún recibo. Conéctate a internet e inténtalo nuevamente.');
+    actualizarBadgeSync('error');
+    return;
   }
-} catch (eSyncRenovo) {
-  console.error('Error sincronizando renovación:', eSyncRenovo);
-  actualizarBadgeSync('error');
-}
 
-cerrarModalRenovacion();
-alert(renovacionSincronizada || !supabase || !empresaIdActual
-  ? 'Renovación guardada' + (renovacionSincronizada ? ' y confirmada en la nube.' : ' en este teléfono. Pendiente de sincronización.')
-  : 'La renovación quedó respaldada en este teléfono, pero NO se confirmó en la nube. Revisa internet y sincronización antes de repetirla.');
+  var balancePendiente = parseFloat(document.getElementById('renBalancePendiente').value) || 0;
+  var nuevoMontoAprobado = parseFloat(document.getElementById('renNuevoMonto').value) || 0;
+  var gastoCierre = parseFloat(document.getElementById('renGasto').value) || 0;
+  var tasa = parseFloat(document.getElementById('renInteres').value) || 0;
+  var plazo = document.getElementById('renPlazo').value;
+  var fechaInicio = document.getElementById('renFecha').value;
 
-// 2. Preguntar si quiere el PDF legal completo
-setTimeout(function() {
-    var quierePDF = confirm("✅ Renovación guardada. ¿Deseas abrir también el Contrato Legal en formato PDF?");
-    if (quierePDF) {
+  if (nuevoMontoAprobado <= (balancePendiente + gastoCierre)) {
+    alert('El nuevo préstamo debe ser mayor al balance pendiente más el gasto de cierre.');
+    return;
+  }
+
+  var numCuotas = (plazo === 'diario') ? 30 : ((plazo === '10_semanas') ? 10 : (plazo === 'quincenal' ? 6 : (plazo === 'mensual' ? 3 : (plazo === 'capital_final' ? 1 : 13))));
+  var totalPagar = nuevoMontoAprobado + (nuevoMontoAprobado * (tasa / 100));
+  var valorCuota = totalPagar / numCuotas;
+  var netoEntrega = nuevoMontoAprobado - balancePendiente - gastoCierre;
+  var clienteObj = clientesDB.find(function(c) { return String(c.id) === String(pOld.clienteId); });
+  var fechaObj = new Date(fechaInicio + 'T00:00:00');
+  if (plazo === 'diario') fechaObj.setDate(fechaObj.getDate() + numCuotas);
+  else if (plazo === 'quincenal') fechaObj.setDate(fechaObj.getDate() + (numCuotas * 15));
+  else if (plazo === 'mensual') fechaObj.setMonth(fechaObj.getMonth() + numCuotas);
+  else fechaObj.setDate(fechaObj.getDate() + (numCuotas * 7));
+
+  var fechaOperacion = new Date().toISOString();
+  var idNuevo = Date.now();
+  var idCobro = idNuevo + 1;
+  var nuevoPrestamo = {
+    id: idNuevo,
+    empresa_id: Number(empresaIdActual),
+    clienteId: pOld.clienteId,
+    clienteNombre: pOld.clienteNombre,
+    cedula: pOld.cedula,
+    telefono: pOld.telefono,
+    direccion: pOld.direccion,
+    monto: nuevoMontoAprobado,
+    gastoCierre: gastoCierre,
+    montoNeto: netoEntrega,
+    tasa: tasa,
+    plazo: plazo,
+    numCuotas: numCuotas,
+    valorCuota: valorCuota,
+    totalPagar: totalPagar,
+    balancePendiente: totalPagar,
+    fechaInicio: fechaInicio,
+    fechaTermino: fechaObj.toLocaleDateString(),
+    fotoConfirmacion: fotosRenovacionTemporales[0] || fotoConfirmacionTemporal || '',
+    fotoConfirmaciones: fotosRenovacionTemporales.slice(),
+    firma: clienteObj ? (clienteObj.firma || '') : '',
+    estado: 'Activo',
+    esRenovacion: true,
+    prestamoAnteriorId: pOld.id,
+    saldoAnteriorRenovacion: balancePendiente,
+    fechaOperacion: fechaOperacion
+  };
+
+  var cobroRenovacion = balancePendiente > 0 ? {
+    id: idCobro,
+    empresa_id: Number(empresaIdActual),
+    prestamoId: pOld.id,
+    clienteNombre: pOld.clienteNombre,
+    telefonoCliente: pOld.telefono,
+    monto: balancePendiente,
+    mora: 0,
+    balanceRestante: 0,
+    cuotaInfo: 'Saldado por Renovacion',
+    montoAtraso: 0,
+    fecha: new Date().toLocaleDateString(),
+    timestamp: Date.now(),
+    nota: 'Descontado de renovacion',
+    tipoPago: 'Renovacion',
+    gps: 'Oficina Central'
+  } : null;
+
+  var botonSubmit = e.submitter || document.querySelector('#formRenovacion button[type="submit"]');
+  if (botonSubmit) { botonSubmit.disabled = true; botonSubmit.dataset.textoOriginal = botonSubmit.textContent; botonSubmit.textContent = 'Confirmando en Supabase…'; }
+  try {
+    var resultado = await supabase.rpc('psc_confirmar_renovacion', {
+      p_empresa_id: Number(empresaIdActual),
+      p_prestamo_anterior_id: Number(pOld.id),
+      p_nuevo_prestamo: nuevoPrestamo,
+      p_cobro_renovacion: cobroRenovacion
+    });
+    if (resultado.error) throw resultado.error;
+    if (!resultado.data || resultado.data.ok !== true ||
+        String(resultado.data.nuevo_prestamo_id) !== String(idNuevo)) {
+      throw new Error('Supabase no devolvió la confirmación completa de la renovación.');
+    }
+
+    // Actualizar memoria local solamente después de confirmar la transacción completa en la nube.
+    pOld.balancePendiente = 0;
+    pOld.estado = 'Renovado';
+    prestamosDB = prestamosDB.filter(function(p) { return String(p.id) !== String(idNuevo); });
+    prestamosDB.push(nuevoPrestamo);
+    if (cobroRenovacion && !cobrosDB.some(function(c) { return String(c.id) === String(idCobro); })) cobrosDB.push(cobroRenovacion);
+    guardarEnLocalStorageLocal();
+    actualizarBadgeSync('ok');
+
+    // El recibo solo se crea después de que Supabase confirma las tres escrituras.
+    generarMiniContrato(nuevoPrestamo.id, true, balancePendiente);
+    guardarEnLocalStorageLocal();
+    cerrarModalRenovacion();
+    if (typeof renderClientes === 'function') renderClientes();
+    if (typeof renderListadoGeneral === 'function') renderListadoGeneral();
+    alert('Renovación confirmada en Supabase. El préstamo anterior quedó cerrado y el nuevo préstamo quedó registrado.');
+    setTimeout(function() {
+      var quierePDF = confirm('Renovación confirmada. ¿Deseas abrir también el Contrato Legal en formato PDF?');
+      if (quierePDF) {
         showTab('contratosTab', document.querySelector('button[onclick*="contratosTab"]'));
         verContratoLegal(nuevoPrestamo.id);
-    }
-}, 400);
-    }
+      }
+    }, 400);
+  } catch (err) {
+    console.error('Error confirmando renovación atómica:', err);
+    actualizarBadgeSync('error');
+    alert('Supabase NO confirmó la renovación. No se creó el recibo y no se modificaron los datos locales del préstamo. Motivo: ' + (err && err.message ? err.message : 'Error desconocido') + '. No repitas la operación hasta revisar este mensaje.');
+  } finally {
+    if (botonSubmit) { botonSubmit.disabled = false; if (botonSubmit.dataset.textoOriginal) botonSubmit.textContent = botonSubmit.dataset.textoOriginal; }
+  }
+}
 
     function abrirModalCobro(prestamoId, sugeridoMonto, sugeridoMora, cuotaActual, cuotasTotales) {
   // 1. VERIFICACIÓN NUEVA: Evitar cobros a préstamos saldados
@@ -9331,6 +9338,7 @@ window.ocultarFormularioCliente = ocultarFormularioCliente;
 
       var nuevo = {
         id: Date.now(),
+        empresa_id: Number(empresaIdActual),
         nombre: document.getElementById('cliNombre').value,
         apodo: document.getElementById('cliApodo').value.trim(),
         cedula: document.getElementById('cliCedula').value,
@@ -9385,9 +9393,13 @@ window.ocultarFormularioCliente = ocultarFormularioCliente;
         });
         var respuestaClienteNube = await supabase
           .from('clientes')
-          .upsert([clienteParaNube], { onConflict: 'id' });
+          .upsert([clienteParaNube], { onConflict: 'id' })
+          .select('id,empresa_id').single();
 
         if (respuestaClienteNube.error) throw respuestaClienteNube.error;
+        if (!respuestaClienteNube.data || String(respuestaClienteNube.data.id) !== String(nuevo.id) || String(respuestaClienteNube.data.empresa_id) !== String(empresaIdActual)) {
+          throw new Error('Supabase no confirmó el ID y la empresa del cliente guardado.');
+        }
         clienteSincronizado = true;
         actualizarBadgeSync('ok');
       } catch (errorClienteNube) {
