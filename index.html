@@ -1351,6 +1351,23 @@ body.psc-client-profile-active > nav.no-print{display:none!important}
 }
 </style>
 
+
+<style id="psc-recibo-monocromo">
+#reciboImagenBox{background:#fff!important;color:#000!important;border:1px solid #000!important;border-radius:0!important;box-shadow:none!important;font-family:"Courier New",monospace!important;line-height:1.35!important;max-width:390px!important}
+#reciboImagenBox>div:first-child{background:#fff!important;color:#000!important;border:0!important;border-bottom:2px solid #000!important;display:flex!important;flex-direction:column!important;align-items:center!important;justify-content:center!important;text-align:center!important;gap:4px!important;padding:10px 8px!important}
+#imgReciboLogo{width:112px!important;height:92px!important;object-fit:contain!important;flex:0 0 auto!important;background:#fff!important;border:0!important;border-radius:0!important;padding:0!important;filter:none!important}
+#reciboImagenBox>div:first-child div{color:#000!important;-webkit-text-fill-color:#000!important;text-align:center!important}
+#reciboImagenBox [style*="background:#0b2852"],#reciboImagenBox [style*="background: #0b2852"],#reciboImagenBox [style*="background:#071d3d"],#reciboImagenBox [style*="background: #071d3d"]{background:#fff!important;color:#000!important;-webkit-text-fill-color:#000!important;border:1px solid #000!important}
+#reciboImagenBox [style*="color:#fff"],#reciboImagenBox [style*="color: #fff"],#reciboImagenBox [style*="color:#ffffff"],#reciboImagenBox [style*="color:#e8bd55"],#reciboImagenBox [style*="color:#f2c65e"]{color:#000!important;-webkit-text-fill-color:#000!important}
+#reciboImagenBox [style*="background:#e8f1ff"],#reciboImagenBox [style*="background:#f4f7fb"]{background:#eee!important;color:#000!important}
+#reciboImagenBox [style*="color:#c62828"]{color:#000!important}
+#reciboImagenBox #recEstadoPrestamo{background:#fff!important;color:#000!important;border:2px solid #000!important}
+#reciboPieMensaje{background:#fff!important;color:#000!important;border-top:2px solid #000!important;border-radius:0!important;padding:10px!important;min-height:0!important}
+#reciboPieMensaje *{color:#000!important;-webkit-text-fill-color:#000!important}
+#reciboImagenBox span{overflow-wrap:anywhere}
+@media print{#reciboImagenBox{width:100%!important;max-width:100%!important;border:0!important}#reciboImagenBox *{print-color-adjust:exact!important;-webkit-print-color-adjust:exact!important}}
+</style>
+
 </head>
 
 <style id="klausStylesActive">
@@ -4109,7 +4126,7 @@ body.psc-client-profile-active > nav.no-print{display:none!important}
   <!-- IMPRESIÓN RECIBO -->
   <div id="printRecibo" class="modal-overlay">
     <div class="modal-box" style="font-family: monospace;">
-      <div id="reciboImagenBox" style="background:#fff;color:#10213f;padding:0;border-radius:16px;border:1px solid #cbd5e1;overflow:hidden;font-family:Arial,Helvetica,sans-serif;line-height:1.28;width:100%;max-width:560px;margin:0 auto;box-sizing:border-box;">
+      <div id="reciboImagenBox" style="background:#fff;color:#000;padding:0;border-radius:0;border:1px solid #000;overflow:hidden;font-family:Courier New,monospace;line-height:1.35;width:100%;max-width:390px;margin:0 auto;box-sizing:border-box;">
 <div style="background:#071d3d;color:#fff;padding:18px 20px 16px;border-bottom:5px solid #d4af37;display:flex;align-items:center;gap:14px;"><img src="Logosv.png" id="imgReciboLogo" crossorigin="anonymous" style="width:66px;height:66px;object-fit:contain;flex:0 0 66px;background:#fff;border-radius:50%;padding:3px;box-sizing:border-box;"><div style="min-width:0;"><div style="font-family:Georgia,serif;font-size:25px;font-weight:800;line-height:1;color:#fff;">PERDOMO</div><div style="font-family:Georgia,serif;font-size:17px;font-weight:700;color:#e8bd55;line-height:1.15;">SOVEREIGN CAPITAL</div><div style="font-size:10px;color:#e2e8f0;margin-top:6px;">San Francisco de Macorís | Tel: 849-581-9150</div></div></div>
 <div style="padding:13px 16px 15px;"><div style="background:#0b2852;color:#fff;text-align:center;font-weight:800;font-size:17px;letter-spacing:.5px;padding:9px 8px;border-radius:8px;margin-bottom:12px;">RECIBO DE PAGO OFICIAL</div>
 <div id="recEstadoPrestamo" style="display:none;background:#e8f7ee;color:#166534;border:1px solid #86cda1;text-align:center;font-size:15px;font-weight:900;letter-spacing:1px;padding:8px;border-radius:7px;margin:-3px 0 11px;">✓ PRÉSTAMO SALDADO</div>
@@ -4776,7 +4793,54 @@ if (headerSpanNombre) {
       enviarComandosBluetooth(ticketPrueba);
     }
 
-async function imprimirReciboBluetoothConLogo(texto) {
+async 
+<script id="psc-logo-termico-helper">
+function pscCrearLogoMonocromo(imagen) {
+  return new Promise(function(resolve,reject){
+    try {
+      var w=imagen.naturalWidth||imagen.width,h=imagen.naturalHeight||imagen.height;
+      if(!w||!h){reject(new Error('El archivo del logo está vacío.'));return;}
+      var salida=document.createElement('canvas');salida.width=384;salida.height=320;
+      var c=salida.getContext('2d',{willReadFrequently:true});
+      c.fillStyle='#fff';c.fillRect(0,0,salida.width,salida.height);
+      // El emblema original está centrado dentro del sello circular.
+      var sx=Math.round(w*.22),sy=Math.round(h*.27),sw=Math.round(w*.56),sh=Math.round(h*.46);
+      var fuente=document.createElement('canvas');fuente.width=384;fuente.height=320;
+      var fc=fuente.getContext('2d',{willReadFrequently:true});
+      fc.fillStyle='#fff';fc.fillRect(0,0,384,320);fc.drawImage(imagen,sx,sy,sw,sh,0,0,384,320);
+      var datos=fc.getImageData(0,0,384,320),d=datos.data,cuenta=0;
+      for(var i=0;i<d.length;i+=4){
+        var r=d[i],g=d[i+1],b=d[i+2];
+        var dorado=(r>g*1.10 && g>b*1.12 && r>70 && g>45);
+        var fuerza=dorado?Math.min(1,Math.max(0,(r-g*1.02)/45))*Math.min(1,Math.max(0,(g-b*1.03)/45)):0;
+        if(dorado && fuerza>.06){var gris=Math.round(255*(1-Math.max(.72,fuerza)));d[i]=d[i+1]=d[i+2]=gris;cuenta++;}
+        else {d[i]=d[i+1]=d[i+2]=255;}
+        d[i+3]=255;
+      }
+      if(cuenta<180){
+        // Respaldo para un logo ya monocromo: recortar el centro y umbralizarlo.
+        fc.clearRect(0,0,384,320);fc.fillStyle='#fff';fc.fillRect(0,0,384,320);
+        fc.drawImage(imagen,sx,sy,sw,sh,0,0,384,320);
+        var fallback=fc.getImageData(0,0,384,320),fd=fallback.data;
+        for(var j=0;j<fd.length;j+=4){var lum=fd[j]*.299+fd[j+1]*.587+fd[j+2]*.114;var ink=lum<105?0:255;fd[j]=fd[j+1]=fd[j+2]=ink;fd[j+3]=255;}
+        fc.putImageData(fallback,0,0);
+      } else fc.putImageData(datos,0,0);
+      var img=new Image();img.onload=function(){resolve(img);};img.onerror=reject;img.src=salida.toDataURL('image/png');
+    }catch(e){reject(e);}
+  });
+}
+(function(){
+ function prepararVistaLogo(){
+  var img=document.getElementById('imgReciboLogo');if(!img||img.dataset.pscMonoReady)return;
+  var original=img.getAttribute('src');img.dataset.pscOriginalSrc=original||'';
+  function convertir(){if(img.dataset.pscMonoReady)return;img.dataset.pscMonoReady='1';pscCrearLogoMonocromo(img).then(function(mono){img.src=mono.src;}).catch(function(e){console.warn('Logo térmico:',e);});}
+  if(img.complete&&img.naturalWidth)convertir();else img.addEventListener('load',convertir,{once:true});
+ }
+ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',prepararVistaLogo);else prepararVistaLogo();
+})();
+</script>
+
+function imprimirReciboBluetoothConLogo(texto) {
   if (!bluetoothCharacteristic || !bluetoothDevice || !bluetoothDevice.gatt || !bluetoothDevice.gatt.connected) {
     var reconectada = await reconectarImpresoraBluetooth(false);
     if (!reconectada) {
@@ -4839,10 +4903,13 @@ async function imprimirReciboBluetoothConLogo(texto) {
       logoElement = new Image();
       logoElement.src = cfgImpresora.logo;
     } else {
-      logoElement = document.getElementById('imgReciboLogo');
+      var logoVista = document.getElementById('imgReciboLogo');
+      logoElement = new Image();
+      logoElement.src = (logoVista && logoVista.dataset.pscOriginalSrc) || (logoVista && logoVista.getAttribute('src')) || 'Logosv.png';
     }
     if (!logoElement) throw new Error('No se encontró el logo de la empresa ni uno personalizado.');
     await esperarImagen(logoElement);
+    if (typeof pscCrearLogoMonocromo === 'function') logoElement = await pscCrearLogoMonocromo(logoElement);
 
     var anchoPapel = 384;
     var anchoLogo = 360;
@@ -4906,68 +4973,82 @@ async function imprimirReciboBluetoothConLogo(texto) {
   }
 }
 
+    function pscTextoTicket(id, fallback) {
+      var el = document.getElementById(id);
+      var v = el ? String(el.innerText || el.textContent || '').trim() : '';
+      if (!v || /^(null|undefined|nan|n\/a)$/i.test(v) || /\b(null|undefined)\b/i.test(v)) return fallback || '';
+      return v;
+    }
+    function pscFilaTicket(etiqueta, valor) {
+      valor = String(valor == null ? '' : valor).trim();
+      if (!valor || /^(null|undefined|nan|n\/a)$/i.test(valor) || /\b(null|undefined)\b/i.test(valor)) return '';
+      return etiqueta + ': ' + valor + '\\n';
+    }
     function imprimirPorBluetooth(tipo) {
-  if (tipo === 'CONTRATO') {
-    var texto = 
-      "PERDOMO SOVEREIGN CAPITAL\n" +
-      "San Francisco de Macoris | Tel: 849-581-9150\n" +
-      "CONTRATO DE PRESTAMO\n" +
-      "--------------------------------\n" +
-      "Financiera: " + empresaActual + "\n" +
-      "Cobrador: " + nombreUsuarioActual + "\n" +
-      "Ruta: " + zonaUsuarioActual + "\n" +
-      "--------------------------------\n" +
-      "Deudor: " + document.getElementById('pConNombre').innerText + "\n" +
-      "Cedula: " + document.getElementById('pConCedula').innerText + "\n" +
-      "Telefono: " + document.getElementById('pConTelefono').innerText + "\n" +
-      "--------------------------------\n" +
-      "Monto Capital: $" + document.getElementById('pConMonto').innerText + "\n" +
-      "Gasto Cierre: $" + document.getElementById('pConGasto').innerText + "\n" +
-      "Neto Entregar: $" + document.getElementById('pConNeto').innerText + "\n" +
-      "Plazo: " + document.getElementById('pConPlazo').innerText + "\n" +
-      "Cuota: $" + document.getElementById('pConCuota').innerText + "\n" +
-      "Total Pagar: $" + document.getElementById('pConTotal').innerText + "\n" +
-      "Emision: " + document.getElementById('pConFecha').innerText + "\n" +
-      "Fecha Termino: " + document.getElementById('pConFechaTermino').innerText + "\n" +
-      "--------------------------------\n" +
-      "No somos responsables de dinero entregado sin recibo.";
-    enviarComandosBluetooth(texto);
-  } else if (tipo === 'RECIBO') {
-    var texto = 
-      obtenerEncabezadoImpresionRecibo() + "\n" +
-      "RECIBO DE PAGO\n" +
-      "--------------------------------\n" +
-      "Financiera: " + empresaActual + "\n" +
-      "Cobrador: " + document.getElementById('recCobrador').innerText + "\n" +
-      "Ruta: " + document.getElementById('recRuta').innerText + "\n" +
-      "--------------------------------\n" +
-      "Cliente: " + document.getElementById('recCliente').innerText + "\n" +
-      "Monto del Prestamo: $" + document.getElementById('recMontoPrestamo').innerText + "\n" +
-      "Cuota: " + document.getElementById('recCuotaInfo').innerText + "\n" +
-      "DETALLE DE PAGO\n" +
-      "Aplicado a cuotas: RD$ " + document.getElementById('recMontoAplicado').innerText + "\n" +
-      "Abono a proxima cuota: RD$ " + document.getElementById('recAbonoProxima').innerText + "\n" +
-      "Proxima cuota: " + document.getElementById('recNumeroCuotaProxima').innerText + "\n" +
-      "TOTAL RECIBIDO: RD$ " + document.getElementById('recMonto').innerText + "\n" +
-      "Monto en Atraso: $" + document.getElementById('recAtraso').innerText + "\n" +
-      
-      "Semanas en Atraso: " + document.getElementById('recSemanasAtraso').innerText + "\n" +
-      
-      
-      "Mora: $" + document.getElementById('recMora').innerText + "\n" +
-      
-      
-      "Falta por Pagar: $" + (window._ultimoPagoBalance || 0).toFixed(2) + "\n" +
-      "--------------------------------\n" +
-      "Fecha de Pago: " + document.getElementById('recFecha').innerText + "\n" +
-      "Fecha Inicio Prestamo: " + document.getElementById('recFechaInicio').innerText + "\n" +
-      "Fecha Termino Prestamo: " + document.getElementById('recFechaTermino').innerText + "\n" +
-      "Nota: " + document.getElementById('recNota').innerText + "\n" +
-      "--------------------------------\n" +
-      obtenerPieImpresionRecibo();
-    imprimirReciboBluetoothConLogo(texto);
-  }
-}
+      if (tipo === 'CONTRATO') {
+        var textoContrato =
+          'PERDOMO SOVEREIGN CAPITAL\\nSan Francisco de Macorís | Tel: 849-581-9150\\n' +
+          'CONTRATO DE PRÉSTAMO\\n--------------------------------\\n' +
+          pscFilaTicket('Financiera', empresaActual) +
+          pscFilaTicket('Cobrador', nombreUsuarioActual) +
+          pscFilaTicket('Ruta', zonaUsuarioActual) +
+          '--------------------------------\\n' +
+          pscFilaTicket('Deudor', pscTextoTicket('pConNombre')) +
+          pscFilaTicket('Cédula', pscTextoTicket('pConCedula')) +
+          pscFilaTicket('Teléfono', pscTextoTicket('pConTelefono')) +
+          '--------------------------------\\n' +
+          pscFilaTicket('Monto capital', 'RD$ ' + pscTextoTicket('pConMonto')) +
+          pscFilaTicket('Gasto cierre', 'RD$ ' + pscTextoTicket('pConGasto')) +
+          pscFilaTicket('Neto a entregar', 'RD$ ' + pscTextoTicket('pConNeto')) +
+          pscFilaTicket('Plazo', pscTextoTicket('pConPlazo')) +
+          pscFilaTicket('Cuota', 'RD$ ' + pscTextoTicket('pConCuota')) +
+          pscFilaTicket('Total a pagar', 'RD$ ' + pscTextoTicket('pConTotal')) +
+          pscFilaTicket('Emisión', pscTextoTicket('pConFecha')) +
+          pscFilaTicket('Fecha término', pscTextoTicket('pConFechaTermino')) +
+          '--------------------------------\\nNo somos responsables de dinero entregado sin recibo.';
+        enviarComandosBluetooth(textoContrato);
+        return;
+      }
+      if (tipo !== 'RECIBO') return;
+      var encabezado = obtenerEncabezadoImpresionRecibo();
+      var pie = obtenerPieImpresionRecibo();
+      var lineas = [];
+      lineas.push(encabezado, '', '       RECIBO DE PAGO', '================================');
+      lineas.push(pscFilaTicket('Financiera', pscTextoTicket('recEmpresa', empresaActual)).trim());
+      lineas.push(pscFilaTicket('Cobrador', pscTextoTicket('recCobrador', 'Oficina')).trim());
+      lineas.push(pscFilaTicket('Ruta', pscTextoTicket('recRuta', 'No asignada')).trim());
+      lineas.push('--------------------------------');
+      lineas.push(pscFilaTicket('Cliente', pscTextoTicket('recCliente', 'Cliente no identificado')).trim());
+      lineas.push(pscFilaTicket('Préstamo', 'RD$ ' + pscTextoTicket('recMontoPrestamo', '0.00')).trim());
+      var cuota = pscTextoTicket('recCuotaInfo', '');
+      if (cuota && !/\b(null|undefined|nan)\b/i.test(cuota)) lineas.push('Cuota: ' + cuota);
+      lineas.push('================================', '       DETALLE DEL PAGO', '--------------------------------');
+      lineas.push(pscFilaTicket('Aplicado a cuotas', 'RD$ ' + pscTextoTicket('recMontoAplicado', '0.00')).trim());
+      lineas.push(pscFilaTicket('Abono próxima cuota', 'RD$ ' + pscTextoTicket('recAbonoProxima', '0.00')).trim());
+      var proxima = pscTextoTicket('recNumeroCuotaProxima', '');
+      if (proxima && proxima !== 'N/A') lineas.push('Próxima cuota: ' + proxima);
+      lineas.push('--------------------------------');
+      lineas.push('TOTAL RECIBIDO: RD$ ' + pscTextoTicket('recMonto', '0.00'));
+      lineas.push(pscFilaTicket('Monto en atraso', 'RD$ ' + pscTextoTicket('recAtraso', '0.00')).trim());
+      lineas.push(pscFilaTicket('Semanas en atraso', pscTextoTicket('recSemanasAtraso', '0')).trim());
+      lineas.push(pscFilaTicket('Mora', 'RD$ ' + pscTextoTicket('recMora', '0.00')).trim());
+      lineas.push(pscFilaTicket('Balance pendiente', 'RD$ ' + (Number(window._ultimoPagoBalance) || 0).toFixed(2)).trim());
+      lineas.push('--------------------------------');
+      lineas.push(pscFilaTicket('Fecha de pago', pscTextoTicket('recFecha')).trim());
+      lineas.push(pscFilaTicket('Inicio del préstamo', pscTextoTicket('recFechaInicio')).trim());
+      lineas.push(pscFilaTicket('Fecha término', pscTextoTicket('recFechaTermino')).trim());
+      var nota = pscTextoTicket('recNotaCorta', 'Pago recibido');
+      lineas.push(pscFilaTicket('Nota', nota).trim());
+      var deposito = document.getElementById('recDatosDepositoBox');
+      if (deposito && deposito.style.display !== 'none') {
+        lineas.push('--------------------------------', 'DATOS DE DEPÓSITO');
+        lineas.push(pscFilaTicket('Banco', pscTextoTicket('recBanco')).trim());
+        lineas.push(pscFilaTicket('Transferencia', pscTextoTicket('recTransferencia')).trim());
+        lineas.push(pscFilaTicket('Depositante', pscTextoTicket('recDepositante')).trim());
+      }
+      lineas.push('================================', pie, '', ' ');
+      imprimirReciboBluetoothConLogo(lineas.filter(function(x){return x !== '';}).join('\\n'));
+    }
     function verificarModalidadNuevo() {
       var plazo = document.getElementById('pPlazo').value;
       var divCustom = document.getElementById('divPlazoPersonalizadoNuevo');
@@ -9057,20 +9138,21 @@ window.iniciarPadFirma = iniciarPadFirma;
   var totalPagadoPrevio = pagosP.reduce(function(acc, curr) { return acc + curr.monto; }, 0);
   
   // --- CÁLCULO CORREGIDO ---
-  var cuotaInicio = Math.floor(totalPagadoPrevio / prestamo.valorCuota) + 1;
-  if (cuotaInicio > prestamo.numCuotas) cuotaInicio = prestamo.numCuotas; 
-
-  var numCuotasCUBIERTAS = Math.max(1, Math.round(monto / prestamo.valorCuota));
-  var cuotaFin = Math.min(prestamo.numCuotas, cuotaInicio + numCuotasCUBIERTAS - 1);
-
-  if (prestamo.balancePendiente <= monto) {
-      cuotaInicio = prestamo.numCuotas;
-      cuotaFin = prestamo.numCuotas;
+  // Calcular la referencia de cuota sin permitir NaN/null cuando un préstamo antiguo
+  // no tenga numCuotas o valorCuota correctamente guardados.
+  var valorCuotaCalculo = Math.max(0, parseFloat(prestamo.valorCuota) || 0);
+  var totalCuotasCalculo = parseInt(prestamo.numCuotas, 10) ||
+    (valorCuotaCalculo > 0 ? Math.round((parseFloat(prestamo.totalPagar) || 0) / valorCuotaCalculo) : 0);
+  var cuotaInfoTexto = '';
+  if (valorCuotaCalculo > 0 && totalCuotasCalculo > 0) {
+    var cuotaInicio = Math.min(totalCuotasCalculo, Math.floor(totalPagadoPrevio / valorCuotaCalculo) + 1);
+    var cuotaFin = Math.min(totalCuotasCalculo, Math.max(cuotaInicio,
+      Math.ceil((totalPagadoPrevio + monto) / valorCuotaCalculo)));
+    if (prestamo.balancePendiente <= monto) cuotaInicio = cuotaFin = totalCuotasCalculo;
+    cuotaInfoTexto = cuotaInicio === cuotaFin
+      ? (cuotaInicio + " de " + totalCuotasCalculo)
+      : (cuotaInicio + " a " + cuotaFin + " de " + totalCuotasCalculo);
   }
-
-  var cuotaInfoTexto = (cuotaInicio === cuotaFin) ? 
-    (cuotaInicio + " de " + prestamo.numCuotas) : 
-    (cuotaInicio + " a " + cuotaFin + " de " + prestamo.numCuotas);
 
   // El excedente de un pago se conserva como crédito para la cuota siguiente.
   // Se calcula sobre el total acumulado para respetar también abonos parciales anteriores.
@@ -9170,13 +9252,37 @@ window.iniciarPadFirma = iniciarPadFirma;
 
       var atrasoValor = pago.montoAtraso !== undefined ? pago.montoAtraso : (prestamo ? calcularMontoAtrasoPrestamo(prestamo) : 0);
 
-      document.getElementById('recEmpresa').innerText = empresaActual;
-      document.getElementById('recCobrador').innerText = nombreUsuarioActual;
-      document.getElementById('recRuta').innerText = rutaClienteReal;
-      
-      document.getElementById('recCliente').innerText = pago.clienteNombre;
-         document.getElementById('recMontoPrestamo').innerText = prestamo ? prestamo.monto.toFixed(2) : '0.00';
-          document.getElementById('recCuotaInfo').innerText = pago.cuotaInfo;
+      function pscValorRecibo(valor, alternativo) {
+        var v = valor === null || valor === undefined ? '' : String(valor).trim();
+        if (!v || /^(null|undefined|nan)$/i.test(v) || /\b(null|undefined)\b/i.test(v)) return alternativo || 'No disponible';
+        return v;
+      }
+      function pscNumeroRecibo(valor) {
+        var n = Number(valor);
+        return Number.isFinite(n) ? n : 0;
+      }
+      function pscCuotaRecibo(p, prest) {
+        var guardada = pscValorRecibo(p && p.cuotaInfo, '');
+        if (guardada && !/\b(null|undefined|nan)\b/i.test(guardada) && !/^0\s+a\s+0\s+de\s+0$/i.test(guardada)) return guardada;
+        if (!prest) return 'No especificada';
+        var valor = pscNumeroRecibo(prest.valorCuota);
+        var total = parseInt(prest.numCuotas, 10) || (valor > 0 ? Math.round(pscNumeroRecibo(prest.totalPagar) / valor) : 0);
+        if (!(valor > 0 && total > 0)) return 'No especificada';
+        var anteriores = (cobrosDB || []).filter(function(x) {
+          return x.prestamoId == prest.id && x.id != (p && p.id);
+        }).reduce(function(a,x){ return a + pscNumeroRecibo(x.monto); },0);
+        var inicio = Math.min(total, Math.floor(anteriores / valor) + 1);
+        var fin = Math.min(total, Math.max(inicio, Math.ceil((anteriores + pscNumeroRecibo(p && p.monto)) / valor)));
+        if (pscNumeroRecibo(p && p.balanceRestante) <= 0) inicio = fin = total;
+        return inicio === fin ? (inicio + ' de ' + total) : (inicio + ' a ' + fin + ' de ' + total);
+      }
+
+      document.getElementById('recEmpresa').innerText = pscValorRecibo(empresaActual, 'PERDOMO SOVEREIGN CAPITAL');
+      document.getElementById('recCobrador').innerText = pscValorRecibo(pago.cobrador || nombreUsuarioActual, 'Oficina');
+      document.getElementById('recRuta').innerText = pscValorRecibo(rutaClienteReal, 'No asignada');
+      document.getElementById('recCliente').innerText = pscValorRecibo(pago.clienteNombre || (cliente && cliente.nombre), 'Cliente no identificado');
+      document.getElementById('recMontoPrestamo').innerText = pscNumeroRecibo(prestamo && prestamo.monto).toFixed(2);
+      document.getElementById('recCuotaInfo').innerText = pscCuotaRecibo(pago, prestamo);
       var abonoRecibo = Math.max(0, parseFloat(pago.abonoProximaCuota) || 0);
       var aplicadoRecibo = Math.max(0, (parseFloat(pago.monto) || 0) - abonoRecibo);
       document.getElementById('recMontoAplicado').innerText = aplicadoRecibo.toFixed(2);
@@ -9184,7 +9290,7 @@ window.iniciarPadFirma = iniciarPadFirma;
       document.getElementById('recNumeroCuotaProxima').innerText = abonoRecibo > 0
         ? (pago.numeroProximaCuotaAbono || 'Siguiente')
         : 'N/A';
-      document.getElementById('recMonto').innerText = pago.monto.toFixed(2);
+      document.getElementById('recMonto').innerText = pscNumeroRecibo(pago.monto).toFixed(2);
 document.getElementById('recAtraso').innerText = atrasoValor.toFixed(2);
 
 // 🆕 CÁLCULO DE SEMANAS EN ATRASO
@@ -9195,12 +9301,12 @@ if (prestamo && prestamo.valorCuota > 0 && atrasoValor > 0) {
 var textoSemanas = semanasAtraso > 0 ? (semanasAtraso + (semanasAtraso === 1 ? ' semana' : ' semanas')) : '0';
 document.getElementById('recSemanasAtraso').innerText = textoSemanas;
 
-document.getElementById('recMora').innerText = pago.mora.toFixed(2);
+document.getElementById('recMora').innerText = pscNumeroRecibo(pago.mora).toFixed(2);
       window._ultimoPagoBalance = pago.balanceRestante;
-      document.getElementById('recFecha').innerText = pago.fecha;
-      document.getElementById('recFechaInicio').innerText = prestamo ? (prestamo.fechaInicio || 'N/A') : 'N/A';
-      document.getElementById('recFechaTermino').innerText = prestamo ? (prestamo.fechaTermino || 'N/A') : 'N/A';
-      document.getElementById('recNota').innerText = (pago.nota || '') + (pago.tipoPago === 'Depósito' ? '\nBanco: '+(pago.bancoDeposito||'N/D')+'\nTransferencia: '+(pago.numeroDeposito||'N/D')+'\nDepositante: '+(pago.nombreDepositante||'N/D') : '');
+      document.getElementById('recFecha').innerText = pscValorRecibo(pago.fecha, new Date().toLocaleDateString('es-DO'));
+      document.getElementById('recFechaInicio').innerText = pscValorRecibo(prestamo && prestamo.fechaInicio, 'No registrada');
+      document.getElementById('recFechaTermino').innerText = pscValorRecibo(prestamo && prestamo.fechaTermino, 'No registrada');
+      document.getElementById('recNota').innerText = pscValorRecibo(pago.nota, 'Pago recibido') + (pago.tipoPago === 'Depósito' ? '\nBanco: '+pscValorRecibo(pago.bancoDeposito, 'No indicado')+'\nTransferencia: '+pscValorRecibo(pago.numeroDeposito, 'No indicada')+'\nDepositante: '+pscValorRecibo(pago.nombreDepositante, 'No indicado') : '');
       // Identificar claramente el movimiento en el recibo. La cancelación por renovación no es efectivo cobrado.
       var esCancelacionRenovacion = String(pago.tipoPago || '').toLowerCase() === 'renovacion';
       var etiquetaMovimientoRecibo = esCancelacionRenovacion ? '🔵 SALDO CANCELADO POR RENOVACIÓN' : '🟢 COBRO RECIBIDO';
@@ -9212,9 +9318,9 @@ document.getElementById('recMora').innerText = pago.mora.toFixed(2);
       document.getElementById('recSaldoPendiente').innerText = (parseFloat(pago.balanceRestante) || 0).toFixed(2);
       var esDepositoRecibo = pago.tipoPago === 'Depósito';
       document.getElementById('recDatosDepositoBox').style.display = esDepositoRecibo ? 'block' : 'none';
-      document.getElementById('recBanco').innerText = pago.bancoDeposito || 'N/D';
-      document.getElementById('recTransferencia').innerText = pago.numeroDeposito || 'N/D';
-      document.getElementById('recDepositante').innerText = pago.nombreDepositante || 'N/D';
+      document.getElementById('recBanco').innerText = pscValorRecibo(pago.bancoDeposito, 'No indicado');
+      document.getElementById('recTransferencia').innerText = pscValorRecibo(pago.numeroDeposito, 'No indicada');
+      document.getElementById('recDepositante').innerText = pscValorRecibo(pago.nombreDepositante, 'No indicado');
 
       document.getElementById('printRecibo').style.display = 'flex';
     }
