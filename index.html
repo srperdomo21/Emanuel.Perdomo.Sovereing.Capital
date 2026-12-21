@@ -5217,8 +5217,21 @@ async function sincronizarTablaCompleta(nombreTabla, arrayLocal) {
           return limpio;
         })
       : registros;
-    const { error } = await supabase.from(nombreTabla).upsert(payload, { onConflict: 'id' });
+    // No dar por sincronizado un upsert solo porque la API no devolvió error.
+    // Con RLS, una escritura puede no afectar filas visibles; .select() permite verificarlo.
+    const { data: filasConfirmadas, error } = await supabase
+      .from(nombreTabla)
+      .upsert(payload, { onConflict: 'id' })
+      .select('id');
     if (error) throw new Error('Tabla "' + nombreTabla + '": ' + error.message);
+    if (!Array.isArray(filasConfirmadas) || filasConfirmadas.length !== payload.length) {
+      throw new Error(
+        'Tabla "' + nombreTabla + '": Supabase no confirmó todos los registros. ' +
+        'Enviados: ' + payload.length + '; confirmados: ' +
+        (Array.isArray(filasConfirmadas) ? filasConfirmadas.length : 0) +
+        '. Verifica sesión, empresa y permisos RLS. Los datos siguen pendientes en este teléfono.'
+      );
+    }
   } catch (err) {
     pscMarcarTablaPendiente(nombreTabla);
     console.error('Error sincronizando tabla "' + nombreTabla + '":', err);
