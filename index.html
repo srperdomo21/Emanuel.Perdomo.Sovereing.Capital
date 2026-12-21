@@ -8247,6 +8247,7 @@ window.iniciarPadFirma = iniciarPadFirma;
               
               '<button class="btn btn-warning btn-sm" style="flex:1; min-width:120px;" onclick="abrirModalNota(' + p.id + ')">📝 Crear Nota</button>' +
               '<button class="btn btn-secondary btn-sm" style="flex:1; min-width:120px; background:#1e3a8a;" onclick="abrirModalRenovacion(' + p.id + ')">🔄 Renovar</button>' +
+              '<button class="btn btn-warning btn-sm" style="flex:1; min-width:120px;" onclick="reimprimirMiniContrato(' + p.id + ')">🧾 Reimprimir recibo</button>' +
               (verificarPermisoEdicion() ? '<button class="btn btn-danger btn-sm" style="flex:1; min-width:120px;" onclick="abrirModalMora(' + p.id + ')">⚖️ Editar Mora</button>' : '') +
             '</div>' +
 
@@ -8527,7 +8528,7 @@ window.iniciarPadFirma = iniciarPadFirma;
       document.getElementById('modalRenovacionBox').style.display = 'none';
     }
 
-    function procesarRenovacionForm(e) {
+    async function procesarRenovacionForm(e) {
       e.preventDefault();
       var pOld = prestamosDB.find(function(item) { return item.id == prestamoActualId; });
       if(!pOld) return;
@@ -8609,17 +8610,37 @@ window.iniciarPadFirma = iniciarPadFirma;
       };
 
       
+      nuevoPrestamo.esRenovacion = true;
+      nuevoPrestamo.prestamoAnteriorId = pOld.id;
+      nuevoPrestamo.saldoAnteriorRenovacion = balancePendiente;
+      nuevoPrestamo.fechaOperacion = new Date().toISOString();
       prestamosDB.push(nuevoPrestamo);
+      guardarEnLocalStorageLocal();
+
+// Generar y archivar el comprobante de desembolso del renovo.
+generarMiniContrato(nuevoPrestamo.id, true, balancePendiente);
 guardarEnLocalStorageLocal();
 
-// 👇 AGREGA ESTA LÍNEA AQUÍ 👇
-guardarDatosEnNube();
+// Confirmar en Supabase antes de informar que quedó sincronizado.
+var renovacionSincronizada = false;
+try {
+  if (supabase && empresaIdActual) {
+    await sincronizarTablaCompleta('prestamos', prestamosDB);
+    await sincronizarTablaCompleta('cobros', cobrosDB);
+    actualizarBadgeSync('ok');
+    renovacionSincronizada = true;
+  } else {
+    actualizarBadgeSync('local');
+  }
+} catch (eSyncRenovo) {
+  console.error('Error sincronizando renovación:', eSyncRenovo);
+  actualizarBadgeSync('error');
+}
 
 cerrarModalRenovacion();
-alert("Renovacion procesada con exito!");
-  // 1. Se abre el NUEVO contrato térmico (Renovación)
-// Le pasamos 'true' para que sepa que es renovación y el 'balancePendiente' que capturaste en la línea 7201
-generarMiniContrato(nuevoPrestamo.id, true, balancePendiente);
+alert(renovacionSincronizada || !supabase || !empresaIdActual
+  ? 'Renovación guardada' + (renovacionSincronizada ? ' y confirmada en la nube.' : ' en este teléfono. Pendiente de sincronización.')
+  : 'La renovación quedó respaldada en este teléfono, pero NO se confirmó en la nube. Revisa internet y sincronización antes de repetirla.');
 
 // 2. Preguntar si quiere el PDF legal completo
 setTimeout(function() {
@@ -9489,11 +9510,12 @@ window.ocultarFormularioCliente = ocultarFormularioCliente;
       } catch(eGps) { console.warn('GPS préstamo:', eGps); }
 
       prestamosDB.push(nuevoPrestamo);
-guardarDatosEnNube();
+      guardarEnLocalStorageLocal();
 
-
-// 1. Se abre el NUEVO contrato térmico
+// 1. Se abre el NUEVO contrato térmico y se archiva para reimpresión.
 generarMiniContrato(nuevoPrestamo.id, false);
+guardarEnLocalStorageLocal();
+try { await guardarDatosEnNube(); } catch (eSyncNuevo) { console.error('Sincronización del préstamo nuevo:', eSyncNuevo); actualizarBadgeSync('error'); }
 
 // 2. Se actualiza la lista de contratos legales en la pestaña
 if (typeof renderContratos === 'function') renderContratos();
@@ -13562,7 +13584,7 @@ Monto Prestado: ${montoPrestado}
     }
 
     textoTicketBluetooth += `
-Plazo: ${cantidadCuotas.replace('_semanas', '')} semanas
+Plazo: ${String(cantidadCuotas).replace(/_/g, ' ')} semanas
 Cuota Semanal: ${montoCuota}
 Total a Pagar: ${totalPagar}
 F. Inicio: ${fechaInicio}
@@ -13575,6 +13597,28 @@ Firma del Cliente:
 
 
 `;
+
+  // Guardar una copia del comprobante ligada al préstamo para poder reimprimirlo.
+  prestamo.esRenovacion = !!esRenovacion;
+  if (esRenovacion) prestamo.saldoAnteriorRenovacion = Number(saldoAnterior) || 0;
+  prestamo.miniContratoHTML = html;
+  prestamo.miniContratoTextoBluetooth = textoTicketBluetooth;
+  prestamo.miniContratoWhatsApp = textoContratoWhatsApp;
+  prestamo.miniContratoGuardadoEn = new Date().toISOString();
+}
+
+function reimprimirMiniContrato(prestamoId) {
+  var p = (prestamosDB || []).find(function(item){ return String(item.id) === String(prestamoId); });
+  if (!p) { alert('No se encontró el préstamo.'); return; }
+  if (p.miniContratoHTML) {
+    document.getElementById('ticketContenido').innerHTML = p.miniContratoHTML;
+    textoTicketBluetooth = p.miniContratoTextoBluetooth || '';
+    textoContratoWhatsApp = p.miniContratoWhatsApp || '';
+    document.getElementById('modalMiniContrato').style.display = 'flex';
+    return;
+  }
+  generarMiniContrato(p.id, !!p.esRenovacion, Number(p.saldoAnteriorRenovacion) || 0);
+  guardarEnLocalStorageLocal();
 }
 
 async function imprimirMiniContratoBluetooth() {
