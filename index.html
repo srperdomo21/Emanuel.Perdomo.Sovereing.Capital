@@ -10454,7 +10454,7 @@ function limpiarFiltroTablero() {
           var saldoAnterior = Number(recibo.saldoAnterior || p.saldoAnteriorRenovacion || 0);
           var botones = (tieneRecibo || esRenovo)
             ? '<button type="button" class="btn btn-secondary btn-sm" data-psc-recibo-accion="ver" data-psc-prestamo-id="' + String(p.id) + '">' + (tieneRecibo ? '👁️ Ver recibo' : '🧾 Recuperar recibo') + '</button>' +
-              '<button type="button" class="btn btn-warning btn-sm" data-psc-recibo-accion="imprimir" data-psc-prestamo-id="' + String(p.id) + '">🖨️ Reimprimir</button>
+              '<button type="button" class="btn btn-warning btn-sm" data-psc-recibo-accion="imprimir" data-psc-prestamo-id="' + String(p.id) + '">🖨️ Reimprimir</button>'
             : '<span style="font-size:.78rem;color:#b45309;">⚠️ Sin recibo guardado</span>';
           if (verificarPermisoEdicion()) {
             botones += '<button type="button" class="btn btn-danger btn-sm" data-psc-recibo-accion="eliminar" data-psc-prestamo-id="' + String(p.id) + '">🗑️ Eliminar recibo</button>';
