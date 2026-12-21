@@ -988,6 +988,7 @@ function aplicarTemaGuardado() {
   /* Solo hacer visible el recibo, el contrato y las cartas */
   #reciboImagenBox, #reciboImagenBox *, 
   #printContrato, #printContrato *,
+  #contratosTab #vistaContratoImpresion, #contratosTab #vistaContratoImpresion *,
   #cartaAtrasoBox, #cartaAtrasoBox *, 
   #cartaSaldoBox, #cartaSaldoBox * { visibility: visible; }
   
@@ -1004,11 +1005,14 @@ function aplicarTemaGuardado() {
     margin: 0 !important;
   }
 
-  #printContrato, #cartaAtrasoBox, #cartaSaldoBox {
+  #printContrato, #contratosTab #vistaContratoImpresion, #cartaAtrasoBox, #cartaSaldoBox {
     position: absolute !important; 
     left: 0 !important; 
     top: 0 !important; 
-    width: 100% !important; 
+    width: 100% !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    box-shadow: none !important;
   }
   
   .no-print { display: none !important; }
@@ -2995,6 +2999,9 @@ body.psc-client-profile-active > nav.no-print{display:none!important}
 
 <!-- NUEVO APARTADO: CONTRATOS LEGALES -->
 <div id="contratosTab" class="tab-content">
+  <div class="card" style="margin-bottom:12px; padding:12px;">
+    <button type="button" class="btn btn-secondary" onclick="toggleSidebar()" style="width:100%; display:flex; align-items:center; justify-content:center; gap:8px;">← Volver al menú principal</button>
+  </div>
   <div class="card" id="vistaListaContratos">
     <h3 style="color:var(--primary);">⚖️ Gestión de Contratos Legales</h3>
     <p style="font-size:0.85rem; color:#475569; margin-bottom:15px;">Aquí se guardan los contratos de todos los préstamos generados en el sistema. Puedes buscarlos por cliente y descargarlos/imprimirlos en formato legal.</p>
@@ -3012,7 +3019,11 @@ body.psc-client-profile-active > nav.no-print{display:none!important}
   </div>
 
   <!-- VISOR DE CONTRATO (OCULTO HASTA QUE SE SELECCIONE UNO) -->
-  <div id="vistaContratoImpresion" style="display:none; background:white; padding: 40px; border-radius: 8px; box-shadow: 0 4px 15px rgba(0,0,0,0.1); font-family: 'Times New Roman', serif; color: black; line-height: 1.5; text-align: justify;">
+  <div id="vistaContratoImpresion" style="display:none; background:white; padding: 20px; border-radius: 8px; box-shadow: 0 4px 15px rgba(0,0,0,0.1); font-family: 'Times New Roman', serif; color: black; line-height: 1.5; text-align: justify;">
+    <div class="no-print" style="display:flex; gap:10px; flex-wrap:wrap; margin-bottom:16px;">
+      <button type="button" class="btn btn-secondary" onclick="cerrarContrato()">← Volver a contratos</button>
+      <button type="button" class="btn btn-success" onclick="window.print()">🖨️ Imprimir / Guardar PDF</button>
+    </div>
     <div id="contenidoContratoHTML">
       <!-- El contrato generado se inyecta aquí -->
     </div>
@@ -12500,13 +12511,14 @@ function renderContratos() {
   var busqueda = (document.getElementById('inputBusquedaContrato') || {}).value || '';
   busqueda = busqueda.toLowerCase().trim();
 
-  // Filtrar préstamos que ya existen en el sistema
+  // Mostrar todos los préstamos que tengan un cliente relacionado.
   var prestamosFiltrados = prestamosDB.filter(function(p) {
     var cliente = clientesDB.find(function(c) { return c.id == p.clienteId; });
     if (!cliente) return false;
-    var match = cliente.nombre.toLowerCase().indexOf(busqueda) !== -1 || (cliente.cedula && cliente.cedula.indexOf(busqueda) !== -1);
-    return match;
-  }).sort(function(a, b) { return b.id - a.id; }); // Ordenar del más reciente al más viejo
+    var nombre = String(cliente.nombre || '').toLowerCase();
+    var cedula = String(cliente.cedula || '').toLowerCase();
+    return !busqueda || nombre.indexOf(busqueda) !== -1 || cedula.indexOf(busqueda) !== -1;
+  }).sort(function(a, b) { return Number(b.id) - Number(a.id); });
 
   if (prestamosFiltrados.length === 0) {
     cont.innerHTML = '<p style="color:#64748b; grid-column: 1 / -1; text-align:center; padding:20px;">No se encontraron contratos registrados.</p>';
@@ -12515,20 +12527,21 @@ function renderContratos() {
 
   cont.innerHTML = prestamosFiltrados.map(function(p) {
     var cliente = clientesDB.find(function(c) { return c.id == p.clienteId; });
-    // Verificar si ya tiene firma
-    var firmado = p.firma ? '<span style="color:var(--success); font-weight:700;">✅ Firmado</span>' : '<span style="color:var(--warning); font-weight:700;">⚠️ Sin Firma</span>';
-    
+    // Estado de firma y existencia de copia histórica del contrato.
+    var firmado = p.firma ? '<span style="color:#15803d; font-weight:700;">✅ Firmado</span>' : '<span style="color:#b45309; font-weight:700;">⚠️ Sin firma</span>';
+    var guardado = p.contratoLegalHTML ? '<span style="color:#1d4ed8;"> • Copia guardada</span>' : '<span style="color:#64748b;"> • Se guardará al abrir</span>';
+    var monto = Number(p.monto || 0);
     return '<div style="background:#fff; padding:14px; border-radius:10px; border:1px solid #e2e8f0; border-left:5px solid var(--primary); box-shadow:0 2px 5px rgba(0,0,0,0.05);">' +
       '<div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">' +
         '<strong style="font-size:1rem; color:#1e293b;">📄 ' + cliente.nombre + '</strong>' +
       '</div>' +
       '<div style="font-size:0.8rem; color:#475569; margin-bottom:10px;">' +
-        '🆔 Cédula: ' + cliente.cedula + '<br>' +
-        '💰 Monto: <strong>RD$ ' + p.monto.toFixed(2) + '</strong><br>' +
-        '📅 Inicio: ' + p.fechaInicio + '<br>' +
-        'Estado: ' + firmado +
+        '🆔 Cédula: ' + (cliente.cedula || 'No registrada') + '<br>' +
+        '💰 Monto: <strong>RD$ ' + monto.toFixed(2) + '</strong><br>' +
+        '📅 Inicio: ' + (p.fechaInicio || 'No disponible') + '<br>' +
+        'Estado: ' + firmado + guardado +
       '</div>' +
-      '<button class="btn btn-primary btn-sm" style="width:100%;" onclick="verContratoLegal(' + p.id + ')">⚖️ Ver Contrato Legal</button>' +
+      '<button class="btn btn-primary btn-sm" style="width:100%;" onclick="verContratoLegal(' + p.id + ')">⚖️ Ver contrato guardado</button>' +
     '</div>';
   }).join('');
 }
@@ -12610,6 +12623,22 @@ function verContratoLegal(prestamoId) {
       <strong>ACTO DE LEGALIZACIÓN DE FIRMAS (OPCIONAL NOTARIAL):</strong> Yo, Notario Público para los del Número del Municipio de San Francisco de Macorís, CERTIFICO y DOY FE que las firmas que anteceden fueron puestas en mi presencia libre y voluntariamente por las partes contratantes expresadas arriba, personas a quienes doy fe de conocer.
     </div>
   `;
+
+  // Guardar una copia histórica dentro del registro del préstamo para que
+  // el contrato no dependa de volver a reconstruirlo con datos que luego cambien.
+  // Si la firma cambia, se actualiza la copia para reflejar el estado firmado.
+  if (!p.contratoLegalHTML || p.contratoLegalFirma !== (p.firma || '')) {
+    p.contratoLegalHTML = html;
+    p.contratoLegalFirma = p.firma || '';
+    p.contratoLegalGuardadoEn = new Date().toISOString();
+    if (typeof guardarDatosEnNube === 'function') {
+      guardarDatosEnNube().catch(function(err){ console.warn('No se pudo sincronizar la copia del contrato:', err); });
+    } else if (typeof guardarEnLocalStorageLocal === 'function') {
+      guardarEnLocalStorageLocal();
+    }
+  } else {
+    html = p.contratoLegalHTML;
+  }
 
   document.getElementById('contenidoContratoHTML').innerHTML = html;
   document.getElementById('vistaListaContratos').style.display = 'none';
