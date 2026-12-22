@@ -10574,6 +10574,71 @@ body.dark-mode nav.no-print button.active{background:#243650;color:#f3d778}
  #perfilClienteDetalle .psc-loan-feature .loan-grid-row:nth-child(3n){border-right:1px solid #d9e2ee!important}
  #perfilClienteDetalle .psc-loan-feature .loan-grid-row:nth-child(2n){border-right:0!important}
 }
+
+/* Estilo económico de tinta para recibos de renovación y contratos */
+/* La vista y la impresión usan papel blanco: nada de bloques negros ni fondos sólidos. */
+#modalMiniContrato #ticketContenido.ticket-termico,
+#modalMiniContrato .ticket-termico {
+  background:#fff !important;
+  color:#111 !important;
+  box-shadow:none !important;
+}
+#modalMiniContrato .ticket-section-title,
+#modalMiniContrato .ticket-neto,
+#modalMiniContrato .ticket-header,
+#modalMiniContrato .ticket-firma,
+#modalMiniContrato .ticket-divider {
+  background:#fff !important;
+  color:#111 !important;
+}
+#modalMiniContrato .ticket-section-title {
+  border:0 !important;
+  border-top:1px solid #777 !important;
+  border-bottom:1px solid #777 !important;
+  padding:5px 2px !important;
+}
+#modalMiniContrato .ticket-neto {
+  border:1px solid #777 !important;
+  border-radius:2px !important;
+  padding:6px 8px !important;
+}
+#modalMiniContrato .ticket-header {
+  border-bottom:1px solid #777 !important;
+}
+#modalMiniContrato .ticket-divider {
+  border-top:1px dashed #999 !important;
+}
+#modalMiniContrato .ticket-firma-linea {
+  border-top:1px solid #777 !important;
+}
+#modalMiniContrato .ticket-brand-logo {
+  filter:grayscale(1) contrast(1.05) !important;
+}
+@media print {
+  #modalMiniContrato,
+  #modalMiniContrato #ticketContenido.ticket-termico,
+  #modalMiniContrato .ticket-termico,
+  #modalMiniContrato .ticket-section-title,
+  #modalMiniContrato .ticket-neto {
+    background:#fff !important;
+    color:#000 !important;
+    box-shadow:none !important;
+    -webkit-print-color-adjust:economy !important;
+    print-color-adjust:economy !important;
+  }
+  #modalMiniContrato .ticket-section-title {
+    border-top:1px solid #777 !important;
+    border-bottom:1px solid #777 !important;
+    border-left:0 !important;
+  }
+  #modalMiniContrato .ticket-neto {
+    border:1px solid #777 !important;
+  }
+  #modalMiniContrato .ticket-brand-logo {
+    filter:grayscale(1) contrast(1.05) !important;
+  }
+}
+
 </style>
 
 </body></html>`);
