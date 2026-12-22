@@ -15017,7 +15017,7 @@ async function abrirModalAuditoriaLocal() {
     existing.innerHTML = '<div class="modal-box" style="width:min(760px,96vw);max-width:760px;max-height:88dvh;overflow:hidden;display:flex;flex-direction:column;padding:16px;border:1px solid #dbe3ec;border-radius:16px;background:#fff;">' +
       '<div style="display:flex;justify-content:space-between;align-items:center;gap:10px;border-bottom:1px solid #e5eaf0;padding-bottom:12px;">' +
       '<div><h3 style="margin:0;color:#173653;font-size:1.08rem;">Auditoría de operaciones</h3><div id="pscAuditResumen" style="font-size:.76rem;color:#64748b;margin-top:4px;">Consultando registros...</div></div>' +
-      '<button type="button" class="btn btn-secondary btn-sm" onclick="document.getElementById(\\'modalAuditLocal\\').style.display=\\'none\\'">✕</button></div>' +
+      '<button type="button" class="btn btn-secondary btn-sm" id="pscAuditCerrar">✕</button></div>' +
       '<div style="display:flex;gap:8px;flex-wrap:wrap;padding:12px 0;"><input id="pscAuditBuscar" type="search" placeholder="Buscar usuario, acción o detalle..." style="flex:1;min-width:180px;padding:10px;border:1px solid #d8e0e9;border-radius:9px;font-size:.85rem;">' +
       '<button type="button" class="btn btn-secondary btn-sm" id="pscAuditActualizar">↻ Actualizar</button></div>' +
       '<div id="pscAuditAviso" style="font-size:.76rem;color:#64748b;margin-bottom:8px;"></div>' +
@@ -15084,6 +15084,7 @@ async function abrirModalAuditoriaLocal() {
     }).join('');
   }
   search.oninput=renderAudit;
+  document.getElementById('pscAuditCerrar').onclick=function(){existing.style.display='none';};
   document.getElementById('pscAuditActualizar').onclick=function(){abrirModalAuditoriaLocal();};
   renderAudit();
 }
