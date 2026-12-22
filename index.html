@@ -4576,7 +4576,9 @@ const resultados = resultadosRaw.map((r, i) => {
         if (cambioAneudy) {
           guardarEnLocalStorageLocal();
           try {
-            var payloadAneudy = Object.assign({}, prestamoAneudy, { empresa_id: empresaIdActual });
+            var columnasAneudy = ['id','empresa_id','clienteId','clienteNombre','cedula','telefono','direccion','monto','gastoCierre','montoNeto','tasa','plazo','numCuotas','valorCuota','totalPagar','balancePendiente','fechaInicio','fechaTermino','fotoConfirmacion','firma','estado','lat','lng','precision','moraManualFija','solicitud_id','fotoConfirmaciones','calendarioPagos','comprobanteDesembolso','esRenovacion','prestamoAnteriorId','saldoAnteriorRenovacion','fechaOperacion'];
+            var payloadAneudy = { empresa_id: empresaIdActual };
+            columnasAneudy.forEach(function(k) { if (k !== 'empresa_id' && Object.prototype.hasOwnProperty.call(prestamoAneudy, k)) payloadAneudy[k] = prestamoAneudy[k]; });
             var guardadoAneudy = await supabase.from('prestamos').upsert(payloadAneudy, { onConflict: 'id' }).select('id').maybeSingle();
             if (guardadoAneudy.error || !guardadoAneudy.data) {
               console.warn('Corrección del préstamo de Aneudy pendiente de sincronizar:', guardadoAneudy.error || 'Supabase no confirmó la fila.');
