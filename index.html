@@ -1054,6 +1054,127 @@ function aplicarTemaGuardado() {
 .ticket-termico .ticket-firma { margin-top: 25px; text-align: center; font-size: 0.8rem; font-weight: bold; }
 .ticket-termico .ticket-firma-linea { border-top: 1px solid #000; width: 80%; margin: 20px auto 5px auto; }
 
+
+/* Renovaciones y contratos: misma presentación limpia del recibo moderno de Chrome */
+@media screen {
+  #modalMiniContrato {
+    padding: 14px 12px 92px !important;
+    align-items: center !important;
+    justify-content: center !important;
+    overflow-y: auto !important;
+    background: rgba(15, 23, 42, .68) !important;
+  }
+  #modalMiniContrato #ticketContenido.ticket-termico {
+    width: min(92vw, 430px) !important;
+    max-width: 430px !important;
+    min-width: 0 !important;
+    max-height: calc(100dvh - 126px) !important;
+    overflow-y: auto !important;
+    box-sizing: border-box !important;
+    padding: 18px 17px !important;
+    margin: 10px auto !important;
+    border: 1px solid #111 !important;
+    border-radius: 3px !important;
+    background: #fff !important;
+    color: #111 !important;
+    box-shadow: 0 8px 24px rgba(0,0,0,.22) !important;
+    font-family: Arial, Helvetica, sans-serif !important;
+    line-height: 1.35 !important;
+  }
+  #modalMiniContrato .ticket-brand-logo {
+    width: 62px !important;
+    height: 62px !important;
+    object-fit: contain !important;
+    display: block !important;
+    margin: 0 auto 6px !important;
+    filter: grayscale(1) contrast(1.18) !important;
+  }
+  #modalMiniContrato .ticket-header {
+    border-bottom: 1px solid #111 !important;
+    padding: 0 0 10px !important;
+    margin: 0 0 10px !important;
+  }
+  #modalMiniContrato .ticket-header h2 {
+    color: #111 !important;
+    font-size: 15px !important;
+    font-weight: 900 !important;
+    letter-spacing: .35px !important;
+    margin: 3px 0 4px !important;
+  }
+  #modalMiniContrato .ticket-header p {
+    color: #222 !important;
+    font-size: 10px !important;
+    line-height: 1.35 !important;
+    margin: 2px 0 !important;
+  }
+  #modalMiniContrato .ticket-section-title {
+    background: #fff !important;
+    color: #111 !important;
+    border-left: 0 !important;
+    border-top: 1px solid #111 !important;
+    border-bottom: 1px solid #111 !important;
+    padding: 6px 5px !important;
+    margin: 10px 0 7px !important;
+    font-size: 10px !important;
+    font-weight: 900 !important;
+    letter-spacing: .35px !important;
+  }
+  #modalMiniContrato .ticket-row {
+    display: grid !important;
+    grid-template-columns: minmax(0,1fr) auto !important;
+    gap: 8px !important;
+    align-items: start !important;
+    margin: 0 0 6px !important;
+    font-size: 10px !important;
+    line-height: 1.35 !important;
+    font-weight: 600 !important;
+  }
+  #modalMiniContrato .ticket-row span:first-child {
+    color: #333 !important;
+    min-width: 0 !important;
+  }
+  #modalMiniContrato .ticket-row span:last-child {
+    color: #111 !important;
+    max-width: 58% !important;
+    white-space: normal !important;
+    overflow-wrap: anywhere !important;
+    text-align: right !important;
+  }
+  #modalMiniContrato .ticket-neto {
+    background: #f1f3f5 !important;
+    color: #111 !important;
+    border: 1px solid #111 !important;
+    border-radius: 0 !important;
+    padding: 8px 9px !important;
+    margin: 8px 0 !important;
+    font-size: 11px !important;
+  }
+  #modalMiniContrato .ticket-neto strong { color: #111 !important; }
+  #modalMiniContrato .ticket-divider {
+    border-top: 1px dashed #777 !important;
+    margin: 9px 0 !important;
+  }
+  #modalMiniContrato .ticket-text {
+    color: #222 !important;
+    font-size: 9px !important;
+    line-height: 1.45 !important;
+    margin: 10px 0 !important;
+  }
+  #modalMiniContrato .ticket-firma {
+    color: #111 !important;
+    font-size: 10px !important;
+    margin-top: 12px !important;
+  }
+  #modalMiniContrato .ticket-firma-linea {
+    border-top: 1px solid #111 !important;
+    margin: 18px auto 5px !important;
+  }
+  #modalMiniContrato .no-print {
+    bottom: max(12px, env(safe-area-inset-bottom)) !important;
+    z-index: 10001 !important;
+  }
+}
+
 /* Vista previa moderna del contrato y renovación en pantalla */
 @media screen {
   #modalMiniContrato {
