@@ -4549,6 +4549,49 @@ const resultados = resultadosRaw.map((r, i) => {
       console.warn('Se conserva el control del día porque falló su consulta.');
     }
 
+    // Corrección puntual aprobada: préstamo de Aneudy Fernández.
+    // Solo se aplica cuando la cartera y los cobros se leyeron correctamente desde Supabase.
+    // El saldo se recalcula descontando exclusivamente los pagos reales ya registrados.
+    if (carteraValida && !resultados[0].error && !resultados[1].error && !resultados[2].error &&
+        Array.isArray(resultados[0].data) && Array.isArray(resultados[1].data) && Array.isArray(resultados[2].data)) {
+      var prestamoAneudy = prestamosDB.find(function(p) {
+        return String(p.id) === '17979663121031' && Number(p.empresa_id || empresaIdActual) === Number(empresaIdActual) && Number(p.monto) === 1000;
+      });
+      if (prestamoAneudy) {
+        var pagosAneudy = cobrosDB.filter(function(c) { return String(c.prestamoId) === String(prestamoAneudy.id); });
+        var totalPagadoAneudy = pagosAneudy.reduce(function(total, c) { return total + Math.max(0, Number(c.monto) || 0); }, 0);
+        var balanceCorrectoAneudy = Math.max(0, 1300 - totalPagadoAneudy);
+        var cambioAneudy = Number(prestamoAneudy.gastoCierre) !== 100 ||
+          Number(prestamoAneudy.montoNeto) !== 900 ||
+          Number(prestamoAneudy.numCuotas) !== 13 ||
+          Number(prestamoAneudy.valorCuota) !== 100 ||
+          Number(prestamoAneudy.totalPagar) !== 1300 ||
+          Number(prestamoAneudy.balancePendiente) !== balanceCorrectoAneudy;
+        prestamoAneudy.gastoCierre = 100;
+        prestamoAneudy.montoNeto = 900;
+        prestamoAneudy.numCuotas = 13;
+        prestamoAneudy.valorCuota = 100;
+        prestamoAneudy.totalPagar = 1300;
+        prestamoAneudy.balancePendiente = balanceCorrectoAneudy;
+        if (cambioAneudy) {
+          guardarEnLocalStorageLocal();
+          try {
+            var payloadAneudy = Object.assign({}, prestamoAneudy, { empresa_id: empresaIdActual });
+            var guardadoAneudy = await supabase.from('prestamos').upsert(payloadAneudy, { onConflict: 'id' }).select('id').maybeSingle();
+            if (guardadoAneudy.error || !guardadoAneudy.data) {
+              console.warn('Corrección del préstamo de Aneudy pendiente de sincronizar:', guardadoAneudy.error || 'Supabase no confirmó la fila.');
+              pscMarcarTablaPendiente('prestamos');
+            } else {
+              console.log('Préstamo de Aneudy actualizado: 13 cuotas de RD$100; saldo recalculado con pagos registrados.');
+            }
+          } catch (errorAneudy) {
+            console.warn('No se pudo confirmar la corrección de Aneudy en Supabase:', errorAneudy);
+            pscMarcarTablaPendiente('prestamos');
+          }
+        }
+      }
+    }
+
     var huboErrorLectura = huboLecturaVaciaProtegida || resultados.some(function(r) { return !r || !!r.error || !Array.isArray(r.data); });
     guardarEnLocalStorageLocal();
     actualizarBadgeSync(huboErrorLectura ? 'error' : 'ok');
@@ -14405,10 +14448,10 @@ function generarMiniContrato(prestamoId, esRenovacion = false, saldoAnterior = 0
   const fechaInicio = prestamo.fechaInicio || fechaHoy;
   const fechaTermino = prestamo.fechaTermino || "Por definir";
   
-  const montoPrestado = (prestamo.monto || 0).toLocaleString('en-US', {minimumFractionDigits: 2});
-  const montoCuota = (prestamo.montoCuota || prestamo.valorCuota || 0).toLocaleString('en-US', {minimumFractionDigits: 2});
-  const totalPagar = (prestamo.totalPagar || ((prestamo.montoCuota || prestamo.valorCuota || 0) * (prestamo.cuotas || prestamo.plazo || 13)) || 0).toLocaleString('en-US', {minimumFractionDigits: 2});
-  const cantidadCuotas = prestamo.cuotas || prestamo.plazo || 13;
+  const montoPrestado = (Number(prestamo.monto) || 0).toLocaleString('en-US', {minimumFractionDigits: 2});
+  const cantidadCuotas = Number(prestamo.numCuotas || prestamo.cuotas) || (parseInt(String(prestamo.plazo || '').match(/\\d+/)?.[0], 10) || 13);
+  const montoCuota = (Number(prestamo.valorCuota || prestamo.montoCuota) || 0).toLocaleString('en-US', {minimumFractionDigits: 2});
+  const totalPagar = (Number(prestamo.totalPagar) || ((Number(prestamo.valorCuota || prestamo.montoCuota) || 0) * cantidadCuotas)).toLocaleString('en-US', {minimumFractionDigits: 2});
   
   const gastoCierreRenovacion = Number(prestamo.gastoCierre) || 0;
   const saldoAnteriorAplicado = esRenovacion ? (Number(saldoAnterior) || 0) : 0;
