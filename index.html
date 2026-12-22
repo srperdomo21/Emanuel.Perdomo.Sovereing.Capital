@@ -14595,17 +14595,30 @@ Firma del Cliente:
 function reimprimirMiniContrato(prestamoId) {
   var p = (prestamosDB || []).find(function(item){ return String(item.id) === String(prestamoId); });
   if (!p) { alert('No se encontró el préstamo.'); return; }
-  var comprobante = p.comprobanteDesembolso || null;
-  var htmlGuardado = (comprobante && comprobante.html) || p.miniContratoHTML;
-  if (htmlGuardado) {
-    document.getElementById('ticketContenido').innerHTML = htmlGuardado;
-    textoTicketBluetooth = (comprobante && comprobante.textoBluetooth) || p.miniContratoTextoBluetooth || '';
-    textoContratoWhatsApp = (comprobante && comprobante.textoWhatsApp) || p.miniContratoWhatsApp || '';
-    document.getElementById('modalMiniContrato').style.display = 'flex';
-    return;
-  }
-  generarMiniContrato(p.id, !!p.esRenovacion, Number(p.saldoAnteriorRenovacion) || 0);
+
+  // No reutilizar el HTML antiguo guardado: puede contener un logo anterior,
+  // una ruta de imagen vencida o datos de cuota desactualizados.
+  // Regenerar con la plantilla vigente y el logo actual de la empresa.
+  var esRenovacionActual = !!(p.esRenovacion || p.prestamoAnteriorId);
+  generarMiniContrato(p.id, esRenovacionActual, Number(p.saldoAnteriorRenovacion) || 0);
   guardarEnLocalStorageLocal();
+
+  var contenedor = document.getElementById('ticketContenido');
+  var imagenLogo = contenedor ? contenedor.querySelector('.ticket-brand-logo') : null;
+  if (imagenLogo) {
+    imagenLogo.style.display = 'block';
+    imagenLogo.style.maxWidth = '150px';
+    imagenLogo.style.maxHeight = '110px';
+    imagenLogo.style.objectFit = 'contain';
+    imagenLogo.onload = function(){ this.style.visibility = 'visible'; };
+    imagenLogo.onerror = function(){
+      this.onerror = null;
+      var logoActual = document.getElementById('headerLogoImg');
+      var respaldo = logoActual && (logoActual.currentSrc || logoActual.src);
+      if (respaldo && this.src !== respaldo) this.src = respaldo;
+      else this.style.display = 'none';
+    };
+  }
 }
 
 async function imprimirMiniContratoBluetooth() {
