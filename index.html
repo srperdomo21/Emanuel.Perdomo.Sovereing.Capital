@@ -14410,17 +14410,13 @@ function generarMiniContrato(prestamoId, esRenovacion = false, saldoAnterior = 0
   const totalPagar = (prestamo.totalPagar || ((prestamo.montoCuota || prestamo.valorCuota || 0) * (prestamo.cuotas || prestamo.plazo || 13)) || 0).toLocaleString('en-US', {minimumFractionDigits: 2});
   const cantidadCuotas = prestamo.cuotas || prestamo.plazo || 13;
   
-  const gastoCierreRenovacion = esRenovacion ? (Number(prestamo.gastoCierre) || 0) : 0;
-  let montoEntregado = montoPrestado;
-  let saldoAntStr = "0.00";
-  let gastoCierreStr = "0.00";
-  if (esRenovacion) {
-    const netoCalculado = Number(prestamo.monto || 0) - (Number(saldoAnterior) || 0) - gastoCierreRenovacion;
-    // montoNeto se guarda al confirmar la renovación; el cálculo explícito evita omitir el gasto.
-    montoEntregado = Math.max(0, netoCalculado).toLocaleString('en-US', {minimumFractionDigits: 2});
-    saldoAntStr = (Number(saldoAnterior) || 0).toLocaleString('en-US', {minimumFractionDigits: 2});
-    gastoCierreStr = gastoCierreRenovacion.toLocaleString('en-US', {minimumFractionDigits: 2});
-  }
+  const gastoCierreRenovacion = Number(prestamo.gastoCierre) || 0;
+  const saldoAnteriorAplicado = esRenovacion ? (Number(saldoAnterior) || 0) : 0;
+  const netoCalculado = Math.max(0, Number(prestamo.monto || 0) - saldoAnteriorAplicado - gastoCierreRenovacion);
+  const tieneDescuentos = esRenovacion || gastoCierreRenovacion > 0;
+  const montoEntregado = netoCalculado.toLocaleString('en-US', {minimumFractionDigits: 2});
+  const saldoAntStr = saldoAnteriorAplicado.toLocaleString('en-US', {minimumFractionDigits: 2});
+  const gastoCierreStr = gastoCierreRenovacion.toLocaleString('en-US', {minimumFractionDigits: 2});
 
   const titulo = esRenovacion ? "RENOVO DE PRESTAMO" : "CONTRATO DE PRESTAMO";
   const logoCabecera = document.getElementById('headerLogoImg');
@@ -14443,10 +14439,10 @@ function generarMiniContrato(prestamoId, esRenovacion = false, saldoAnterior = 0
     <div class="ticket-section-title">RESUMEN DEL PRÉSTAMO</div>
   `;
 
-  if (esRenovacion) {
+  if (tieneDescuentos) {
     html += `
-      <div class="ticket-row"><span>NUEVO PRÉSTAMO</span><span>RD$ ${montoPrestado}</span></div>
-      <div class="ticket-row"><span>SALDO ANTERIOR DESCONTADO</span><span>RD$ ${saldoAntStr}</span></div>
+      <div class="ticket-row"><span>${esRenovacion ? 'NUEVO PRÉSTAMO' : 'MONTO DEL PRÉSTAMO'}</span><span>RD$ ${montoPrestado}</span></div>
+      ${esRenovacion ? `<div class="ticket-row"><span>SALDO ANTERIOR DESCONTADO</span><span>RD$ ${saldoAntStr}</span></div>` : ''}
       <div class="ticket-row"><span>GASTO DE CIERRE</span><span>RD$ ${gastoCierreStr}</span></div>
       <div class="ticket-neto"><span>NETO ENTREGADO</span><strong>RD$ ${montoEntregado}</strong></div>
     `;
@@ -14483,8 +14479,8 @@ function generarMiniContrato(prestamoId, esRenovacion = false, saldoAnterior = 0
     `Hola *${cliente.nombre}*, aquí está el detalle de su contrato:\n\n` +
     `📅 *Fecha:* ${fechaHoy}\n` +
     `👤 *Cobrador:* ${nombreCobrador} (${zonaCobrador})\n` +
-    (esRenovacion 
-        ? `💵 *Monto del nuevo préstamo:* ${montoPrestado}\n💵 *Saldo anterior descontado:* ${saldoAntStr}\n💵 *Gasto de cierre:* ${gastoCierreStr}\n💵 *TOTAL NETO ENTREGADO:* ${montoEntregado}\n` 
+    (tieneDescuentos
+        ? `💵 *${esRenovacion ? 'Monto del nuevo préstamo' : 'Monto del préstamo'}:* ${montoPrestado}\n${esRenovacion ? `💵 *Saldo anterior descontado:* ${saldoAntStr}\n` : ''}💵 *Gasto de cierre:* ${gastoCierreStr}\n💵 *NETO ENTREGADO:* ${montoEntregado}\n`
         : `💵 *Monto Prestado:* ${montoPrestado}\n`) +
     `⏳ *Plazo:* ${cantidadCuotas} semanas\n` +
     `💰 *Cuota Semanal:* ${montoCuota}\n` +
@@ -14507,12 +14503,11 @@ Zona: ${zonaCobrador.toUpperCase()}
 --------------------------------------------------
 `;
 
-    if (esRenovacion) {
+    if (tieneDescuentos) {
         textoTicketBluetooth += `
-Prestamo Nuevo: ${montoPrestado}
-Saldo Anterior Descontado: ${saldoAntStr}
-Gasto de Cierre: ${gastoCierreStr}
-TOTAL NETO ENTREGADO: ${montoEntregado}
+${esRenovacion ? 'Prestamo Nuevo' : 'Monto del Prestamo'}: ${montoPrestado}
+${esRenovacion ? `Saldo Anterior Descontado: ${saldoAntStr}\n` : ''}Gasto de Cierre: ${gastoCierreStr}
+NETO ENTREGADO: ${montoEntregado}
 `;
     } else {
         textoTicketBluetooth += `
