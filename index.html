@@ -1976,8 +1976,8 @@ body.psc-client-profile-active > nav.no-print{display:none!important}
       <button class="btn btn-secondary btn-sm" onclick="toggleSidebar()" style="margin:0;">✕</button>
     </div>
     <div class="sidebar-content">
-<button class="sidebar-btn solo-admin-emp" onclick="pscAbrirSolicitudesPrestamo()" style="background:#0f766e;color:#fff;border:1px solid #d4af37;font-weight:800;">💰 Solicitud de préstamo</button>
-<button class="sidebar-btn solo-admin-emp" onclick="pscAbrirAccesoOficina()" style="background:#10243f;color:#fff;border:1px solid #d4af37;font-weight:800;">👤 Solicitud de clientes</button>
+<button class="sidebar-btn solo-admin-emp" onclick="pscAbrirSolicitudesPrestamo()" style="background:#0f766e;color:#fff;border:1px solid #d4af37;font-weight:800;display:flex;justify-content:space-between;align-items:center;gap:8px;">💰 Solicitud de préstamo <span id="pscBadgePrestamos" class="psc-request-badge">0</span></button>
+<button class="sidebar-btn solo-admin-emp" onclick="pscAbrirAccesoOficina()" style="background:#10243f;color:#fff;border:1px solid #d4af37;font-weight:800;display:flex;justify-content:space-between;align-items:center;gap:8px;">👤 Solicitud de clientes <span id="pscBadgeClientes" class="psc-request-badge">0</span></button>
 <button class="sidebar-btn solo-admin-emp" onclick="abrirModal2FAConfig()" style="background:#7c3aed; color:white; font-weight:700;">🔐 Configurar 2FA (WhatsApp Oficina)</button>
 <button class="sidebar-btn" onclick="abrirModalLegal('terminos')">📜 Términos de Uso</button>
 <button class="sidebar-btn" onclick="abrirModalLegal('privacidad')">🛡️ Aviso de Privacidad</button>
@@ -10639,6 +10639,38 @@ body.dark-mode nav.no-print button.active{background:#243650;color:#f3d778}
   }
 }
 
+
+/* Paneles de solicitudes: presentación compacta, clara y profesional */
+.psc-request-badge{display:inline-flex;align-items:center;justify-content:center;min-width:20px;height:20px;padding:0 6px;border-radius:20px;background:#f8fafc;color:#10243f;font-size:11px;font-weight:900;box-sizing:border-box;}
+#pscOficinaModal .modal-box{border:1px solid #dbe3ec;box-shadow:0 20px 55px rgba(15,23,42,.22);}
+#pscOficinaModal h3{font-size:1.05rem;color:#10243f;letter-spacing:-.2px;}
+#pscOficinaModal #pscOficinaContenido>div:first-child{padding:10px;background:#f4f7fb;border:1px solid #e2e8f0;border-radius:12px;}
+#pscOficinaModal #pscOficinaContenido>div:first-child button{border:1px solid #d5deea!important;background:#fff!important;color:#19324f!important;border-radius:8px!important;padding:9px 11px!important;font-weight:800!important;}
+#pscOficinaModal h4{margin:18px 0 9px;padding:9px 11px;border-left:3px solid #245b85;background:#f1f5f9;border-radius:6px;color:#183653;font-size:.88rem;}
+#pscOficinaSolicitudes,#pscOficinaRenovaciones{display:grid;gap:9px;}
+#pscOficinaSolicitudes article,#pscOficinaRenovaciones article{border:1px solid #e0e7ef!important;border-radius:12px!important;padding:13px!important;margin:0!important;background:#fff!important;box-shadow:0 2px 8px rgba(15,23,42,.045);}
+#pscOficinaSolicitudes article strong{display:block;font-size:.9rem;color:#172b45;overflow-wrap:anywhere;}
+#pscOficinaSolicitudes article p,#pscOficinaRenovaciones article p{font-size:.78rem;line-height:1.5;color:#64748b;margin:6px 0;}
+#pscOficinaSolicitudes article button,#pscOficinaRenovaciones article button{border-radius:8px!important;padding:8px 10px!important;font-size:.75rem!important;font-weight:800!important;}
+#pscSolicitudesPrestamoModal>div{border:1px solid #dbe3ec;box-shadow:0 18px 55px rgba(15,23,42,.2);}
+#pscSolicitudesPrestamoModal>div>div:first-child{background:#fff!important;color:#10243f!important;border-bottom:1px solid #e2e8f0;}
+#pscSolicitudesPrestamoModal>div>div:first-child p{color:#64748b!important;}
+#pscSolicitudesPrestamoModal>div>div:first-child button{background:#f1f5f9!important;color:#334155!important;}
+#pscSolicitudesPrestamoLista{gap:12px!important;}
+#pscSolicitudesPrestamoLista .psc-loan-request{padding:14px!important;border:1px solid #e1e8f0!important;border-radius:13px!important;background:#fff!important;box-shadow:0 2px 9px rgba(15,23,42,.045);}
+#pscSolicitudesPrestamoLista .psc-loan-request .psc-loan-meta{display:flex;flex-wrap:wrap;gap:6px 12px;color:#64748b;font-size:.76rem;margin-top:5px;}
+#pscSolicitudesPrestamoLista .psc-loan-request .psc-loan-amount{margin:10px 0;padding:10px 12px;background:#f3f6fa;border:1px solid #e8edf3;border-radius:9px;color:#173653;}
+#pscSolicitudesPrestamoLista .psc-loan-actions{display:flex;gap:8px;align-items:center;flex-wrap:wrap;}
+#pscSolicitudesPrestamoLista .psc-loan-actions button{flex:1;min-width:120px;}
+#pscSolicitudesPrestamoLista .psc-loan-delete{flex:0 0 auto!important;min-width:92px!important;background:#fff!important;color:#a33b3b!important;border:1px solid #e6caca!important;}
+@media(max-width:560px){
+ #pscOficinaModal .modal-box{padding:14px!important;max-height:90dvh!important;}
+ #pscOficinaModal #pscOficinaContenido>div:first-child{display:grid!important;grid-template-columns:1fr 1fr;}
+ #pscOficinaModal #pscOficinaContenido>div:first-child button:last-child{grid-column:1/-1;}
+ #pscSolicitudesPrestamoModal{padding:8px!important;}
+ #pscSolicitudesPrestamoModal>div{margin:8px auto!important;border-radius:14px!important;}
+}
+
 </style>
 
 </body></html>`);
@@ -15244,6 +15276,7 @@ document.addEventListener('DOMContentLoaded', function() {
     try{
       const sb=window.supabase, r=await sb.from('psc_solicitudes_cuenta_cliente').select('id,email,usuario_login,cedula_solicitada,creado_en,estado').order('creado_en',{ascending:false});
       if(r.error)throw r.error;box.replaceChildren();
+      var pendientesCuenta=(r.data||[]).filter(function(q){return String(q.estado||'pendiente').toLowerCase()==='pendiente';}).length;var badgeCuenta=$('pscBadgeClientes');if(badgeCuenta)badgeCuenta.textContent=pendientesCuenta;
       if(!r.data.length){box.textContent='No hay solicitudes pendientes.';return;}
       for(const req of r.data){
         const card=node('article');card.style.cssText='border:1px solid #dbe3ef;border-radius:12px;padding:14px;margin:10px 0;background:#fff;color:#10243f;';
@@ -15423,14 +15456,26 @@ document.addEventListener('DOMContentLoaded', function() {
       var res=await supabase.from('solicitudes_prestamos').select('*').eq('empresa_id',pscEmpresaSolicitud()).order('created_at',{ascending:false});
       if(res.error)throw res.error;
       pscSolicitudesCache=res.data||[];
-      var pendientes=pscSolicitudesCache.filter(function(x){return String(x.estado||'PENDIENTE').toUpperCase()==='PENDIENTE';}).length;
-      if(summary)summary.textContent=pscSolicitudesCache.length+' solicitudes · '+pendientes+' pendientes';
+      var pendientes=pscSolicitudesCache.filter(function(x){return String(x.estado||'PENDIENTE').toUpperCase()==='PENDIENTE';}).length;var badgePrestamos=document.getElementById('pscBadgePrestamos');if(badgePrestamos)badgePrestamos.textContent=pendientes;
+      if(summary)summary.textContent=pscSolicitudesCache.length+' solicitudes registradas · '+pendientes+' pendientes';
       if(!pscSolicitudesCache.length){list.innerHTML='<div class="card" style="text-align:center;padding:28px;">Todavía no hay solicitudes de préstamo para esta empresa.</div>';return;}
       list.innerHTML=pscSolicitudesCache.map(function(x){
         var estado=String(x.estado||'PENDIENTE').toUpperCase();var color=estado==='APROBADO'?'#047857':estado==='RECHAZADO'?'#b91c1c':estado==='EN_PROCESO'?'#b45309':'#92400e';var bg=estado==='APROBADO'?'#d1fae5':estado==='RECHAZADO'?'#fee2e2':'#fef3c7';
-        return '<div class="card" style="margin:0;padding:14px;border:1px solid var(--border,#e2e8f0);"><div style="display:flex;justify-content:space-between;gap:10px;align-items:flex-start;flex-wrap:wrap;"><div><div style="font-weight:900;font-size:.95rem;">'+pscEsc(x.nombre)+'</div><div style="font-size:.78rem;color:var(--text-muted,#64748b);margin-top:3px;">Cédula: '+pscEsc(x.cedula)+' · Tel. '+pscEsc(x.telefono)+'</div></div><span style="background:'+bg+';color:'+color+';padding:5px 9px;border-radius:30px;font-size:.68rem;font-weight:900;">'+pscEsc(estado)+'</span></div><div style="margin:10px 0;padding:10px;background:var(--bg,#f8fafc);border-radius:10px;display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;"><strong>'+pscDinero(x.monto_aprobado||x.monto_solicitado)+'</strong><span style="font-size:.8rem;color:var(--text-muted,#64748b);">'+pscEsc(x.frecuencia_aprobada||x.frecuencia||'')+'</span></div><button type="button" class="btn btn-primary btn-sm" onclick="pscAbrirRevisionSolicitud('+Number(x.id)+')" style="width:100%;">'+(estado==='PENDIENTE'?'Revisar solicitud':'Ver solicitud')+'</button></div>';
+        return '<article class="card psc-loan-request" style="margin:0;"><div style="display:flex;justify-content:space-between;gap:10px;align-items:flex-start;flex-wrap:wrap;"><div style="min-width:0;flex:1;"><div style="font-weight:900;font-size:.94rem;color:#172b45;">'+pscEsc(x.nombre||'Solicitante')+'</div><div class="psc-loan-meta"><span>🪪 '+pscEsc(x.cedula||'Sin cédula')+'</span><span>☎ '+pscEsc(x.telefono||'Sin teléfono')+'</span></div></div><span style="background:'+bg+';color:'+color+';padding:5px 9px;border-radius:30px;font-size:.68rem;font-weight:900;white-space:nowrap;">'+pscEsc(estado)+'</span></div><div class="psc-loan-amount" style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;"><strong>'+pscDinero(x.monto_aprobado||x.monto_solicitado)+'</strong><span style="font-size:.78rem;color:#64748b;">'+pscEsc(x.frecuencia_aprobada||x.frecuencia||'Sin frecuencia')+'</span></div><div class="psc-loan-actions"><button type="button" class="btn btn-primary btn-sm" onclick="pscAbrirRevisionSolicitud('+Number(x.id)+')">'+(estado==='PENDIENTE'?'Revisar solicitud':'Ver solicitud')+'</button>'+(estado!=='APROBADO'?'<button type="button" class="btn btn-sm psc-loan-delete" onclick="pscEliminarSolicitudPrestamo('+Number(x.id)+')">Eliminar</button>':'<span style="font-size:.72rem;color:#64748b;">Solicitud vinculada a préstamo</span>')+'</div></article>';
       }).join('');
     }catch(e){console.error('PSC solicitudes préstamos:',e);list.innerHTML='<div class="card" style="color:#b91c1c;">No se pudieron cargar las solicitudes: '+pscEsc(e.message||e)+'</div>';}
+  };
+  window.pscEliminarSolicitudPrestamo=async function(id){
+    var req=pscSolicitudesCache.find(function(x){return String(x.id)===String(id);});
+    if(!req)return;
+    if(String(req.estado||'').toUpperCase()==='APROBADO'){alert('Esta solicitud ya generó un préstamo. No se puede eliminar desde aquí para proteger el historial financiero.');return;}
+    if(!confirm('¿Eliminar definitivamente la solicitud de '+(req.nombre||'este cliente')+'? Esta acción no se puede deshacer.'))return;
+    try{
+      var result=await supabase.from('solicitudes_prestamos').delete().eq('id',id).eq('empresa_id',pscEmpresaSolicitud());
+      if(result.error)throw result.error;
+      pscSolicitudesCache=pscSolicitudesCache.filter(function(x){return String(x.id)!==String(id);});
+      await window.pscCargarSolicitudesPrestamo();
+    }catch(e){alert('No se pudo eliminar la solicitud: '+(e.message||e));}
   };
   window.pscAbrirRevisionSolicitud=function(id){
     pscSolicitudActual=pscSolicitudesCache.find(function(x){return String(x.id)===String(id);});if(!pscSolicitudActual)return;
