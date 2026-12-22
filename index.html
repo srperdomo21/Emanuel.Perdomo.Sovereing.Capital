@@ -14451,7 +14451,7 @@ function generarMiniContrato(prestamoId, esRenovacion = false, saldoAnterior = 0
   const fechaTermino = prestamo.fechaTermino || "Por definir";
   
   const montoPrestado = (Number(prestamo.monto) || 0).toLocaleString('en-US', {minimumFractionDigits: 2});
-  const cantidadCuotas = Number(prestamo.numCuotas || prestamo.cuotas) || (parseInt(String(prestamo.plazo || '').match(/\\d+/)?.[0], 10) || 13);
+  const cantidadCuotas = Number(prestamo.numCuotas || prestamo.cuotas) || (parseInt(String(prestamo.plazo || '').match(/\d+/)?.[0], 10) || 13);
   const montoCuota = (Number(prestamo.valorCuota || prestamo.montoCuota) || 0).toLocaleString('en-US', {minimumFractionDigits: 2});
   const totalPagar = (Number(prestamo.totalPagar) || ((Number(prestamo.valorCuota || prestamo.montoCuota) || 0) * cantidadCuotas)).toLocaleString('en-US', {minimumFractionDigits: 2});
   
