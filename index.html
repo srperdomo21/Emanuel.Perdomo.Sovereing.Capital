@@ -1971,6 +1971,7 @@ body.psc-client-profile-active > nav.no-print{display:none!important}
     <div class="sidebar-content">
 <button class="sidebar-btn solo-admin-emp" onclick="pscAbrirSolicitudesPrestamo()" style="background:#0f766e;color:#fff;border:1px solid #d4af37;font-weight:800;display:flex;justify-content:space-between;align-items:center;gap:8px;">💰 Solicitud de préstamo <span id="pscBadgePrestamos" class="psc-request-badge">0</span></button>
 <button class="sidebar-btn solo-admin-emp" onclick="pscAbrirAccesoOficina()" style="background:#10243f;color:#fff;border:1px solid #d4af37;font-weight:800;display:flex;justify-content:space-between;align-items:center;gap:8px;">👤 Solicitud de clientes <span id="pscBadgeClientes" class="psc-request-badge">0</span></button>
+<button type="button" class="sidebar-btn solo-admin-emp" onclick="pscActivarAvisosSolicitudes()" style="background:#fff7ed;color:#9a3412;border:1px solid #fdba74;font-weight:800;">🔔 Activar avisos y sonido</button>
 <button class="sidebar-btn solo-admin-emp" onclick="abrirModal2FAConfig()" style="background:#7c3aed; color:white; font-weight:700;">🔐 Configurar 2FA (WhatsApp Oficina)</button>
 <button class="sidebar-btn" onclick="abrirModalLegal('terminos')">📜 Términos de Uso</button>
 <button class="sidebar-btn" onclick="abrirModalLegal('privacidad')">🛡️ Aviso de Privacidad</button>
@@ -5834,6 +5835,8 @@ function inicializarRealtime() {
       .subscribe();
     canalesRealtime.push(canalUbic);
   } catch(eUbi) { console.warn('Realtime ubicaciones:', eUbi); }
+
+  if (typeof window.pscInicializarAvisosSolicitudes === 'function') window.pscInicializarAvisosSolicitudes();
 
   console.log('🔴 Realtime conectado a Supabase');
 }
@@ -16464,5 +16467,51 @@ function klausSubmit(e){
  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',activarKlausMovible);else activarKlausMovible();
 })();
 </script>
+<!-- ALERTAS EN TIEMPO REAL PARA SOLICITUDES -->
+<script>
+(function(){
+  'use strict';
+  var loanChannel=null, accountChannel=null, seen={loan:{},account:{}};
+  var STORAGE_KEY='psc_solicitudes_notif_seen_v1';
+  try{seen=JSON.parse(localStorage.getItem(STORAGE_KEY)||'{}')||seen;}catch(e){}
+  function saveSeen(){try{localStorage.setItem(STORAGE_KEY,JSON.stringify(seen));}catch(e){}}
+  function markSeen(kind,id){var key=String(id);if(seen[kind]&&seen[kind][key])return false;if(!seen[kind])seen[kind]={};seen[kind][key]=Date.now();var keys=Object.keys(seen[kind]);if(keys.length>250)keys.sort(function(a,b){return seen[kind][a]-seen[kind][b];}).slice(0,keys.length-250).forEach(function(k){delete seen[kind][k];});saveSeen();return true;}
+  function playSound(kind){
+    try{var AC=window.AudioContext||window.webkitAudioContext;if(!AC)return;var ctx=window.__pscNotifAudio||(window.__pscNotifAudio=new AC());if(ctx.state==='suspended')ctx.resume();var notes=kind==='loan'?[880,660,880]:[660,990];notes.forEach(function(freq,i){var osc=ctx.createOscillator(),gain=ctx.createGain(),start=ctx.currentTime+i*.17;osc.type='sine';osc.frequency.value=freq;gain.gain.setValueAtTime(.0001,start);gain.gain.exponentialRampToValueAtTime(.16,start+.025);gain.gain.exponentialRampToValueAtTime(.0001,start+.14);osc.connect(gain);gain.connect(ctx.destination);osc.start(start);osc.stop(start+.16);});}catch(e){console.warn('No se pudo reproducir el sonido de solicitud:',e);}
+  }
+  async function osNotification(kind,row){
+    var title=kind==='loan'?'Nueva solicitud de préstamo':'Nueva solicitud de cliente';
+    var body=kind==='loan'?((row.nombre||'Un cliente')+' · RD$ '+Number(row.monto_solicitado||0).toLocaleString('es-DO')):((row.usuario_login||'Nuevo usuario')+' · '+(row.email||'Solicitud de cuenta'));
+    if(!('Notification' in window)||Notification.permission!=='granted')return;
+    try{var reg=('serviceWorker' in navigator)?await navigator.serviceWorker.ready:null;if(reg&&reg.showNotification)await reg.showNotification(title,{body:body,icon:'./Logosv.png',badge:'./Logosv.png',tag:'psc-'+kind+'-'+row.id,renotify:false,data:{url:'./'}});else new Notification(title,{body:body,tag:'psc-'+kind+'-'+row.id,icon:'./Logosv.png'});}catch(e){console.warn('No se pudo mostrar notificación del teléfono:',e);}
+  }
+  async function updateBadges(){
+    if(!window.supabase)return;var sb=window.supabase,company=Number(window.empresaIdActual||1);
+    try{var q1=await sb.from('solicitudes_prestamos').select('id',{count:'exact',head:true}).eq('empresa_id',company).is('ocultada_en',null).eq('estado','PENDIENTE');if(!q1.error){var el1=document.getElementById('pscBadgePrestamos');if(el1)el1.textContent=String(q1.count||0);window.__pscPendientesPrestamo=Number(q1.count||0);}}catch(e){}
+    try{var q2=await sb.from('psc_solicitudes_cuenta_cliente').select('id',{count:'exact',head:true}).is('ocultada_en',null).eq('estado','pendiente');if(!q2.error){var el2=document.getElementById('pscBadgeClientes');if(el2)el2.textContent=String(q2.count||0);window.__pscPendientesCliente=Number(q2.count||0);}}catch(e){}
+    var total=Number(window.__pscPendientesPrestamo||0)+Number(window.__pscPendientesCliente||0);
+    try{if(total>0&&'setAppBadge' in navigator)await navigator.setAppBadge(total);else if('clearAppBadge' in navigator)await navigator.clearAppBadge();}catch(e){}
+  }
+  function handleNew(kind,row){
+    if(!row||row.id==null||!markSeen(kind,row.id))return;
+    playSound(kind);osNotification(kind,row);updateBadges();
+    if(kind==='loan'&&typeof window.pscCargarSolicitudesPrestamo==='function'){var modal=document.getElementById('pscSolicitudesPrestamoModal');if(modal&&modal.style.display!=='none')window.pscCargarSolicitudesPrestamo();}
+    if(kind==='account'&&typeof window.pscCargarSolicitudesCuenta==='function'){var modalC=document.getElementById('pscOficinaModal');if(modalC&&modalC.style.display!=='none')window.pscCargarSolicitudesCuenta();}
+  }
+  window.pscInicializarAvisosSolicitudes=function(){
+    var sb=window.supabase,company=Number(window.empresaIdActual||1);if(!sb)return;updateBadges();
+    try{if(loanChannel)sb.removeChannel(loanChannel);}catch(e){}try{if(accountChannel)sb.removeChannel(accountChannel);}catch(e){}
+    loanChannel=sb.channel('psc-alertas-prestamos-'+company).on('postgres_changes',{event:'INSERT',schema:'public',table:'solicitudes_prestamos',filter:'empresa_id=eq.'+company},function(p){handleNew('loan',p.new);}).subscribe();
+    accountChannel=sb.channel('psc-alertas-clientes-'+company).on('postgres_changes',{event:'INSERT',schema:'public',table:'psc_solicitudes_cuenta_cliente'},function(p){if(p&&p.new&&p.new.empresa_id!=null&&String(p.new.empresa_id)!==String(company))return;handleNew('account',p.new);}).subscribe();
+  };
+  window.pscActivarAvisosSolicitudes=async function(){
+    if(!('Notification' in window)){alert('Este navegador no permite notificaciones del sistema. El contador y el sonido dentro de la aplicación seguirán disponibles.');return;}
+    try{var permission=Notification.permission;if(permission!=='granted')permission=await Notification.requestPermission();if(permission==='granted'){if('serviceWorker' in navigator)await navigator.serviceWorker.ready;alert('Avisos del teléfono activados. Mantén los permisos de notificación habilitados en Android.');}else alert('No se concedió permiso. Actívalo desde los ajustes de notificaciones de Chrome o de Perdomo Capital.');}catch(e){alert('No se pudo activar el permiso de notificaciones: '+(e.message||e));}updateBadges();
+  };
+  document.addEventListener('visibilitychange',function(){if(!document.hidden)updateBadges();});window.addEventListener('online',updateBadges);
+  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',function(){setTimeout(updateBadges,1200);},{once:true});else setTimeout(updateBadges,1200);
+})();
+</script>
+
 </body>
 </html>
