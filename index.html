@@ -15376,7 +15376,7 @@ document.addEventListener('DOMContentLoaded', function() {
     const box=$('pscOficinaSolicitudes');box.textContent='Cargando solicitudes…';
     try{
       const sb=window.supabase, r=await sb.from('psc_solicitudes_cuenta_cliente').select('id,email,usuario_login,cedula_solicitada,creado_en,estado,ocultada_en').is('ocultada_en',null).order('creado_en',{ascending:false});
-      if(r.error)throw r.error;box.replaceChildren();
+      if(r.error)throw r.error;if(typeof window.pscInicializarAvisosSolicitudes==='function')window.pscInicializarAvisosSolicitudes();box.replaceChildren();
       var pendientesCuenta=(r.data||[]).filter(function(q){return String(q.estado||'pendiente').toLowerCase()==='pendiente';}).length;var badgeCuenta=$('pscBadgeClientes');if(badgeCuenta)badgeCuenta.textContent=pendientesCuenta;
       if(!r.data.length){box.textContent='No hay solicitudes pendientes.';return;}
       for(const req of r.data){
@@ -15559,6 +15559,7 @@ document.addEventListener('DOMContentLoaded', function() {
     try{
       var res=await supabase.from('solicitudes_prestamos').select('*').eq('empresa_id',pscEmpresaSolicitud()).is('ocultada_en',null).order('created_at',{ascending:false});
       if(res.error)throw res.error;
+      if(typeof window.pscInicializarAvisosSolicitudes==='function')window.pscInicializarAvisosSolicitudes();
       pscSolicitudesCache=res.data||[];
       var pendientes=pscSolicitudesCache.filter(function(x){return String(x.estado||'PENDIENTE').toUpperCase()==='PENDIENTE';}).length;var badgePrestamos=document.getElementById('pscBadgePrestamos');if(badgePrestamos)badgePrestamos.textContent=pendientes;
       if(summary)summary.textContent=pscSolicitudesCache.length+' solicitudes registradas · '+pendientes+' pendientes';
