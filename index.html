@@ -9457,6 +9457,7 @@ window.iniciarPadFirma = iniciarPadFirma;
     actualizarBadgeSync('error');
     cerrarModalCobro();
     console.error('No se pudo confirmar el cobro en Supabase:', errorGuardado);
+    if (typeof pscAudit === 'function') pscAudit('COBRO GUARDADO LOCALMENTE - PENDIENTE', 'Cliente: '+(pago.clienteNombre||'')+' · Préstamo #'+pago.prestamoId+' · Monto: RD$ '+Number(pago.monto||0).toFixed(2)+' · Motivo: '+(errorGuardado&&errorGuardado.message||'No confirmado en Supabase'));
     alert('⚠️ NO SE PUDO CONFIRMAR EL PAGO EN LA NUBE.\n\n' +
       (errorGuardado && errorGuardado.message ? errorGuardado.message : 'Error desconocido') +
       '\n\nEl movimiento quedó respaldado en este teléfono. No vuelvas a registrar el mismo pago. Verifica la conexión y consulta la sincronización antes de reintentar.');
@@ -9626,6 +9627,7 @@ document.getElementById('recMora').innerText = pscNumeroRecibo(pago.mora).toFixe
       } catch(eGps) { console.warn('GPS nota:', eGps); }
 
       notasDB.push(nuevaNota);
+      if (typeof pscAudit === 'function') pscAudit('NOTA DE SEGUIMIENTO REGISTRADA', 'Préstamo #'+prestamoActualId+' · Nota: '+textoNota);
       guardarDatosEnNube();
       cerrarModalNota();
       alert("Nota guardada con exito.");
@@ -9640,6 +9642,8 @@ document.getElementById('recMora').innerText = pscNumeroRecibo(pago.mora).toFixe
     }
 
     // 2. Borrar del teléfono (Local)
+    var pagoAudit=(cobrosDB||[]).find(function(x){return String(x.id)===String(pagoId);});
+    if (typeof pscAudit === 'function') pscAudit('PAGO ELIMINADO', 'Pago #'+pagoId+' · Cliente: '+(pagoAudit&&pagoAudit.clienteNombre||'')+' · Monto: RD$ '+Number(pagoAudit&&pagoAudit.monto||0).toFixed(2));
     cobrosDB = cobrosDB.filter(function(cp) { return cp.id !== pagoId; });
     guardarDatosEnNube(); 
     
@@ -9659,6 +9663,8 @@ document.getElementById('recMora').innerText = pscNumeroRecibo(pago.mora).toFixe
       eliminarRegistroNube('notas', notaId);
     }
     
+    var notaAudit=(notasDB||[]).find(function(x){return String(x.id)===String(notaId);});
+    if (typeof pscAudit === 'function') pscAudit('NOTA ELIMINADA', 'Nota #'+notaId+' · '+(notaAudit&&notaAudit.texto||''));
     notasDB = notasDB.filter(function(np) { return np.id !== notaId; });
     guardarDatosEnNube();
     if (clienteId) verPerfilCreditoCliente(clienteId, 'clientes');
@@ -10010,6 +10016,7 @@ window.ocultarFormularioCliente = ocultarFormularioCliente;
         if (typeof pscAudit === 'function') pscAudit('CLIENTE CREADO', 'Cliente: '+(nuevo.nombre||'')+' · Cédula: '+(nuevo.cedula||'')+' · Teléfono: '+(nuevo.telefono||'')+' · Confirmado en Supabase');
         alert('Cliente registrado y confirmado en Supabase.');
       } else {
+        if (typeof pscAudit === 'function') pscAudit('CLIENTE CREADO - PENDIENTE DE SINCRONIZACIÓN', 'Cliente: '+(nuevo.nombre||'')+' · Cédula: '+(nuevo.cedula||'')+' · Motivo: '+(errorSincronizacionCliente&&errorSincronizacionCliente.message||'Sin confirmación de Supabase'));
         alert('El cliente quedó guardado en este dispositivo, pero NO llegó a Supabase. Motivo: ' +
           (errorSincronizacionCliente && errorSincronizacionCliente.message
             ? errorSincronizacionCliente.message
@@ -14276,6 +14283,7 @@ function guardarGastoCobrador(e) {
 
   // Guardar en la memoria y en Supabase
   gastosDB.push(nuevoGasto);
+  if (typeof pscAudit === 'function') pscAudit('GASTO DE COBRADOR REGISTRADO', 'Cobrador: '+(nombreUsuarioActual||'')+' · Concepto: '+concepto+' · Monto: RD$ '+monto.toFixed(2));
   
   if (typeof guardarDatosEnNube === 'function') {
     guardarDatosEnNube();
@@ -15027,10 +15035,11 @@ async function abrirModalAuditoriaLocal() {
   notice.textContent = '';
   var localRows = [];
   try { localRows = JSON.parse(localStorage.getItem('psc_audit_log_v1') || '[]'); if(!Array.isArray(localRows))localRows=[]; } catch(e) { localRows=[]; }
-  localRows.forEach(function(r){
-    allRows.push({fuente:'Dispositivo',accion:r.accion,usuario:r.usuario,rol:r.rol,detalle:r.detalle,fecha:r.cuando || r.fecha});
-  });
   var empresa = (typeof empresaIdActual !== 'undefined') ? Number(empresaIdActual) : Number(window.empresaIdActual || 0);
+  localRows.forEach(function(r){
+    if(empresa && r.empresa_id && Number(r.empresa_id)!==empresa)return;
+    allRows.push({fuente:'Dispositivo',accion:r.accion,usuario:r.usuario,rol:r.rol,detalle:r.detalle,fecha:r.cuando || r.fecha,empresa_id:r.empresa_id});
+  });
   if (typeof supabase !== 'undefined' && supabase && empresa) {
     try {
       var res = await supabase.from('auditoria')
