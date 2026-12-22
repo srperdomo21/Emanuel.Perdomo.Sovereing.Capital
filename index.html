@@ -1974,7 +1974,7 @@ body.psc-client-profile-active > nav.no-print{display:none!important}
 <button class="sidebar-btn solo-admin-emp" onclick="abrirModal2FAConfig()" style="background:#7c3aed; color:white; font-weight:700;">🔐 Configurar 2FA (WhatsApp Oficina)</button>
 <button class="sidebar-btn" onclick="abrirModalLegal('terminos')">📜 Términos de Uso</button>
 <button class="sidebar-btn" onclick="abrirModalLegal('privacidad')">🛡️ Aviso de Privacidad</button>
-<button type="button" class="sidebar-btn solo-admin-emp" onclick="return window.pscAbrirAuditoriaLocalSeguro(event)">📋 Auditoría local (dispositivo)</button>
+<button type="button" class="sidebar-btn solo-admin-emp" onclick="window.pscAbrirAuditoriaLocalSeguro()">📋 Auditoría local (dispositivo)</button>
 
 <button class="sidebar-btn" onclick="showTabFromMenu('reportes')">📊 Reportes y Gráficos</button>
       <button class="sidebar-btn solo-super-admin" onclick="showTabFromMenu('crearEmpresaTab')" style="background:#eff6ff; color:var(--primary); font-weight:700; display:none;">🏢 Crear Nuevas Empresas</button>
@@ -15025,7 +15025,7 @@ async function abrirModalAuditoriaLocal() {
       '<div style="font-size:.72rem;color:#64748b;border-top:1px solid #e5eaf0;padding-top:10px;margin-top:10px;">Historial centralizado de Supabase y eventos locales de este dispositivo. Los registros del servidor están protegidos por empresa.</div></div>';
     document.body.appendChild(existing);
   }
-  existing.style.display = 'flex';
+  existing.style.cssText += ';position:fixed;inset:0;display:flex!important;z-index:2147483000;align-items:center;justify-content:center;overflow-y:auto;background:rgba(15,23,42,.58);box-sizing:border-box;';
   var body = document.getElementById('cuerpoAuditLocal');
   var summary = document.getElementById('pscAuditResumen');
   var notice = document.getElementById('pscAuditAviso');
@@ -15089,20 +15089,22 @@ async function abrirModalAuditoriaLocal() {
 }
 window.abrirModalAuditoriaLocal = abrirModalAuditoriaLocal;
 // Entrada protegida para que cualquier error se muestre y no deje el botón aparentemente inactivo.
-window.pscAbrirAuditoriaLocalSeguro = function(ev) {
+window.pscAbrirAuditoriaLocalSeguro = function() {
   try {
-    if (ev) { ev.preventDefault(); ev.stopPropagation(); }
     if (typeof window.abrirModalAuditoriaLocal !== 'function') {
-      alert('No se pudo cargar el módulo de auditoría. Cierra Chrome y vuelve a abrir el sistema.');
+      alert('El módulo de auditoría no terminó de cargar. Actualiza la página e inténtalo otra vez.');
       return false;
     }
-    Promise.resolve(window.abrirModalAuditoriaLocal()).catch(function(err) {
+    var promesa = window.abrirModalAuditoriaLocal();
+    Promise.resolve(promesa).catch(function(err) {
       console.error('Error al abrir auditoría:', err);
-      alert('No se pudo abrir Auditoría: ' + (err && err.message ? err.message : String(err)));
+      var modal = document.getElementById('modalAuditLocal');
+      if (modal) { modal.style.cssText += ';position:fixed;inset:0;display:flex!important;z-index:2147483000;align-items:center;justify-content:center;background:rgba(15,23,42,.58);'; }
+      alert('Error al cargar auditoría: ' + (err && err.message ? err.message : String(err)));
     });
   } catch (err) {
     console.error('Error al abrir auditoría:', err);
-    alert('No se pudo abrir Auditoría: ' + (err && err.message ? err.message : String(err)));
+    alert('Error al abrir auditoría: ' + (err && err.message ? err.message : String(err)));
   }
   return false;
 };
