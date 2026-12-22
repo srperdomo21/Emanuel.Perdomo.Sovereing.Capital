@@ -14988,27 +14988,93 @@ Created by Perdomo Sovereign Capital
 
 
 <script>
-function abrirModalAuditoriaLocal() {
-  var key = 'psc_audit_log_v1';
-  var arr = [];
-  try { arr = JSON.parse(localStorage.getItem(key) || '[]'); } catch (e) { arr = []; }
-  var html = arr.length ? arr.slice(0, 50).map(function(r) {
-    return '<div style="border-bottom:1px solid #e2e8f0; padding:8px 0; font-size:0.85rem;">' +
-      '<strong>' + (r.accion || '') + '</strong><br>' +
-      '<span style="color:#64748b;">' + (r.cuando || '') + ' · ' + (r.usuario || '') + ' · ' + (r.rol || '') + '</span>' +
-      (r.detalle ? '<br>' + r.detalle : '') + '</div>';
-  }).join('') : '<p style="color:#64748b;">Sin eventos todavía. Las acciones sensibles se irán registrando en este dispositivo.</p>';
+function pscAuditEscape(v) {
+  return String(v == null ? '' : v).replace(/[&<>"']/g, function(ch) {
+    return ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[ch];
+  });
+}
+function pscAuditFecha(v) {
+  try { return new Date(v).toLocaleString('es-DO',{dateStyle:'short',timeStyle:'medium'}); }
+  catch(e) { return String(v || ''); }
+}
+async function abrirModalAuditoriaLocal() {
   var existing = document.getElementById('modalAuditLocal');
   if (!existing) {
     existing = document.createElement('div');
     existing.id = 'modalAuditLocal';
     existing.className = 'modal-overlay';
-    existing.style.cssText = 'display:none;z-index:10050;';
-    existing.innerHTML = '<div class="modal-box" style="max-width:520px;max-height:85vh;overflow:auto;"><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;"><h3 style="margin:0;color:#1e3a8a;">Auditoría local</h3><button type="button" class="btn btn-secondary btn-sm" onclick="document.getElementById(\'modalAuditLocal\').style.display=\'none\'" style="margin:0;">✕</button></div><div id="cuerpoAuditLocal"></div><p style="font-size:0.75rem;color:#64748b;margin-top:12px;">Esto no sustituye auditoría en el servidor ni RLS de Supabase.</p></div>';
+    existing.style.cssText = 'display:none;z-index:10050;padding:12px;';
+    existing.innerHTML = '<div class="modal-box" style="width:min(760px,96vw);max-width:760px;max-height:88dvh;overflow:hidden;display:flex;flex-direction:column;padding:16px;border:1px solid #dbe3ec;border-radius:16px;background:#fff;">' +
+      '<div style="display:flex;justify-content:space-between;align-items:center;gap:10px;border-bottom:1px solid #e5eaf0;padding-bottom:12px;">' +
+      '<div><h3 style="margin:0;color:#173653;font-size:1.08rem;">Auditoría de operaciones</h3><div id="pscAuditResumen" style="font-size:.76rem;color:#64748b;margin-top:4px;">Consultando registros...</div></div>' +
+      '<button type="button" class="btn btn-secondary btn-sm" onclick="document.getElementById(\\'modalAuditLocal\\').style.display=\\'none\\'">✕</button></div>' +
+      '<div style="display:flex;gap:8px;flex-wrap:wrap;padding:12px 0;"><input id="pscAuditBuscar" type="search" placeholder="Buscar usuario, acción o detalle..." style="flex:1;min-width:180px;padding:10px;border:1px solid #d8e0e9;border-radius:9px;font-size:.85rem;">' +
+      '<button type="button" class="btn btn-secondary btn-sm" id="pscAuditActualizar">↻ Actualizar</button></div>' +
+      '<div id="pscAuditAviso" style="font-size:.76rem;color:#64748b;margin-bottom:8px;"></div>' +
+      '<div id="cuerpoAuditLocal" style="overflow:auto;min-height:100px;flex:1;padding-right:2px;"></div>' +
+      '<div style="font-size:.72rem;color:#64748b;border-top:1px solid #e5eaf0;padding-top:10px;margin-top:10px;">Historial centralizado de Supabase y eventos locales de este dispositivo. Los registros del servidor están protegidos por empresa.</div></div>';
     document.body.appendChild(existing);
   }
-  document.getElementById('cuerpoAuditLocal').innerHTML = html;
   existing.style.display = 'flex';
+  var body = document.getElementById('cuerpoAuditLocal');
+  var summary = document.getElementById('pscAuditResumen');
+  var notice = document.getElementById('pscAuditAviso');
+  var search = document.getElementById('pscAuditBuscar');
+  var allRows = [];
+  body.innerHTML = '<div style="padding:22px;text-align:center;color:#64748b;">Cargando historial...</div>';
+  notice.textContent = '';
+  var localRows = [];
+  try { localRows = JSON.parse(localStorage.getItem('psc_audit_log_v1') || '[]'); if(!Array.isArray(localRows))localRows=[]; } catch(e) { localRows=[]; }
+  localRows.forEach(function(r){
+    allRows.push({fuente:'Dispositivo',accion:r.accion,usuario:r.usuario,rol:r.rol,detalle:r.detalle,fecha:r.cuando || r.fecha});
+  });
+  var empresa = (typeof empresaIdActual !== 'undefined') ? Number(empresaIdActual) : Number(window.empresaIdActual || 0);
+  if (typeof supabase !== 'undefined' && supabase && empresa) {
+    try {
+      var res = await supabase.from('auditoria')
+        .select('id,usuario,rol,accion,detalle,created_at')
+        .eq('empresa_id', empresa)
+        .order('created_at', {ascending:false})
+        .limit(200);
+      if (res.error) throw res.error;
+      (res.data || []).forEach(function(r){
+        allRows.push({fuente:'Supabase',accion:r.accion,usuario:r.usuario,rol:r.rol,detalle:r.detalle,fecha:r.created_at});
+      });
+    } catch(err) {
+      notice.textContent = 'No se pudo consultar el historial del servidor: ' + (err.message || err) + '. Se muestran los registros locales disponibles.';
+      notice.style.color = '#a16207';
+    }
+  } else {
+    notice.textContent = 'No se detectó una empresa activa o una sesión de Supabase. Se muestran los eventos locales.';
+    notice.style.color = '#a16207';
+  }
+  allRows.sort(function(a,b){return new Date(b.fecha || 0)-new Date(a.fecha || 0);});
+  summary.textContent = allRows.length + ' eventos encontrados · ' +
+    allRows.filter(function(r){return r.fuente==='Supabase';}).length + ' en servidor · ' +
+    allRows.filter(function(r){return r.fuente==='Dispositivo';}).length + ' locales';
+  function renderAudit(){
+    var term=(search.value||'').toLowerCase().trim();
+    var rows=allRows.filter(function(r){
+      return !term || [r.accion,r.usuario,r.rol,r.detalle,r.fuente].join(' ').toLowerCase().includes(term);
+    });
+    if(!rows.length){
+      body.innerHTML='<div style="padding:24px;text-align:center;color:#64748b;background:#f8fafc;border:1px dashed #cbd5e1;border-radius:12px;">'+(allRows.length?'No hay resultados para esa búsqueda.':'Todavía no hay operaciones registradas. Realiza una operación y vuelve a actualizar.')+'</div>';
+      return;
+    }
+    body.innerHTML=rows.map(function(r){
+      var server=r.fuente==='Supabase';
+      return '<article style="border:1px solid #e2e8f0;border-radius:11px;padding:11px 12px;margin-bottom:8px;background:#fff;">' +
+        '<div style="display:flex;justify-content:space-between;gap:8px;align-items:flex-start;flex-wrap:wrap;">' +
+        '<strong style="font-size:.84rem;color:#173653;overflow-wrap:anywhere;">'+pscAuditEscape(r.accion || 'OPERACIÓN')+'</strong>' +
+        '<span style="font-size:.66rem;font-weight:800;padding:4px 7px;border-radius:20px;background:'+(server?'#e8f2fb':'#f1f5f9')+';color:'+(server?'#245b85':'#475569')+';">'+r.fuente+'</span></div>' +
+        '<div style="font-size:.75rem;color:#64748b;margin-top:5px;">'+pscAuditEscape(pscAuditFecha(r.fecha))+' · '+pscAuditEscape(r.usuario || 'Usuario no identificado')+(r.rol?' · '+pscAuditEscape(r.rol):'')+'</div>' +
+        (r.detalle?'<div style="font-size:.78rem;color:#334155;margin-top:7px;overflow-wrap:anywhere;">'+pscAuditEscape(r.detalle)+'</div>':'')+
+        '</article>';
+    }).join('');
+  }
+  search.oninput=renderAudit;
+  document.getElementById('pscAuditActualizar').onclick=function(){abrirModalAuditoriaLocal();};
+  renderAudit();
 }
 window.abrirModalAuditoriaLocal = abrirModalAuditoriaLocal;
 </script>
