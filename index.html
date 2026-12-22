@@ -309,6 +309,7 @@ async function realizarCierreCaja() {
     var ses = Object.assign({}, payload, { exp: exp, token: 'psc_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 10) });
     localStorage.setItem('psc_sesion_segura', JSON.stringify(ses));
     localStorage.setItem('psc_sesion_activa', '1');
+    try { if (typeof pscAudit === 'function') pscAudit('INICIO_SESION', 'Inicio de sesión en el sistema'); } catch (eAudit) {}
     return ses;
   }
   function pscLoadSession() {
