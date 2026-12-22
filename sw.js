@@ -1,4 +1,4 @@
-const CACHE_NAME = 'perdomo-app-v24';   // versión de caché actual
+const CACHE_NAME = 'perdomo-app-v25';   // versión de caché actual
 const urlsToCache = [
   './',
   './index.html',
@@ -41,6 +41,20 @@ self.addEventListener('fetch', event => {
   event.respondWith(
     caches.match(request).then(response => response || fetch(request))
   );
+});
+
+self.addEventListener('push', event => {
+  let data = {};
+  try { data = event.data ? event.data.json() : {}; } catch (e) { data = { body: event.data ? event.data.text() : '' }; }
+  const kind = data.kind === 'cliente' ? 'cliente' : 'prestamo';
+  const title = data.title || (kind === 'cliente' ? 'Nueva solicitud de cliente' : 'Nueva solicitud de préstamo');
+  const options = { body: data.body || 'Tienes una nueva solicitud pendiente en Perdomo Capital.', icon: './Logosv.png', badge: './Logosv.png', tag: data.tag || ('psc-solicitud-' + (data.id || Date.now())), renotify: false, requireInteraction: true, vibrate: [250,120,250,120,400], data: { url: data.url || './' } };
+  event.waitUntil((async () => { try { if (self.registration.setAppBadge) await self.registration.setAppBadge(Number(data.pending_count || 1)); } catch (e) {} await self.registration.showNotification(title, options); })());
+});
+self.addEventListener('notificationclick', event => {
+  event.notification.close();
+  const target = new URL((event.notification.data && event.notification.data.url) || './', self.location.origin).href;
+  event.waitUntil((async () => { const clientsList = await self.clients.matchAll({ type: 'window', includeUncontrolled: true }); for (const client of clientsList) { if (client.url.startsWith(self.location.origin) && 'focus' in client) return client.focus(); } if (self.clients.openWindow) return self.clients.openWindow(target); })());
 });
 
 self.addEventListener('activate', event => {
