@@ -1974,7 +1974,7 @@ body.psc-client-profile-active > nav.no-print{display:none!important}
 <button class="sidebar-btn solo-admin-emp" onclick="abrirModal2FAConfig()" style="background:#7c3aed; color:white; font-weight:700;">🔐 Configurar 2FA (WhatsApp Oficina)</button>
 <button class="sidebar-btn" onclick="abrirModalLegal('terminos')">📜 Términos de Uso</button>
 <button class="sidebar-btn" onclick="abrirModalLegal('privacidad')">🛡️ Aviso de Privacidad</button>
-<button class="sidebar-btn solo-admin-emp" onclick="abrirModalAuditoriaLocal()">📋 Auditoría local (dispositivo)</button>
+<button type="button" class="sidebar-btn solo-admin-emp" onclick="return window.pscAbrirAuditoriaLocalSeguro(event)">📋 Auditoría local (dispositivo)</button>
 
 <button class="sidebar-btn" onclick="showTabFromMenu('reportes')">📊 Reportes y Gráficos</button>
       <button class="sidebar-btn solo-super-admin" onclick="showTabFromMenu('crearEmpresaTab')" style="background:#eff6ff; color:var(--primary); font-weight:700; display:none;">🏢 Crear Nuevas Empresas</button>
@@ -15088,6 +15088,24 @@ async function abrirModalAuditoriaLocal() {
   renderAudit();
 }
 window.abrirModalAuditoriaLocal = abrirModalAuditoriaLocal;
+// Entrada protegida para que cualquier error se muestre y no deje el botón aparentemente inactivo.
+window.pscAbrirAuditoriaLocalSeguro = function(ev) {
+  try {
+    if (ev) { ev.preventDefault(); ev.stopPropagation(); }
+    if (typeof window.abrirModalAuditoriaLocal !== 'function') {
+      alert('No se pudo cargar el módulo de auditoría. Cierra Chrome y vuelve a abrir el sistema.');
+      return false;
+    }
+    Promise.resolve(window.abrirModalAuditoriaLocal()).catch(function(err) {
+      console.error('Error al abrir auditoría:', err);
+      alert('No se pudo abrir Auditoría: ' + (err && err.message ? err.message : String(err)));
+    });
+  } catch (err) {
+    console.error('Error al abrir auditoría:', err);
+    alert('No se pudo abrir Auditoría: ' + (err && err.message ? err.message : String(err)));
+  }
+  return false;
+};
 </script>
 
 <script>
