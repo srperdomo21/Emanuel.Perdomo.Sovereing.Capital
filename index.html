@@ -14648,11 +14648,54 @@ async function imprimirMiniContratoBluetooth() {
 
 
 
-function compartirPorWhatsApp() {
-  if (!textoContratoWhatsApp) return;
-  // Abre WhatsApp Web o App con el mensaje
-  const url = `https://wa.me/?text=${encodeURIComponent(textoContratoWhatsApp)}`;
-  window.open(url, '_blank');
+async function compartirPorWhatsApp() {
+  var contenedor = document.getElementById('ticketContenido');
+  if (!contenedor) { alert('No se encontró el contrato para convertirlo en imagen.'); return; }
+  if (typeof html2canvas !== 'function') {
+    alert('No se pudo cargar el generador de imágenes. Recarga el sistema e inténtalo otra vez.');
+    return;
+  }
+  var logo = contenedor.querySelector('.ticket-brand-logo');
+  try {
+    if (logo) {
+      var logoActual = document.getElementById('headerLogoImg');
+      var fuentes = [logo.currentSrc, logo.src, logoActual && (logoActual.currentSrc || logoActual.src), './Logosv.png'].filter(Boolean);
+      var cargado = false;
+      for (var n = 0; n < fuentes.length && !cargado; n++) {
+        try {
+          if (logo.src !== fuentes[n]) logo.src = fuentes[n];
+          if (logo.decode) await logo.decode();
+          else if (!logo.complete) await new Promise(function(resolve){logo.onload=resolve;logo.onerror=resolve;});
+          cargado = !!(logo.complete && logo.naturalWidth > 0);
+        } catch(e) { cargado = false; }
+      }
+      if (!cargado) console.warn('El logo no pudo cargarse antes de crear la imagen del contrato.');
+    }
+    var canvas = await html2canvas(contenedor, {
+      backgroundColor: '#ffffff',
+      scale: 2,
+      useCORS: true,
+      allowTaint: false,
+      logging: false,
+      imageTimeout: 15000
+    });
+    var blob = await new Promise(function(resolve){canvas.toBlob(resolve, 'image/png');});
+    if (!blob) throw new Error('No se pudo convertir el contrato a PNG.');
+    var archivo = new File([blob], 'Contrato-Perdomo-Capital.png', {type:'image/png'});
+    if (navigator.share && navigator.canShare && navigator.canShare({files:[archivo]})) {
+      await navigator.share({files:[archivo], title:'Contrato PERDOMO SOVEREIGN CAPITAL'});
+      return;
+    }
+    var url = URL.createObjectURL(blob);
+    var a = document.createElement('a');
+    a.href = url; a.download = 'Contrato-Perdomo-Capital.png';
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(function(){URL.revokeObjectURL(url);},60000);
+    alert('La imagen del contrato se guardó en el teléfono. Abre WhatsApp, adjunta la imagen descargada y envíala al cliente. No se enviará como texto.');
+  } catch (error) {
+    console.error('Error creando imagen del contrato:', error);
+    alert('No se pudo crear la imagen del contrato. Verifica que el logo esté cargado y vuelve a intentarlo.');
+  }
 }
 
 
