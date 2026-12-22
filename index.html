@@ -267,38 +267,30 @@ async function realizarCierreCaja() {
   // Compartir el cliente autenticado con los módulos del portal (no el namespace UMD).
   if (supabase) { window.pscSupabaseClient = supabase; window.supabase = supabase; }
 
-  // Auditoría local de acciones sensibles (complementa, no sustituye, logs de servidor)
+  // Auditoría local: guarda primero en el dispositivo y replica al servidor sin bloquear la operación.
   function pscAudit(accion, detalle) {
+    var row={id:'audit_'+Date.now()+'_'+Math.random().toString(36).slice(2,8),cuando:new Date().toISOString(),
+      empresa:(typeof empresaActual!=='undefined'?empresaActual:''),empresa_id:(typeof empresaIdActual!=='undefined'?empresaIdActual:null),
+      usuario:(typeof nombreUsuarioActual!=='undefined'?nombreUsuarioActual:''),rol:(typeof rolUsuarioActual!=='undefined'?rolUsuarioActual:''),
+      accion:String(accion||'OPERACIÓN'),detalle:String(detalle||'')};
     try {
-      var key = 'psc_audit_log_v1';
-      var arr = [];
-      try { arr = JSON.parse(localStorage.getItem(key) || '[]'); } catch (e) { arr = []; }
-      var row = {
-        id: Date.now(),
-        cuando: new Date().toISOString(),
-        empresa: (typeof empresaActual !== 'undefined' ? empresaActual : ''),
-        empresa_id: (typeof empresaIdActual !== 'undefined' ? empresaIdActual : null),
-        usuario: (typeof nombreUsuarioActual !== 'undefined' ? nombreUsuarioActual : ''),
-        rol: (typeof rolUsuarioActual !== 'undefined' ? rolUsuarioActual : ''),
-        accion: String(accion || ''),
-        detalle: String(detalle || '')
-      };
-      arr.unshift(row);
-      if (arr.length > 300) arr = arr.slice(0, 300);
-      localStorage.setItem(key, JSON.stringify(arr));
-      // Servidor (RPC) — requiere ejecutar supabase-seguridad-rls.sql
-      if (supabase) {
-        try {
-          supabase.rpc('psc_audit_log', {
-            p_empresa_id: row.empresa_id ? Number(row.empresa_id) : null,
-            p_usuario: row.usuario || '',
-            p_rol: row.rol || '',
-            p_accion: row.accion,
-            p_detalle: row.detalle || null
-          }).then(function(){}).catch(function(){});
-        } catch (eRpc) {}
-      }
-    } catch (e) { console.warn('audit', e); }
+      var key='psc_audit_log_v1',arr=[];
+      try{arr=JSON.parse(localStorage.getItem(key)||'[]');}catch(e){arr=[];}
+      if(!Array.isArray(arr))arr=[];
+      arr.unshift(row);if(arr.length>1000)arr=arr.slice(0,1000);
+      localStorage.setItem(key,JSON.stringify(arr));
+      window.pscUltimaAuditoriaLocal={ok:true,id:row.id};
+    } catch(eLocal) {
+      window.pscUltimaAuditoriaLocal={ok:false,error:eLocal&&eLocal.message?eLocal.message:String(eLocal)};
+      console.warn('No se pudo guardar auditoría local:',eLocal);
+    }
+    if(supabase&&row.empresa_id) {
+      try { supabase.rpc('psc_audit_log',{p_empresa_id:Number(row.empresa_id),p_usuario:row.usuario||'',p_rol:row.rol||'',p_accion:row.accion,p_detalle:row.detalle||null})
+        .then(function(res){if(res&&res.error)console.warn('Auditoría servidor no disponible; se conserva localmente:',res.error.message);})
+        .catch(function(err){console.warn('Auditoría servidor:',err);}); }
+      catch(eRpc){console.warn('Auditoría RPC:',eRpc);}
+    }
+    return row;
   }
   window.pscAudit = pscAudit;
 
@@ -6451,7 +6443,7 @@ async function realizarLogin(e) {
       empresa_nombre:profile.empresa_nombre,rol:role,username:profile.username || username
     });
     if (typeof aplicarTemaEmpresa === 'function') aplicarTemaEmpresa(normalizedCompany);
-    if (typeof guardarSesionLocal === 'function') guardarSesionLocal();
+    if (typeof guardarSesionLocal === 'function') { guardarSesionLocal(); if (typeof pscAudit === 'function') pscAudit('INICIO DE SESIÓN', 'Acceso correcto al sistema'); }
     else {
       var login = document.getElementById('loginScreen');
       if (login) login.style.display = 'none';
@@ -8486,6 +8478,7 @@ window.iniciarPadFirma = iniciarPadFirma;
       guardarDatosEnNube();
       document.getElementById('gastoConcepto').value = '';
       document.getElementById('gastoMonto').value = '';
+      if (typeof pscAudit === 'function') pscAudit('GASTO OPERATIVO REGISTRADO', 'Concepto: '+concepto+' · Monto: RD$ '+monto.toFixed(2));
       alert("Gasto de '" + concepto + "' registrado con exito.");
       renderArqueoCaja();
     }
@@ -9228,6 +9221,7 @@ window.iniciarPadFirma = iniciarPadFirma;
     cerrarModalRenovacion();
     if (typeof renderClientes === 'function') renderClientes();
     if (typeof renderListadoGeneral === 'function') renderListadoGeneral();
+    if (typeof pscAudit === 'function') pscAudit('RENOVACIÓN CONFIRMADA', 'Cliente: '+(nuevoPrestamo.clienteNombre||'')+' · Préstamo anterior #'+pOld.id+' · Nuevo préstamo #'+nuevoPrestamo.id+' · Monto: RD$ '+nuevoMontoAprobado.toFixed(2)+' · Saldo descontado: RD$ '+balancePendiente.toFixed(2)+' · Gasto cierre: RD$ '+gastoCierre.toFixed(2)+' · Neto entregado: RD$ '+netoEntrega.toFixed(2));
     alert('Renovación confirmada en Supabase. El préstamo anterior quedó cerrado y el nuevo préstamo quedó registrado.');
     setTimeout(function() {
       var quierePDF = confirm('Renovación confirmada. ¿Deseas abrir también el Contrato Legal en formato PDF?');
@@ -9457,6 +9451,7 @@ window.iniciarPadFirma = iniciarPadFirma;
 
     if (typeof actualizarMetricas === 'function') actualizarMetricas();
     if (typeof renderCobrosHoyYSemana === 'function') renderCobrosHoyYSemana();
+    if (typeof pscAudit === 'function') pscAudit('COBRO REGISTRADO', 'Cliente: '+(pago.clienteNombre||'')+' · Préstamo #'+pago.prestamoId+' · Recibido: RD$ '+Number(pago.monto||0).toFixed(2)+' · Método: '+(pago.tipoPago||'No especificado')+' · Mora: RD$ '+Number(pago.mora||0).toFixed(2)+' · Balance: RD$ '+Number(pago.balanceRestante||0).toFixed(2));
     mostrarReciboModal(pago);
   } catch (errorGuardado) {
     actualizarBadgeSync('error');
@@ -9753,7 +9748,9 @@ window.ocultarFormularioCliente = ocultarFormularioCliente;
         return;
       }
       if (!confirm('¿Eliminar este cliente y TODOS sus préstamos, pagos y notas? Esta acción no se puede deshacer.')) return;
+      var clienteAudit=(clientesDB||[]).find(function(x){return String(x.id)===String(id);});
       _borrarClienteYRelacionados(id);
+      if (typeof pscAudit === 'function') pscAudit('CLIENTE ELIMINADO', 'Cliente: '+(clienteAudit&&clienteAudit.nombre||'')+' · ID: '+id+' · Incluye préstamos, cobros y notas relacionados');
       guardarDatosEnNube();
       renderClientes();
       if (typeof cerrarPerfilCliente === 'function') cerrarPerfilCliente();
@@ -9866,6 +9863,8 @@ window.ocultarFormularioCliente = ocultarFormularioCliente;
     }
 
     // Borrar localmente
+    var prestamoAudit=(prestamosDB||[]).find(function(p){return String(p.id)===String(prestamoId);});
+    if (typeof pscAudit === 'function') pscAudit('PRÉSTAMO ELIMINADO', 'Cliente: '+(prestamoAudit&&prestamoAudit.clienteNombre||'')+' · Préstamo #'+prestamoId+' · Monto: RD$ '+Number(prestamoAudit&&prestamoAudit.monto||0).toFixed(2));
     prestamosDB = prestamosDB.filter(function(p) { return p.id !== prestamoId; });
     cobrosDB = cobrosDB.filter(function(c) { return c.prestamoId !== prestamoId; });
     notasDB = notasDB.filter(function(n) { return n.prestamoId !== prestamoId; });
@@ -10008,6 +10007,7 @@ window.ocultarFormularioCliente = ocultarFormularioCliente;
         if (prevCed) prevCed.style.display = 'none';
         if (typeof limpiarFirma === 'function') limpiarFirma();
         fotoBase64Temporal = "";
+        if (typeof pscAudit === 'function') pscAudit('CLIENTE CREADO', 'Cliente: '+(nuevo.nombre||'')+' · Cédula: '+(nuevo.cedula||'')+' · Teléfono: '+(nuevo.telefono||'')+' · Confirmado en Supabase');
         alert('Cliente registrado y confirmado en Supabase.');
       } else {
         alert('El cliente quedó guardado en este dispositivo, pero NO llegó a Supabase. Motivo: ' +
@@ -10139,7 +10139,8 @@ window.ocultarFormularioCliente = ocultarFormularioCliente;
       prestamosDB.push(nuevoPrestamo);
       guardarEnLocalStorageLocal();
 
-// 1. Se abre el NUEVO contrato térmico y se archiva para reimpresión.
+if (typeof pscAudit === 'function') pscAudit('PRÉSTAMO CREADO', 'Cliente: '+(nuevoPrestamo.clienteNombre||'')+' · Préstamo #'+nuevoPrestamo.id+' · Monto: RD$ '+Number(nuevoPrestamo.monto||0).toFixed(2)+' · Neto: RD$ '+Number(nuevoPrestamo.montoNeto||0).toFixed(2)+' · Plazo: '+(nuevoPrestamo.plazo||'')+' · Cuotas: '+(nuevoPrestamo.numCuotas||''));
+ // 1. Se abre el NUEVO contrato térmico y se archiva para reimpresión.
 generarMiniContrato(nuevoPrestamo.id, false);
 guardarEnLocalStorageLocal();
 try { await guardarDatosEnNube(); } catch (eSyncNuevo) { console.error('Sincronización del préstamo nuevo:', eSyncNuevo); actualizarBadgeSync('error'); }
