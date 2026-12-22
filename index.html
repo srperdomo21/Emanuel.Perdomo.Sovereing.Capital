@@ -14592,13 +14592,19 @@ Firma del Cliente:
   };
 }
 
-function reimprimirMiniContrato(prestamoId) {
+async function reimprimirMiniContrato(prestamoId) {
   var p = (prestamosDB || []).find(function(item){ return String(item.id) === String(prestamoId); });
   if (!p) { alert('No se encontró el préstamo.'); return; }
 
-  // No reutilizar el HTML antiguo guardado: puede contener un logo anterior,
-  // una ruta de imagen vencida o datos de cuota desactualizados.
-  // Regenerar con la plantilla vigente y el logo actual de la empresa.
+  // Esperar a que el logo de la empresa termine de cargar antes de regenerar el contrato.
+  var logoCabecera = document.getElementById('headerLogoImg');
+  if (logoCabecera) {
+    try {
+      if (logoCabecera.decode) await logoCabecera.decode();
+      else if (!logoCabecera.complete) await new Promise(function(resolve){logoCabecera.onload=resolve;logoCabecera.onerror=resolve;});
+    } catch(e) { console.warn('El logo de cabecera no pudo decodificarse:', e); }
+  }
+
   var esRenovacionActual = !!(p.esRenovacion || p.prestamoAnteriorId);
   generarMiniContrato(p.id, esRenovacionActual, Number(p.saldoAnteriorRenovacion) || 0);
   guardarEnLocalStorageLocal();
@@ -14607,20 +14613,29 @@ function reimprimirMiniContrato(prestamoId) {
   var imagenLogo = contenedor ? contenedor.querySelector('.ticket-brand-logo') : null;
   if (imagenLogo) {
     imagenLogo.style.display = 'block';
+    imagenLogo.style.visibility = 'visible';
+    imagenLogo.style.width = 'auto';
     imagenLogo.style.maxWidth = '150px';
     imagenLogo.style.maxHeight = '110px';
     imagenLogo.style.objectFit = 'contain';
-    imagenLogo.onload = function(){ this.style.visibility = 'visible'; };
-    imagenLogo.onerror = function(){
-      this.onerror = null;
-      var logoActual = document.getElementById('headerLogoImg');
-      var respaldo = logoActual && (logoActual.currentSrc || logoActual.src);
-      if (respaldo && this.src !== respaldo) this.src = respaldo;
-      else this.style.display = 'none';
-    };
+    try {
+      if (imagenLogo.decode) await imagenLogo.decode();
+      else if (!imagenLogo.complete) await new Promise(function(resolve){imagenLogo.onload=resolve;imagenLogo.onerror=resolve;});
+    } catch(e) { console.warn('El logo del contrato no pudo cargarse:', e); }
+    if (!imagenLogo.naturalWidth && logoCabecera && logoCabecera.complete && logoCabecera.naturalWidth) {
+      imagenLogo.src = logoCabecera.currentSrc || logoCabecera.src;
+      try { if (imagenLogo.decode) await imagenLogo.decode(); } catch(e) {}
+    }
+    if (!imagenLogo.naturalWidth) {
+      imagenLogo.src = './Logosv.png';
+      try { if (imagenLogo.decode) await imagenLogo.decode(); } catch(e) {}
+    }
+    if (!imagenLogo.naturalWidth) {
+      imagenLogo.style.display = 'none';
+      console.error('No se pudo cargar ningún archivo de logo para el contrato.');
+    }
   }
 }
-
 async function imprimirMiniContratoBluetooth() {
   if (!textoTicketBluetooth) {
     alert("Primero genera el contrato.");
