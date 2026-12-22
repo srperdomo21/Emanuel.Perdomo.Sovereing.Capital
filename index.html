@@ -10949,45 +10949,35 @@ function limpiarFiltroTablero() {
       var comprobante = p.comprobanteDesembolso || {};
       var html = comprobante.html || p.miniContratoHTML;
 
-      // Reconstruir el recibo de renovación con el desglose correcto cada vez que se consulta.
-      // Esto actualiza únicamente el comprobante, no modifica el préstamo, saldo ni movimientos.
-      if (p.esRenovacion || p.prestamoAnteriorId) {
-        generarMiniContrato(p.id, true, Number(p.saldoAnteriorRenovacion) || 0);
+      // Recuperar el comprobante tanto de préstamos nuevos como de renovaciones antiguas.
+      // Solo se reconstruye/guarda el documento; no se toca monto, cuotas, pagos ni balance.
+      if (!html) {
+        var esRenovacionRecibo = !!(p.esRenovacion || p.prestamoAnteriorId);
+        generarMiniContrato(p.id, esRenovacionRecibo, Number(p.saldoAnteriorRenovacion) || 0);
         comprobante = p.comprobanteDesembolso || {};
         html = comprobante.html || p.miniContratoHTML;
-        if (html && supabase && empresaIdActual) {
-          try {
-            var reciboActualizado = await supabase.from('prestamos')
-              .update({ comprobanteDesembolso: comprobante })
-              .eq('id', p.id).eq('empresa_id', empresaIdActual)
-              .select('id').single();
-            if (reciboActualizado.error) throw reciboActualizado.error;
-            if (!reciboActualizado.data || String(reciboActualizado.data.id) !== String(p.id)) {
-              throw new Error('Supabase no confirmó la actualización del recibo.');
+        if (html) {
+          guardarEnLocalStorageLocal();
+          if (supabase && empresaIdActual) {
+            try {
+              var reciboGuardadoNube = await supabase.from('prestamos')
+                .update({
+                  comprobanteDesembolso: comprobante,
+                  miniContratoHTML: p.miniContratoHTML,
+                  miniContratoTextoBluetooth: p.miniContratoTextoBluetooth,
+                  miniContratoWhatsApp: p.miniContratoWhatsApp,
+                  miniContratoGuardadoEn: p.miniContratoGuardadoEn
+                })
+                .eq('id', p.id).eq('empresa_id', empresaIdActual)
+                .select('id').single();
+              if (reciboGuardadoNube.error) throw reciboGuardadoNube.error;
+              if (!reciboGuardadoNube.data || String(reciboGuardadoNube.data.id) !== String(p.id)) {
+                throw new Error('Supabase no confirmó el guardado del recibo.');
+              }
+            } catch (errorReciboNube) {
+              console.error('No se pudo guardar el recibo reconstruido:', errorReciboNube);
+              alert('El recibo se recuperó para verlo, pero no se confirmó su guardado en la nube. Revisa la conexión.');
             }
-          } catch (errorActualizarRecibo) {
-            console.error('No se pudo actualizar el recibo de renovación:', errorActualizarRecibo);
-            alert('El recibo se corrigió en esta pantalla, pero no se pudo guardar la corrección en Supabase. Revisa la conexión y vuelve a abrirlo.');
-          }
-        }
-      }
-
-      // Las renovaciones antiguas pueden tener el préstamo guardado pero no el recibo persistido.
-      if (!html && (p.esRenovacion || p.prestamoAnteriorId)) {
-        generarMiniContrato(p.id, true, Number(p.saldoAnteriorRenovacion) || 0);
-        comprobante = p.comprobanteDesembolso || {};
-        html = comprobante.html || p.miniContratoHTML;
-        if (html && supabase && empresaIdActual) {
-          try {
-            var guardado = await supabase.from('prestamos')
-              .update({ comprobanteDesembolso: comprobante })
-              .eq('id', p.id).eq('empresa_id', empresaIdActual)
-              .select('id').single();
-            if (guardado.error) throw guardado.error;
-            if (!guardado.data || String(guardado.data.id) !== String(p.id)) throw new Error('Supabase no confirmó el archivo del recibo.');
-          } catch (errorRecibo) {
-            console.error('No se pudo persistir el recibo de renovación:', errorRecibo);
-            alert('El recibo se reconstruyó para verlo, pero no se pudo guardar en Supabase. Revisa tu conexión antes de salir.');
           }
         }
       }
@@ -11106,10 +11096,9 @@ function limpiarFiltroTablero() {
           var fecha = p.fechaOperacion || p.fechaInicio || 'Sin fecha';
           var monto = Number(p.monto || 0);
           var saldoAnterior = Number(recibo.saldoAnterior || p.saldoAnteriorRenovacion || 0);
-          var botones = (tieneRecibo || esRenovo)
-            ? '<button type="button" class="btn btn-secondary btn-sm" data-psc-recibo-accion="ver" data-psc-prestamo-id="' + String(p.id) + '">' + (tieneRecibo ? '👁️ Ver recibo' : '🧾 Recuperar recibo') + '</button>' +
-              '<button type="button" class="btn btn-warning btn-sm" data-psc-recibo-accion="imprimir" data-psc-prestamo-id="' + String(p.id) + '">🖨️ Reimprimir</button>'
-            : '<span style="font-size:.78rem;color:#b45309;">⚠️ Sin recibo guardado</span>';
+          var botones =
+            '<button type="button" class="btn btn-secondary btn-sm" data-psc-recibo-accion="ver" data-psc-prestamo-id="' + String(p.id) + '">' + (tieneRecibo ? '👁️ Ver recibo' : '🧾 Recuperar recibo') + '</button>' +
+            '<button type="button" class="btn btn-warning btn-sm" data-psc-recibo-accion="imprimir" data-psc-prestamo-id="' + String(p.id) + '">🖨️ Reimprimir / Enviar</button>';
           if (verificarPermisoEdicion()) {
             botones += '<button type="button" class="btn btn-danger btn-sm" data-psc-recibo-accion="eliminar" data-psc-prestamo-id="' + String(p.id) + '">🗑️ Eliminar recibo</button>';
           }
