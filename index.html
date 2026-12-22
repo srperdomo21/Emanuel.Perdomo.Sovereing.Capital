@@ -15372,7 +15372,7 @@ document.addEventListener('DOMContentLoaded', function() {
   window.pscCargarSolicitudesCuenta=async()=>{
     const box=$('pscOficinaSolicitudes');box.textContent='Cargando solicitudes…';
     try{
-      const sb=window.supabase, r=await sb.from('psc_solicitudes_cuenta_cliente').select('id,email,usuario_login,cedula_solicitada,creado_en,estado').order('creado_en',{ascending:false});
+      const sb=window.supabase, r=await sb.from('psc_solicitudes_cuenta_cliente').select('id,email,usuario_login,cedula_solicitada,creado_en,estado,ocultada_en').is('ocultada_en',null).order('creado_en',{ascending:false});
       if(r.error)throw r.error;box.replaceChildren();
       var pendientesCuenta=(r.data||[]).filter(function(q){return String(q.estado||'pendiente').toLowerCase()==='pendiente';}).length;var badgeCuenta=$('pscBadgeClientes');if(badgeCuenta)badgeCuenta.textContent=pendientesCuenta;
       if(!r.data.length){box.textContent='No hay solicitudes pendientes.';return;}
@@ -15380,7 +15380,11 @@ document.addEventListener('DOMContentLoaded', function() {
         const card=node('article');card.style.cssText='border:1px solid #dbe3ef;border-radius:12px;padding:14px;margin:10px 0;background:#fff;color:#10243f;';
         card.appendChild(node('strong',(req.usuario_login||'Sin usuario')+' · '+req.email));
         card.appendChild(node('p','Cédula declarada: '+req.cedula_solicitada+' · Recibida: '+new Date(req.creado_en).toLocaleString('es-DO')+' · Estado: '+(req.estado||'pendiente')));
-        if(req.estado!=='pendiente'){box.appendChild(card);continue;}
+        if(String(req.estado||'pendiente').toLowerCase()!=='pendiente'){
+          const hide=node('button','Quitar notificación');hide.type='button';hide.style.cssText='margin-top:10px;padding:8px 12px;background:#fff;color:#a33b3b;border:1px solid #e6caca;border-radius:7px;font-weight:700;';
+          hide.onclick=async()=>{if(!confirm('¿Quitar esta notificación? La cuenta del cliente, su ficha y su historial permanecerán intactos.'))return;hide.disabled=true;const x=await sb.rpc('psc_ocultar_solicitud_cuenta',{p_solicitud_id:req.id});if(x.error){alert(x.error.message);hide.disabled=false;}else await window.pscCargarSolicitudesCuenta();};
+          card.appendChild(hide);box.appendChild(card);continue;
+        }
         const candidates=await sb.rpc('psc_oficina_buscar_clientes',{p_solicitud_id:req.id});
         if(candidates.error){card.appendChild(node('p',candidates.error.message));}
         else if(!candidates.data.length){card.appendChild(node('p','No se encontró una ficha con esa cédula en la empresa autorizada. Revisa la identidad antes de vincular.'));}
@@ -15551,7 +15555,7 @@ document.addEventListener('DOMContentLoaded', function() {
     if(typeof supabase==='undefined'||!supabase){list.innerHTML='<div class="card">No hay conexión con la base de datos.</div>';return;}
     list.innerHTML='<div class="card">Consultando solicitudes…</div>';
     try{
-      var res=await supabase.from('solicitudes_prestamos').select('*').eq('empresa_id',pscEmpresaSolicitud()).order('created_at',{ascending:false});
+      var res=await supabase.from('solicitudes_prestamos').select('*').eq('empresa_id',pscEmpresaSolicitud()).is('ocultada_en',null).order('created_at',{ascending:false});
       if(res.error)throw res.error;
       pscSolicitudesCache=res.data||[];
       var pendientes=pscSolicitudesCache.filter(function(x){return String(x.estado||'PENDIENTE').toUpperCase()==='PENDIENTE';}).length;var badgePrestamos=document.getElementById('pscBadgePrestamos');if(badgePrestamos)badgePrestamos.textContent=pendientes;
@@ -15559,21 +15563,20 @@ document.addEventListener('DOMContentLoaded', function() {
       if(!pscSolicitudesCache.length){list.innerHTML='<div class="card" style="text-align:center;padding:28px;">Todavía no hay solicitudes de préstamo para esta empresa.</div>';return;}
       list.innerHTML=pscSolicitudesCache.map(function(x){
         var estado=String(x.estado||'PENDIENTE').toUpperCase();var color=estado==='APROBADO'?'#047857':estado==='RECHAZADO'?'#b91c1c':estado==='EN_PROCESO'?'#b45309':'#92400e';var bg=estado==='APROBADO'?'#d1fae5':estado==='RECHAZADO'?'#fee2e2':'#fef3c7';
-        return '<article class="card psc-loan-request" style="margin:0;"><div style="display:flex;justify-content:space-between;gap:10px;align-items:flex-start;flex-wrap:wrap;"><div style="min-width:0;flex:1;"><div style="font-weight:900;font-size:.94rem;color:#172b45;">'+pscEsc(x.nombre||'Solicitante')+'</div><div class="psc-loan-meta"><span>🪪 '+pscEsc(x.cedula||'Sin cédula')+'</span><span>☎ '+pscEsc(x.telefono||'Sin teléfono')+'</span></div></div><span style="background:'+bg+';color:'+color+';padding:5px 9px;border-radius:30px;font-size:.68rem;font-weight:900;white-space:nowrap;">'+pscEsc(estado)+'</span></div><div class="psc-loan-amount" style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;"><strong>'+pscDinero(x.monto_aprobado||x.monto_solicitado)+'</strong><span style="font-size:.78rem;color:#64748b;">'+pscEsc(x.frecuencia_aprobada||x.frecuencia||'Sin frecuencia')+'</span></div><div class="psc-loan-actions"><button type="button" class="btn btn-primary btn-sm" onclick="pscAbrirRevisionSolicitud('+Number(x.id)+')">'+(estado==='PENDIENTE'?'Revisar solicitud':'Ver solicitud')+'</button>'+(estado!=='APROBADO'?'<button type="button" class="btn btn-sm psc-loan-delete" onclick="pscEliminarSolicitudPrestamo('+Number(x.id)+')">Eliminar</button>':'<span style="font-size:.72rem;color:#64748b;">Solicitud vinculada a préstamo</span>')+'</div></article>';
+        return '<article class="card psc-loan-request" style="margin:0;"><div style="display:flex;justify-content:space-between;gap:10px;align-items:flex-start;flex-wrap:wrap;"><div style="min-width:0;flex:1;"><div style="font-weight:900;font-size:.94rem;color:#172b45;">'+pscEsc(x.nombre||'Solicitante')+'</div><div class="psc-loan-meta"><span>🪪 '+pscEsc(x.cedula||'Sin cédula')+'</span><span>☎ '+pscEsc(x.telefono||'Sin teléfono')+'</span></div></div><span style="background:'+bg+';color:'+color+';padding:5px 9px;border-radius:30px;font-size:.68rem;font-weight:900;white-space:nowrap;">'+pscEsc(estado)+'</span></div><div class="psc-loan-amount" style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;"><strong>'+pscDinero(x.monto_aprobado||x.monto_solicitado)+'</strong><span style="font-size:.78rem;color:#64748b;">'+pscEsc(x.frecuencia_aprobada||x.frecuencia||'Sin frecuencia')+'</span></div><div class="psc-loan-actions"><button type="button" class="btn btn-primary btn-sm" onclick="pscAbrirRevisionSolicitud('+Number(x.id)+')">'+(estado==='PENDIENTE'?'Revisar solicitud':'Ver solicitud')+'</button>'+(estado!=='APROBADO'?'<button type="button" class="btn btn-sm psc-loan-delete" onclick="pscEliminarSolicitudPrestamo('+Number(x.id)+')">Quitar notificación</button>':'<span style="font-size:.72rem;color:#64748b;">Solicitud vinculada a préstamo</span>')+'</div></article>';
       }).join('');
     }catch(e){console.error('PSC solicitudes préstamos:',e);list.innerHTML='<div class="card" style="color:#b91c1c;">No se pudieron cargar las solicitudes: '+pscEsc(e.message||e)+'</div>';}
   };
   window.pscEliminarSolicitudPrestamo=async function(id){
     var req=pscSolicitudesCache.find(function(x){return String(x.id)===String(id);});
     if(!req)return;
-    if(String(req.estado||'').toUpperCase()==='APROBADO'){alert('Esta solicitud ya generó un préstamo. No se puede eliminar desde aquí para proteger el historial financiero.');return;}
-    if(!confirm('¿Eliminar definitivamente la solicitud de '+(req.nombre||'este cliente')+'? Esta acción no se puede deshacer.'))return;
+    if(String(req.estado||'PENDIENTE').toUpperCase()==='PENDIENTE'){alert('Primero debes revisar y aprobar o rechazar la solicitud.');return;}
+    if(!confirm('¿Quitar la notificación de la solicitud de '+(req.nombre||'este cliente')+'? El préstamo y los datos del cliente permanecerán intactos.'))return;
     try{
-      var result=await supabase.from('solicitudes_prestamos').delete().eq('id',id).eq('empresa_id',pscEmpresaSolicitud());
+      var result=await supabase.rpc('psc_ocultar_solicitud_prestamo',{p_solicitud_id:Number(id)});
       if(result.error)throw result.error;
-      pscSolicitudesCache=pscSolicitudesCache.filter(function(x){return String(x.id)!==String(id);});
       await window.pscCargarSolicitudesPrestamo();
-    }catch(e){alert('No se pudo eliminar la solicitud: '+(e.message||e));}
+    }catch(e){alert('No se pudo quitar la notificación: '+(e.message||e));}
   };
   window.pscAbrirRevisionSolicitud=function(id){
     pscSolicitudActual=pscSolicitudesCache.find(function(x){return String(x.id)===String(id);});if(!pscSolicitudActual)return;
