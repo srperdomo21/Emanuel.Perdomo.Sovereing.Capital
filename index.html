@@ -1423,8 +1423,8 @@ img { max-width:100%; }
 
 <style id="klausStyles">
 /* Klaus AI - asistente financiero local */
-#klausFab{position:fixed;right:18px;bottom:22px;z-index:2147483000;pointer-events:auto;border:0;border-radius:50%;width:60px;height:60px;background:linear-gradient(145deg,#d4af37,#9f7610);color:#101827;font-size:27px;font-weight:800;box-shadow:0 8px 28px #0005;cursor:pointer}
-#klausPanel{display:none;position:fixed;z-index:2147483001;pointer-events:auto;right:12px;bottom:92px;width:min(390px,calc(100vw - 24px));height:min(590px,calc(100dvh - 125px));background:#101827;color:#f8fafc;border:1px solid #d4af3766;border-radius:18px;box-shadow:0 18px 55px #0008;overflow:hidden;flex-direction:column;font-family:Arial,sans-serif}
+#klausFab{position:fixed;right:18px;bottom:calc(env(safe-area-inset-bottom,0px) + 88px);z-index:2147483647;pointer-events:auto;touch-action:manipulation;border:2px solid #fff;border-radius:50%;width:62px;height:62px;background:linear-gradient(145deg,#7dd3fc,#0284c7);color:#082f49;font-size:27px;font-weight:900;box-shadow:0 8px 28px #0007;cursor:pointer}
+#klausPanel{display:none;position:fixed;z-index:2147483646;pointer-events:auto;right:12px;bottom:calc(env(safe-area-inset-bottom,0px) + 162px);width:min(390px,calc(100vw - 24px));height:min(590px,calc(100dvh - 125px));background:#101827;color:#f8fafc;border:1px solid #d4af3766;border-radius:18px;box-shadow:0 18px 55px #0008;overflow:hidden;flex-direction:column;font-family:Arial,sans-serif}
 #klausPanel.klaus-open{display:flex}
 #klausHead{padding:14px 16px;background:#17243a;border-bottom:1px solid #d4af3744;display:flex;justify-content:space-between;align-items:center}
 #klausHead strong{color:#e4c45c;font-size:16px}#klausHead small{display:block;color:#aebbd0;font-size:11px;margin-top:3px}
@@ -14073,6 +14073,30 @@ async function guardarAjusteCuadre(idCuadre) {
 
 
 
+function pscPuedeReabrirCuadre() {
+  var rol = String(rolUsuarioActual || '').toLowerCase().normalize('NFD').replace(/[\\u0300-\\u036f]/g, '').replace(/[\\s_-]+/g, '');
+  return ['admin','administrador','empleado','empleadooficina','superadmin'].includes(rol);
+}
+
+function pscCuadreEsDeHoy(fecha) {
+  var raw = String(fecha || '').trim();
+  if (!raw) return false;
+  var hoy = new Date();
+  var yyyy = String(hoy.getFullYear());
+  var mm = String(hoy.getMonth() + 1).padStart(2, '0');
+  var dd = String(hoy.getDate()).padStart(2, '0');
+  var isoHoy = yyyy + '-' + mm + '-' + dd;
+  if (/^\\d{4}-\\d{2}-\\d{2}/.test(raw)) return raw.slice(0, 10) === isoHoy;
+  var partes = raw.match(/^(\\d{1,2})[\\/.-](\\d{1,2})[\\/.-](\\d{4})$/);
+  if (partes && partes[3] === yyyy) {
+    var a = Number(partes[1]), b = Number(partes[2]);
+    return (a === Number(dd) && b === Number(mm)) || (a === Number(mm) && b === Number(dd));
+  }
+  var parsed = new Date(raw);
+  return !isNaN(parsed.getTime()) && parsed.getFullYear() === hoy.getFullYear() &&
+    parsed.getMonth() === hoy.getMonth() && parsed.getDate() === hoy.getDate();
+}
+
 function renderCuadresRecibidos() {
   var cont = document.getElementById('listaCuadresDiv');
   if (!cont) return;
@@ -14112,10 +14136,12 @@ function renderCuadresRecibidos() {
         '</div>' +
       '</div>' +
       '<div style="display:flex;justify-content:flex-end;flex-wrap:wrap;gap:8px;margin-top:12px;border-top:1px solid #e2e8f0;padding-top:10px;">' +
-        ((['admin','empleado','SuperAdmin'].includes(String(rolUsuarioActual)) && [new Date().toLocaleDateString(), new Date().toLocaleDateString('es-DO')].includes(String(c.fecha || ''))) ?
-          (controlDiaDB && controlDiaDB.abierto && String(controlDiaDB.empleado || '') === String(c.cobrador || '') && String(controlDiaDB.zona || '') === String(c.zona || '') ?
-            '<span style="color:#15803d;font-size:.82rem;font-weight:700;padding:8px 4px;">🟢 Jornada abierta</span>' :
-            '<button type="button" onclick="reabrirJornadaDesdeCuadre(event,' + JSON.stringify(String(c.id)) + ')" style="background:#0f766e;color:#fff;border:0;padding:8px 12px;border-radius:7px;font-weight:700;">↻ Reabrir jornada</button>') : '') +
+        (pscPuedeReabrirCuadre() ?
+          (pscCuadreEsDeHoy(c.fecha) ?
+            (controlDiaDB && controlDiaDB.abierto && pscCuadreEsDeHoy(controlDiaDB.fecha) && String(controlDiaDB.empleado || '') === String(c.cobrador || '') && String(controlDiaDB.zona || '') === String(c.zona || '') ?
+              '<span style="color:#15803d;font-size:.82rem;font-weight:700;padding:8px 4px;">🟢 Jornada abierta</span>' :
+              '<button type="button" onclick="reabrirJornadaDesdeCuadre(event,' + JSON.stringify(String(c.id)) + ')" style="background:#0f766e;color:#fff;border:0;padding:9px 13px;border-radius:8px;font-weight:700;min-height:40px;cursor:pointer;">↻ Reabrir jornada</button>') :
+            '<span title="Solo se permite reabrir la jornada del día actual" style="color:#64748b;font-size:.78rem;padding:8px 4px;">Jornada anterior · solo lectura</span>') : '') +
         '<button type="button" class="btn btn-danger btn-sm" onclick="eliminarCuadreRecibido(event,' + JSON.stringify(String(c.id)) + ')" style="background:#dc2626;color:#fff;border:0;padding:8px 12px;border-radius:7px;font-weight:700;">🗑️ Borrar cuadre</button>' +
       '</div>' +
     '</div>';
@@ -14127,7 +14153,7 @@ async function reabrirJornadaDesdeCuadre(event, id) {
     event.preventDefault();
     event.stopPropagation();
   }
-  if (!['admin','empleado','SuperAdmin'].includes(String(rolUsuarioActual))) {
+  if (!pscPuedeReabrirCuadre()) {
     alert('Solo la oficina puede reabrir una jornada.');
     return;
   }
@@ -14136,9 +14162,7 @@ async function reabrirJornadaDesdeCuadre(event, id) {
     alert('No se encontró el cuadre seleccionado.');
     return;
   }
-  var hoy = new Date().toLocaleDateString();
-  var hoyDO = new Date().toLocaleDateString('es-DO');
-  if (![hoy, hoyDO].includes(String(cuadre.fecha || ''))) {
+  if (!pscCuadreEsDeHoy(cuadre.fecha)) {
     alert('Este cuadre pertenece a otra fecha. Por seguridad, solo se puede reabrir la jornada del día actual desde aquí.');
     return;
   }
@@ -18076,559 +18100,7 @@ window.pscSaasAprobarPago=async function(id){if(!confirm('Confirma que recibiste
 window.pscSaasRechazarPago=async function(id){var note=prompt('Motivo del rechazo (opcional):')||null;var r=await supabase.rpc('psc_saas_admin_rechazar_pago',{p_pago_id:id,p_nota:note});if(r.error){alert(r.error.message);return;}alert('Solicitud rechazada.');await renderOwner();};
 })();
 
-/* ===== Klaus: consultas financieras locales, sin API ni costo ===== */
-window.klausToggle=function(forceOpen){
- var p=document.getElementById('klausPanel');if(!p)return false;
- var open=typeof forceOpen==='boolean'?forceOpen:!p.classList.contains('klaus-open');
- p.classList.toggle('klaus-open',open);
- p.setAttribute('aria-hidden',open?'false':'true');
- if(open){var i=document.getElementById('klausInput');if(i)setTimeout(function(){try{i.focus({preventScroll:true});}catch(e){i.focus();}},50);}
- return open;
-};
-function klausQuick(t){var i=document.getElementById('klausInput');if(i)i.value=t;klausProcess(t);}
-function klausMoney(n){return 'RD$ '+(Number(n)||0).toLocaleString('es-DO',{minimumFractionDigits:2,maximumFractionDigits:2});}
-var klausEditingMessageNode=null;
-function klausAddMessage(txt,who){
- var box=document.getElementById('klausMessages');if(!box)return;
- if(who==='user'){
-  var row=document.createElement('div');row.className='klaus-user-row';
-  var el=document.createElement('div');el.className='klaus-msg user';el.textContent=txt;row.appendChild(el);
-  var edit=document.createElement('button');edit.type='button';edit.className='klaus-edit-message';edit.textContent='✎';edit.title='Editar y volver a enviar';edit.setAttribute('aria-label','Editar este mensaje');
-  edit.addEventListener('click',function(){
-   var input=document.getElementById('klausInput');if(!input)return;
-   klausEditingMessageNode=row;input.value=el.textContent;input.focus();
-   var send=document.getElementById('klausSend');if(send)send.textContent='Reenviar';
-   klausVoiceStatus('Edita tu mensaje y pulsa Reenviar. Se reemplazará esta pregunta y su respuesta anterior.');
-  });
-  row.appendChild(edit);box.appendChild(row);
- }else{
-  var el=document.createElement('div');el.className='klaus-msg bot';el.textContent=txt;box.appendChild(el);
-  klausVoiceSpeak(txt);
- }
- box.scrollTop=box.scrollHeight;
-}
-function klausFechaHoy(){return new Date().toLocaleDateString();}
-function klausDatosPermitidos(){
- var cs=Array.isArray(clientesDB)?clientesDB:[],ps=Array.isArray(prestamosDB)?prestamosDB:[],cbs=Array.isArray(cobrosDB)?cobrosDB:[];
- if(rolUsuarioActual==='cobrador'){
-  var zonas=[zonaUsuarioActual];
-  try{var cob=(cobradoresDB||[]).find(function(x){return String(x.nombre||'').toLowerCase()===String(nombreUsuarioActual||'').toLowerCase();});if(cob&&Array.isArray(cob.zonas))zonas=zonas.concat(cob.zonas);}catch(e){}
-  zonas=zonas.filter(Boolean);
-  cs=cs.filter(function(c){return zonas.indexOf(c.zona)>=0;});
-  var ids=cs.map(function(c){return String(c.id);});
-  ps=ps.filter(function(p){return ids.indexOf(String(p.clienteId))>=0;});
-  var pids=ps.map(function(p){return String(p.id);});
-  cbs=cbs.filter(function(c){return pids.indexOf(String(c.prestamoId))>=0;});
- }
- return {clientes:cs,prestamos:ps,cobros:cbs};
-}
-async function klausObtenerDireccionGPS(){
-  return new Promise(function(resolve){
-    if(!navigator.geolocation){resolve({ok:false,motivo:'Este dispositivo no ofrece GPS desde el navegador.'});return;}
-    navigator.geolocation.getCurrentPosition(async function(pos){
-      var out={ok:true,lat:pos.coords.latitude,lng:pos.coords.longitude,precision:pos.coords.accuracy};
-      try{
-        var url='https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat='+encodeURIComponent(out.lat)+'&lon='+encodeURIComponent(out.lng)+'&zoom=18&addressdetails=1';
-        var res=await fetch(url,{headers:{'Accept':'application/json'}});
-        if(!res.ok)throw new Error('No se pudo consultar la dirección.');
-        var data=await res.json(),a=data.address||{};
-        out.provincia=a.state||a.province||'';
-        out.ciudad=a.city||a.town||a.village||a.municipality||a.county||'';
-        out.sector=a.suburb||a.neighbourhood||a.quarter||a.city_district||'';
-        out.calle=a.road||a.pedestrian||a.residential||'';
-        out.numero=a.house_number||'';
-        out.display=data.display_name||'';
-        out.attribution='OpenStreetMap';
-      }catch(err){out.lookupError=err.message||'No se pudo convertir GPS en dirección.';}
-      resolve(out);
-    },function(err){resolve({ok:false,motivo:err&&err.code===1?'Permiso de ubicación denegado. Activa la ubicación y permite el acceso a Klaus.':'No se pudo obtener GPS. Verifica la señal y los permisos.'});},{enableHighAccuracy:true,timeout:15000,maximumAge:0});
-  });
-}
 
-async function klausProcess(raw){
- var q=String(raw||'').trim();if(!q)return;
- klausAddMessage(q,'user');
- var api=window.pscSupabaseClient;
- if(!api||!api.functions){klausAddMessage('No encuentro la conexión segura con el servidor. Cierra sesión, vuelve a entrar e inténtalo otra vez.');return;}
- var normalized=q.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');
- var pendingLoanLookup=false;
- try{pendingLoanLookup=sessionStorage.getItem('psc_klaus_pending_loan_lookup')==='1';}catch(_){}
- // Alta conversacional de clientes: datos, GPS, fotografía opcional y confirmación.
- var draft=window.klausClientDraft;
- if(!draft){try{draft=JSON.parse(sessionStorage.getItem('psc_klaus_client_draft')||'null');if(draft)window.klausClientDraft=draft;}catch(_){}}
- function klausPersistClientDraft(d){window.klausClientDraft=d;try{sessionStorage.setItem('psc_klaus_client_draft',JSON.stringify(d));}catch(_){}}
- function klausClientSteps(){return [['nombre','nombre y apellido'],['cedula','cédula'],['telefono','número de teléfono'],['provincia','provincia'],['ciudad','municipio'],['sector','sector o barrio'],['calle','calle'],['numero','número de casa'],['zona','zona asignada']];}
- function klausAdvanceClientDraft(d){var ss=klausClientSteps();while(d.step<ss.length&&String(d[ss[d.step][0]]||'').trim())d.step++;d.confirm=d.step>=ss.length;klausPersistClientDraft(d);return d.confirm;}
- function klausClientSummary(d){return 'Revisa el cliente antes de guardarlo:\nNombre: '+(d.nombre||'')+'\nCédula: '+(d.cedula||'')+'\nTeléfono: '+(d.telefono||'')+'\nProvincia: '+(d.provincia||'Pendiente')+'\nMunicipio: '+(d.ciudad||'Pendiente')+'\nSector: '+(d.sector||'Pendiente')+'\nCalle: '+(d.calle||'Pendiente')+'\nNúmero: '+(d.numero||'Pendiente')+'\nZona: '+(d.zona||'Pendiente')+'\nGPS: '+(d.lat!=null?d.lat+', '+d.lng:'No capturado')+'\nFotografía: '+(window.klausClientPhotoDataUrl?'Adjunta':'No adjunta')+'\n\nPuedes adjuntar/cambiar la foto o corregir datos. Escribe «sí, guardar» para confirmar o «no» para corregir.';}
- if(draft){
-   if(/^(cancelar|cancela|salir)$/i.test(q)){window.klausClientDraft=null;window.klausClientPhotoDataUrl=null;try{sessionStorage.removeItem('psc_klaus_client_draft');}catch(_){}klausAddMessage('Registro cancelado. No se guardó ningún cliente.');return;}
-   if(draft.editMode){
-     var editMap=[['nombre','nombre'],['cedula','cédula'],['telefono','teléfono'],['provincia','provincia'],['ciudad','municipio'],['sector','sector'],['calle','calle'],['numero','número'],['zona','zona']];
-     var editChoice=editMap.find(function(x){return normalized===x[0]||normalized===x[1]||normalized.indexOf(x[0])>=0;});
-     if(!editChoice){klausAddMessage('Escribe qué dato deseas corregir: nombre, cédula, teléfono, provincia, municipio, sector, calle, número o zona.');return;}
-     draft.editField=editChoice[0];draft.editMode=false;klausPersistClientDraft(draft);
-     klausAddMessage('Escribe el nuevo valor para '+editChoice[1]+'.');return;
-   }
-   if(draft.editField){
-     var editKey=draft.editField;
-     if(editKey==='cedula'&&q.replace(/\D/g,'').length<9){klausAddMessage('La cédula parece incompleta. Envíala nuevamente.');return;}
-     if(editKey==='telefono'&&q.replace(/\D/g,'').length<10){klausAddMessage('El teléfono parece incompleto. Envíalo nuevamente.');return;}
-     draft[editKey]=q.trim();draft.editField=null;draft.confirm=true;klausPersistClientDraft(draft);
-     klausAddMessage('Dato actualizado. '+klausClientSummary(draft));return;
-   }
-   if(draft.confirm){
-     if(/^(si|sí|confirmar|confirmo|guardar|si guardar|sí guardar)$/i.test(normalized)){
-       var klausPhotoWasAttached=!!window.klausClientPhotoDataUrl;
-       if(Array.isArray(clientesDB)&&draft.cedula){
-         var draftCedula=draft.cedula.replace(/\D/g,'');
-         var duplicateClient=clientesDB.find(function(x){return String(x.cedula||'').replace(/\D/g,'')===draftCedula;});
-         if(duplicateClient){window.klausClientPhotoDataUrl=null;klausAddMessage('No guardé el cliente: esa cédula ya aparece registrada a nombre de '+(duplicateClient.nombre||'un cliente')+'. Busca la ficha existente para evitar duplicados.');return;}
-       }
-       if(typeof cargarSelectsGenerales==='function')cargarSelectsGenerales();
-       var zoneEl=document.getElementById('cliZonaAsignada');
-       if(!draft.zona&&zoneEl&&zoneEl.options.length)draft.zona=zonaUsuarioActual||zoneEl.options[0].value;
-       var fields={cliNombre:draft.nombre,cliApodo:draft.apodo||'',cliCedula:draft.cedula,cliTelefono:draft.telefono,cliProvincia:draft.provincia,cliCiudad:draft.ciudad,cliSector:draft.sector,cliCalle:draft.calle,cliNumeroCasa:draft.numero,cliZonaAsignada:draft.zona};
-       var missing=[];
-       Object.keys(fields).forEach(function(id){var el=document.getElementById(id);if(el){el.value=fields[id]||'';if(el.required&&!String(fields[id]||'').trim())missing.push(id);}});
-       if(missing.length){klausAddMessage('Faltan datos obligatorios: '+missing.join(', ')+'. No guardé el cliente.');klausPersistClientDraft(draft);return;}
-       fotoBase64Temporal=window.klausClientPhotoDataUrl||'';
-       if(fotoBase64Temporal){var pv=document.getElementById('previewCedula');if(pv){pv.src=fotoBase64Temporal;pv.style.display='block';}}
-       window.klausClientGpsDraft={lat:draft.lat,lng:draft.lng,precision:draft.precision};
-       window.klausClientLastSaveResult=null;
-       if(typeof guardarCliente==='function'){
-         await guardarCliente({preventDefault:function(){}});
-         var saved=window.klausClientLastSaveResult;
-         if(saved&&saved.ok){
-           window.klausClientDraft=null;window.klausClientPhotoDataUrl=null;try{sessionStorage.removeItem('psc_klaus_client_draft');}catch(_){}
-           klausAddMessage('✅ Cliente registrado y confirmado en Supabase. ID: '+saved.id+'. Fotografía: '+(klausPhotoWasAttached?'adjuntada':'no adjuntada')+'. Ya puedes buscarlo en Clientes.');
-         }else{
-           window.klausClientDraft=null;window.klausClientPhotoDataUrl=null;try{sessionStorage.removeItem('psc_klaus_client_draft');}catch(_){}
-           klausAddMessage('⚠️ El sistema no confirmó el guardado en Supabase. No repitas el registro para evitar duplicados. Revisa la sincronización y busca el cliente antes de volver a intentarlo.');
-         }
-       }else{klausAddMessage('No encuentro el formulario oficial de registro. No se guardó nada.');}
-       return;
-     }
-     if(/^(no|editar|cambiar|corregir)$/i.test(normalized)){draft.editMode=true;klausPersistClientDraft(draft);klausAddMessage('¿Qué dato deseas corregir? Escribe: nombre, cédula, teléfono, provincia, municipio, sector, calle, número o zona.');return;}
-     klausAddMessage('Responde «sí, guardar» para confirmar o «no» para corregir. También puedes adjuntar una fotografía antes de guardar.');return;
-   }
-   var steps=klausClientSteps();
-   var current=steps[draft.step];
-   if(!current){draft.confirm=true;klausPersistClientDraft(draft);klausAddMessage(klausClientSummary(draft));return;}
-   if(!q.trim()){klausAddMessage('Necesito '+current[1]+'.');return;}
-   if(current[0]==='cedula' && q.replace(/\D/g,'').length<9){klausAddMessage('La cédula parece incompleta. Envíala con sus números y guiones.');return;}
-   if(current[0]==='telefono' && q.replace(/\D/g,'').length<10){klausAddMessage('El teléfono parece incompleto. Envíalo con código de área.');return;}
-   draft[current[0]]=q.trim();
-   if(current[0]==='cedula' && Array.isArray(clientesDB)){
-     var cedulaDigits=q.replace(/\D/g,'');
-     var clienteExistente=clientesDB.find(function(x){return String(x.cedula||'').replace(/\D/g,'')===cedulaDigits;});
-     if(clienteExistente){window.klausClientDraft=null;try{sessionStorage.removeItem('psc_klaus_client_draft');}catch(_){}klausAddMessage('Esta cédula ya aparece registrada a nombre de '+(clienteExistente.nombre||'un cliente')+'. No voy a crear un duplicado.');return;}
-   }
-   draft.step++;klausAdvanceClientDraft(draft);
-   if(draft.confirm){klausAddMessage(klausClientSummary(draft));return;}
-   klausAddMessage('Anotado. Ahora dime '+steps[draft.step][1]+'.');
-   return;
- }
- if(/\b(?:vamos\s+a\s+)?(?:crear|creame|créame|registrar|agregar|iniciar)\s+(?:un\s+)?clientes?\b/.test(normalized) || /^(?:nuevo|nueva)\s+clientes?$/i.test(normalized)){
-   var extractClientField=function(re){var m=q.match(re);return m&&m[1]?m[1].trim().replace(/[.;,]+$/,''):'';};
-   window.klausClientDraft={step:0,apodo:'',
-     nombre:extractClientField(/(?:nombre(?:\s+y\s+apellido)?|nombre\s+completo)\s*[:=]\s*([^,;\n.]+)/i),
-     cedula:extractClientField(/(?:c[eé]dula|documento)\s*[:=]\s*([0-9-]+)/i),
-     telefono:extractClientField(/(?:tel[eé]fono|celular|m[oó]vil)\s*[:=]\s*([0-9+()\s-]+)/i),
-     zona:zonaUsuarioActual||''
-   };
-   klausPersistClientDraft(window.klausClientDraft);
-   klausAddMessage('Voy a pedir permiso para usar el GPS del teléfono y completar provincia, municipio, sector, calle y número cuando el servicio de mapas pueda identificarlos. La ubicación se comparte con OpenStreetMap para convertir las coordenadas en dirección. Puedes corregir todo antes de guardar.');
-   var gpsDir=await klausObtenerDireccionGPS();
-   if(gpsDir.ok){
-     Object.assign(window.klausClientDraft,{lat:gpsDir.lat,lng:gpsDir.lng,precision:gpsDir.precision,provincia:gpsDir.provincia||'',ciudad:gpsDir.ciudad||'',sector:gpsDir.sector||'',calle:gpsDir.calle||'',numero:gpsDir.numero||''});
-     var partes=[gpsDir.provincia,gpsDir.ciudad,gpsDir.sector,gpsDir.calle,gpsDir.numero].filter(Boolean);
-     klausAddMessage('GPS capturado (precisión aproximada '+Math.round(gpsDir.precision)+' m). Dirección detectada: '+(partes.join(', ')||'sin dirección detallada')+'. '+(gpsDir.lookupError||'Revisa y corrige cualquier dato incorrecto.'));
-   }else{klausAddMessage(gpsDir.motivo+' Continuaremos y podrás completar manualmente la dirección.');}
-   klausAdvanceClientDraft(window.klausClientDraft);
-   var clientSteps=klausClientSteps();
-   if(window.klausClientDraft.confirm)klausAddMessage(klausClientSummary(window.klausClientDraft));
-   else klausAddMessage('Ahora dime '+clientSteps[window.klausClientDraft.step][1]+'. También puedes adjuntar la fotografía con el botón 📎.');
-   return;
- }
- // Creación conversacional de préstamos. El servidor vuelve a validar rol, empresa y cliente.
- var loanDraft=window.klausLoanDraft;
- if(!loanDraft){try{loanDraft=JSON.parse(sessionStorage.getItem('psc_klaus_loan_draft')||'null');if(loanDraft)window.klausLoanDraft=loanDraft;}catch(_){}}
- function saveLoanDraft(){window.klausLoanDraft=loanDraft;try{sessionStorage.setItem('psc_klaus_loan_draft',JSON.stringify(loanDraft));}catch(_){}}
- function clearLoanDraft(){window.klausLoanDraft=null;loanDraft=null;try{sessionStorage.removeItem('psc_klaus_loan_draft');}catch(_){}}
- if(loanDraft){
-   if(/^(cancelar|cancela|salir)$/i.test(normalized)){clearLoanDraft();klausAddMessage('Solicitud de préstamo cancelada. No se guardó ningún registro.');return;}
-   if(loanDraft.step==='cliente'){
-     var sr=await api.functions.invoke('klaus-core',{body:{action:'search_client',term:q}});
-     if(sr.error)throw sr.error;
-     var sd=sr.data||{},matches=sd.results||[];
-     if(matches.length!==1){klausAddMessage(matches.length?'Hay varias coincidencias. Escribe el nombre completo o apodo exacto para identificar al cliente.':'No encontré ese cliente entre los registros autorizados. Verifica el nombre o cédula e inténtalo otra vez.');return;}
-     loanDraft.clientId=matches[0].id;loanDraft.clientName=matches[0].nombre+(matches[0].apodo?' ('+matches[0].apodo+')':'');loanDraft.step='monto';saveLoanDraft();
-     klausAddMessage('Cliente identificado: '+loanDraft.clientName+'. ¿Qué monto vas a prestar en RD$?');return;
-   }
-   if(loanDraft.step==='monto'){
-     var amountInput=Number(q.replace(/[^0-9.,]/g,'').replace(',','.'));
-     if(!Number.isFinite(amountInput)||amountInput<=0){klausAddMessage('Escribe un monto válido mayor que cero.');return;}
-     loanDraft.monto=amountInput;loanDraft.step='tasa';saveLoanDraft();klausAddMessage('¿Qué porcentaje de interés tendrá? Escribe solo el número, por ejemplo 30.');return;
-   }
-   if(loanDraft.step==='tasa'){
-     var rateInput=Number(q.replace('%','').replace(',','.'));
-     if(!Number.isFinite(rateInput)||rateInput<0||rateInput>1000){klausAddMessage('Escribe un interés válido entre 0 y 1000.');return;}
-     loanDraft.tasa=rateInput;loanDraft.step='plazo';saveLoanDraft();klausAddMessage('¿Cuál será la frecuencia? Puedes escribir diario, semanal, 13 semanas, 10 semanas, quincenal, mensual, capital final o una modalidad personalizada, por ejemplo: «2 pagos los días 5 y 20 durante 4 meses».');return;
-   }
-   if(loanDraft.step==='plazo'){
-     var ptxt=normalized.replace(/\s+/g,' ').trim();
-     var pmap={'diario':'diario','diaria':'diario','semanal':'semanal','semanalmente':'semanal','13 semanas':'semanal','trece semanas':'semanal','10 semanas':'10_semanas','diez semanas':'10_semanas','quincenal':'quincenal','quincena':'quincenal','mensual':'mensual','capital final':'capital_final','al final':'capital_final'};
-     var period=pmap[ptxt];
-     var custom=ptxt.match(/^(?:2|dos) pagos? (?:los )?dias? (\d{1,2}) (?:y|,|\/) (\d{1,2}) durante (\d{1,2}) meses?$/);
-     if(custom){
-       var d1=Number(custom[1]),d2=Number(custom[2]),months=Number(custom[3]);
-       if(d1<1||d1>31||d2<1||d2>31||d1===d2||months<1||months>60){klausAddMessage('Fechas o duración inválidas. Usa dos días diferentes del 1 al 31 y una duración de 1 a 60 meses.');return;}
-       loanDraft.plazo='personalizado_fechas';loanDraft.diasPago=[d1,d2].sort(function(a,b){return a-b;});loanDraft.mesesPago=months;
-     }else if(!period){klausAddMessage('No reconocí esa frecuencia. Para una modalidad especial escribe, por ejemplo: «2 pagos los días 5 y 20 durante 4 meses».');return;}
-     else loanDraft.plazo=period;
-     loanDraft.step='fecha';saveLoanDraft();klausAddMessage('¿Qué fecha tendrá el préstamo? Escribe «hoy» o una fecha AAAA-MM-DD.');return;
-   }
-   if(loanDraft.step==='fecha'){
-     var dateValue=normalized==='hoy'?new Date(Date.now()-new Date().getTimezoneOffset()*60000).toISOString().slice(0,10):q.trim();
-     if(!/^\d{4}-\d{2}-\d{2}$/.test(dateValue)||Number.isNaN(Date.parse(dateValue+'T12:00:00Z'))){klausAddMessage('Fecha no válida. Usa AAAA-MM-DD o escribe «hoy».');return;}
-     loanDraft.fechaInicio=dateValue;loanDraft.gastoCierre=0;
-     if(loanDraft.plazo==='personalizado_fechas'){
-       var inicioCalendario=new Date(dateValue+'T12:00:00');
-       var objetivoCuotas=loanDraft.diasPago.length*loanDraft.mesesPago;
-       var calendario=[],mesOffset=0;
-       while(calendario.length<objetivoCuotas && mesOffset<loanDraft.mesesPago+3){
-         var baseMes=new Date(inicioCalendario.getFullYear(),inicioCalendario.getMonth()+mesOffset,1,12);
-         loanDraft.diasPago.forEach(function(dia){
-           var ultimoDia=new Date(baseMes.getFullYear(),baseMes.getMonth()+1,0).getDate();
-           var fechaCuota=new Date(baseMes.getFullYear(),baseMes.getMonth(),Math.min(dia,ultimoDia),12);
-           if(fechaCuota.getTime()>inicioCalendario.getTime())calendario.push(fechaCuota.getFullYear()+'-'+String(fechaCuota.getMonth()+1).padStart(2,'0')+'-'+String(fechaCuota.getDate()).padStart(2,'0'));
-         });
-         mesOffset++;
-         calendario=Array.from(new Set(calendario)).sort();
-       }
-       calendario=calendario.slice(0,objetivoCuotas);
-       if(calendario.length!==objetivoCuotas){klausAddMessage('No pude construir el calendario de pagos. Revisa la fecha inicial e inténtalo otra vez.');return;}
-       loanDraft.calendarioPagos=calendario;
-     }
-     klausAddMessage('Voy a intentar capturar el GPS del lugar del desembolso para adjuntarlo al préstamo.');
-     var loanGps=await klausObtenerDireccionGPS();
-     if(loanGps&&loanGps.ok){loanDraft.lat=loanGps.lat;loanDraft.lng=loanGps.lng;loanDraft.precision=loanGps.precision;}
-     loanDraft.step='confirm';saveLoanDraft();
-     var cuotas=loanDraft.plazo==='personalizado_fechas'?loanDraft.calendarioPagos.length:({diario:30,semanal:13,'10_semanas':10,quincenal:6,mensual:3,capital_final:1})[loanDraft.plazo];
-     var total=loanDraft.monto*(1+loanDraft.tasa/100);
-     var frecuenciaTexto=loanDraft.plazo==='personalizado_fechas'?'Personalizada: días '+loanDraft.diasPago.join(' y ')+' durante '+loanDraft.mesesPago+' meses':loanDraft.plazo;
-     var calendarioTexto=loanDraft.plazo==='personalizado_fechas'?'\nFechas de pago: '+loanDraft.calendarioPagos.join(', '):'';
-     klausAddMessage('Revisa antes de registrar:\nCliente: '+loanDraft.clientName+'\nMonto: '+klausMoney(loanDraft.monto)+'\nInterés: '+loanDraft.tasa+'%\nFrecuencia: '+frecuenciaTexto+' ('+cuotas+' cuotas)'+calendarioTexto+'\nValor por cuota: '+klausMoney(total/cuotas)+'\nTotal a pagar: '+klausMoney(total)+'\nFecha inicial: '+loanDraft.fechaInicio+'\nGasto de cierre: RD$0.00\nGPS: '+(loanDraft.lat!=null?'capturado':'no disponible')+'\n\n¿Confirmas que registre este préstamo? Responde «sí, guardar» o «cancelar».');return;
-   }
-   if(loanDraft.step==='confirm'){
-     if(!/^(si|confirmar|confirmo|guardar|si,? guardar)$/i.test(normalized)){klausAddMessage('Para registrar responde «sí, guardar». Si no deseas continuar, escribe «cancelar».');return;}
-     var pendingLoan=Object.assign({},loanDraft);clearLoanDraft();
-     var createResult=await api.functions.invoke('klaus-core',{body:{action:'create_loan',loan:pendingLoan}});
-     if(createResult.error)throw createResult.error;
-     var createdData=createResult.data||{};
-     if(!createdData.ok||!createdData.loan)throw new Error(createdData.error||'El servidor no confirmó el registro. No intentes repetirlo hasta revisar la cartera.');
-     var saved=createdData.loan;
-     // Reflejar el registro confirmado en la pantalla y preparar su contrato.
-     if(Array.isArray(prestamosDB)&&!prestamosDB.some(function(p){return String(p.id)===String(saved.id);})){
-       prestamosDB.push(saved);
-       if(typeof guardarEnLocalStorageLocal==='function')guardarEnLocalStorageLocal();
-     }
-     try{if(typeof actualizarMetricas==='function')actualizarMetricas();}catch(e){}
-     try{if(typeof renderListadoGeneral==='function')renderListadoGeneral();}catch(e){}
-     try{if(typeof renderContratos==='function')renderContratos();}catch(e){}
-     try{if(typeof generarMiniContrato==='function')generarMiniContrato(saved.id,false);}catch(e){console.warn('Contrato de Klaus:',e);}
-
-     klausAddMessage('Préstamo registrado y confirmado en Supabase.\nNúmero: '+saved.id+'\nCliente: '+saved.clienteNombre+'\nMonto: '+klausMoney(saved.monto)+'\nTotal: '+klausMoney(saved.totalPagar)+'\nCuota: '+klausMoney(saved.valorCuota)+' ('+saved.numCuotas+' cuotas).');
-     return;
-   }
- }
- if(/\b(?:(?:vamos\s+a?\s+)?(?:crear|hacer|dar|registrar|iniciar))\s+(?:un\s+)?prestamos?\b/.test(normalized)||/^(?:nuevo|nueva)\s+prestamos?$/i.test(normalized)){
-   loanDraft={step:'cliente'};saveLoanDraft();
-   klausAddMessage('Vamos a preparar el préstamo. Dime el nombre, apodo o cédula del cliente registrado. Escribe «cancelar» si quieres salir.');return;
- }
- var action='',term='',status='general',reminderIntent=false,loanStatusIntent=false;
- if(/(recordatorio|recordar).*(pago|cuota)|(envia|manda|enviar|mandar).*(recordatorio|aviso).*(pago|cuota)/.test(normalized)){
-   reminderIntent=true;action='search_client';
-   term=normalized.split(/\ba\b/).slice(1).join('a').trim().replace(/^(?:el|la|los|las)\s+/,'');
-   if(term.length<2){klausAddMessage('Dime el nombre del cliente al que quieres enviar el recordatorio.');return;}
- }else if(pendingLoanLookup || (/como va|como esta|estado (?:del|de) (?:prestamo|credito)|situacion (?:del|de) (?:prestamo|credito)|detalle(?:s)? (?:del|de) (?:prestamo|credito)|cuanto debe|cuanto adeuda|cuanto ha pagado|cuanto le falta|saldo pendiente|prestamo de/.test(normalized) && /prestamo|credito|cuota|balance|deuda/.test(normalized))){
-   loanStatusIntent=true;action='search_client';
-   term=pendingLoanLookup?normalized:normalized
-     .replace(/^.*?\b(?:como va|como esta|estado (?:del|de) (?:prestamo|credito)|situacion (?:del|de) (?:prestamo|credito)|detalles? (?:del|de) (?:prestamo|credito)|cuanto debe|cuanto adeuda|cuanto ha pagado|cuanto le falta|saldo pendiente)\b/,'')
-     .replace(/^\s*(?:el|la|los|las)?\s*(?:prestamo|credito)?\s*(?:de|del)\s*/,'')
-     .replace(/\s+en su (?:prestamo|credito).*$/,'')
-     .replace(/\s+(?:en|con) (?:el )?(?:prestamo|credito).*$/,'')
-     .replace(/^\s*(?:de|del)\s+/,'').trim();
-   if(pendingLoanLookup){try{sessionStorage.removeItem('psc_klaus_pending_loan_lookup');}catch(_){}}
-   if(term.length<2){klausAddMessage('Dime el nombre, apodo o cédula del cliente cuyo préstamo quieres consultar.');return;}
- }else if(/\b(cliente|clientes|buscar|telefono|direccion|cedula|ficha|perfil|localiza|encuentra)\b/.test(normalized)){
-   action='search_client';
-   if(/\b(?:cedula|telefono|direccion|datos|ficha|perfil|informacion)\b/.test(normalized)){
-     term=normalized.replace(/^.*?\b(?:cedula|telefono|direccion|datos|ficha|perfil|informacion)\b/,'').replace(/^\s*(?:de|del|para|sobre)\s+/,'').replace(/^\s*(?:el|la)?\s*cliente\s+/,'').trim();
-   }else if(/\bbuscar\b/.test(normalized)){
-     term=normalized.split(/\bbuscar\b/).slice(1).join('buscar').replace(/^\s*(?:el|la)?\s*clientes?\b/,'').trim();
-   }else{
-     term=normalized.replace(/^.*?\bclientes?\b/,'').replace(/^(?:de|a|al|la|el)\s+/,'').trim();
-   }
-   if(term.length<2){klausAddMessage('Dime el nombre o apodo del cliente que quieres localizar.');return;}
- }else if(/cuota/.test(normalized) && /semanal|semana/.test(normalized) && /(general|todos|todas|cartera|vigentes|en general|global|activo|activos|saliente|salientes|atrasado|atrasados|atraso|vencido|vencidos|saldado|saldados|pagado|pagados)/.test(normalized)){
-   action='weekly_portfolio';
-   if(/\b(activo|activos)\b/.test(normalized)) status='activo';
-   else if(/\b(saliente|salientes)\b/.test(normalized)) status='saliente';
-   else if(/\b(atrasado|atrasados|atraso)\b/.test(normalized)) status='atrasado';
-   else if(/\b(vencido|vencidos)\b/.test(normalized)) status='vencido';
-   else if(/\b(saldado|saldados|pagado|pagados)\b/.test(normalized)) status='saldado';
-   else status='general';
- }else if(/atras|mora|vencid/.test(normalized)){
-   klausAddMessage('Para consultar cuotas semanales, especifica «cuota semanal atrasada» o «cuota semanal vencida».');return;
- }else if(/semana|semanal/.test(normalized) && /cuota|prest|credito|dinero|aumento/.test(normalized)){
-   action='weekly_activity';
- }else if(/\b(mes|mensual|mensuales)\b/.test(normalized) && /cobr|recaud|ingres|pagos|recibid/.test(normalized)){
-   action='monthly_collections';
- }else if(/resumen|informe|estado financiero|como vamos|cartera|calle|prestado|pendiente|balance|cobrad|recaud|ingres|pagos hoy|hoy/.test(normalized)){
-   action='summary';
- }else{
-   klausAddMessage('Puedo crear clientes y préstamos, buscar clientes, consultar el estado de un préstamo, ver el resumen financiero y consultar cobros mensuales. Registrar pagos, editar registros, eliminar, solicitar autorizaciones, generar cartas, reimprimir recibos y exportar Excel todavía requieren habilitación. No he realizado ningún cambio.');return;
- }
- var loading=document.createElement('div');loading.className='klaus-msg bot';loading.textContent='Consultando datos autorizados en el servidor…';
- var box=document.getElementById('klausMessages');if(box){box.appendChild(loading);box.scrollTop=box.scrollHeight;}
- try{
-   var result=await api.functions.invoke('klaus-core',{body:{action:action,term:term,status:status||'general'}});
-   if(loading&&loading.parentNode)loading.parentNode.removeChild(loading);
-   if(result.error)throw result.error;
-   var data=result.data||{};
-   if(!data.ok)throw new Error(data.error||'No se pudo completar la consulta.');
-   var answer='';
-   if(action==='weekly_portfolio'){
-     var p=data.portfolio||{};
-     var filterLabel=({general:'general de la cartera',activo:'activos',saliente:'salientes',atrasado:'atrasados',vencido:'vencidos',saldado:'saldados'})[p.filtro]||'general';
-     answer='📊 Cuota semanal '+filterLabel+' de '+(p.empresa||'la empresa')+':\\n'
-       +'• Préstamos: '+(p.prestamosSemanales||0)+'\\n'
-       +'• Total de cuotas: '+klausMoney(p.cuotaSemanalTotal)+'\\n';
-     if(p.filtro==='general'&&Array.isArray(p.resumenEstados)){
-       answer+='\\nResumen por estado:\\n';
-       p.resumenEstados.forEach(function(x){answer+='• '+x.estado+': '+x.cantidad+' préstamos — '+klausMoney(x.cuotaTotal)+'\\n';});
-     }
-     var pd=Array.isArray(p.detalles)?p.detalles:[];
-     if(pd.length){
-       answer+='\\nDetalle por cliente:\\n';
-       pd.forEach(function(x,i){answer+=(i+1)+'. '+(x.cliente||'Cliente')+' — '+klausMoney(x.cuota)+' ('+(x.frecuencia||'semanal')+') · '+(x.estado||'')+'\\n';});
-     }else if(action==='weekly_activity'){
-     var w=data.weekly||{};
-     answer='📊 Actividad de esta semana ('+(w.desde||'')+' al '+(w.hasta||'')+') en '+(w.empresa||'la empresa')+':\n'
-       +'• Préstamos nuevos: '+(w.prestamosNuevos||0)+'\n'
-       +'• Capital prestado en préstamos nuevos: '+klausMoney(w.capitalPrestadoNuevos)+'\n'
-       +'• Renovaciones: '+(w.renovaciones||0)+' · Capital renovado: '+klausMoney(w.capitalRenovado)+'\n'
-       +'• Aumento total de cuotas pactadas: '+klausMoney(w.incrementoCuotas)+'\n'
-       +'• Cuotas de préstamos semanales: '+klausMoney(w.incrementoCuotasSemanales)+'\n'
-       +'• Cambio neto de cuotas frente a los préstamos reemplazados por renovaciones: '+klausMoney(w.cambioNetoCuotas)+'\n';
-     var wd=Array.isArray(w.detalles)?w.detalles:[];
-     if(wd.length){answer+='\nDetalle de operaciones:\n';wd.forEach(function(p,i){answer+=(i+1)+'. '+(p.cliente||'Cliente')+' · '+(p.fecha||'Sin fecha')+' · '+(p.renovacion?'Renovación':'Préstamo nuevo')+' · '+klausMoney(p.monto)+' · Cuota '+klausMoney(p.cuota)+' ('+(p.frecuencia||'')+')\n';});}
-     answer+='\nConsulta de solo lectura basada en la fecha de operación registrada en Supabase.';
-   }else if(action==='monthly_collections'){
-     var m=data.monthly||{};
-     answer='Cobros de '+(m.periodo||'este mes')+' en '+(m.empresa||'la empresa')+':\n'
-       +'• Total cobrado: '+klausMoney(m.total)+'\n'
-       +'• Cantidad de pagos: '+(m.registros||0)+'\n'
-       +'• Promedio por pago: '+klausMoney(m.promedio||0)+'\n';
-     var details=Array.isArray(m.detalles)?m.detalles:[];
-     if(details.length){
-       answer+='\nDetalle de cobros:\n';
-       details.forEach(function(p,index){
-         answer+=(index+1)+'. '+(p.fecha||'Fecha no disponible')+' — '+(p.cliente||'Cliente no identificado')+' — '+klausMoney(p.monto)+'\n';
-       });
-     }
-     answer+='\nConsulta directa a la base de datos. Solo incluye cobros guardados; no incluye operaciones pendientes de sincronización.';
-   }else if(action==='summary'){
-     var s=data.summary||{};
-     answer='Resumen de '+(s.empresa||'la empresa')+':\n'
-       +'• Cartera pendiente: '+klausMoney(s.cartera)+'\n'
-       +'• Cobros de hoy: '+klausMoney(s.cobrosHoy)+' ('+(s.registrosCobroHoy||0)+' registros)\n'
-       +'• Préstamos activos: '+(s.prestamosActivos||0)+'\n'
-       +'• Préstamos saldados: '+(s.prestamosSaldados||0)+'\n'
-       +'• Clientes dentro de tu permiso: '+(s.clientesVisibles||0)+'.\n'
-       +'\nConsulta directa a la base de datos. No incluye operaciones pendientes de sincronización.';
-   }else{
-     var found=data.results||[];
-     if(reminderIntent){
-       if(found.length!==1){
-         answer=found.length?'Encontré varias coincidencias. Para evitar enviar el mensaje a la persona equivocada, busca por el nombre completo o apodo.':'No encontré ese cliente dentro de los registros y zonas que tienes autorizados.';
-       }else{
-         var target=found[0];
-         var loanInfo=(target.detallesPrestamos||[]).filter(function(p){return Number(p.balance)>0;});
-         var greeting=(new Date().getHours()<12?'buenos días':(new Date().getHours()<19?'buenas tardes':'buenas noches'));
-         answer='Encontré a '+target.nombre+(target.apodo?' ('+target.apodo+')':'')+'.\\nTeléfono: '+(target.telefono||'No registrado')+'\\nBalance pendiente: '+klausMoney(target.balance)+'.';
-         if(!target.telefono){answer+='\\nNo puedo preparar WhatsApp porque el cliente no tiene teléfono registrado.';}
-         else if(Number(target.balance)<=0){answer+='\\nNo prepararé un recordatorio de deuda porque no aparece balance pendiente.';}
-         else{
-           answer+='\\nRevisa el destinatario y pulsa el botón para abrir WhatsApp con un borrador. El mensaje no se envía automáticamente.';
-           var phone=String(target.telefono).replace(/\D/g,'');
-           if(phone.length===10)phone='1'+phone;
-           var detailLines=loanInfo.map(function(p){return 'Préstamo '+p.id+':\\n• Días en atraso: '+p.diasAtraso+'\\n• Monto en atraso: '+klausMoney(p.montoAtraso)+'\\n• Cuotas pagadas: '+p.cuotasPagadas+' de '+p.totalCuotas+'\\n• Mora registrada: '+klausMoney(p.mora)+'\\n• Monto de cada cuota: '+klausMoney(p.valorCuota);});
-           var message='Hola, '+greeting+' '+target.nombre+'. Le escribimos de '+(data.empresa||'nuestra oficina')+' para recordarle el pago correspondiente al día de hoy.'+(detailLines.length?'\\n\\nDetalle de su préstamo:\\n'+detailLines.join('\\n\\n'):'')+'\\n\\nGracias por su atención.';
-           window.klausPendingWhatsApp={url:'https://wa.me/'+phone+'?text='+encodeURIComponent(message),name:target.nombre};
-         }
-       }
-     }else if(loanStatusIntent){
-       if(found.length!==1){
-         if(found.length){try{sessionStorage.setItem('psc_klaus_pending_loan_lookup','1');}catch(_){}}
-         answer=found.length?'Encontré varias personas con ese nombre. Para evitar mostrar el préstamo equivocado, escribe el nombre completo, apodo o cédula.':'No encontré ese cliente dentro de los registros y zonas que tienes autorizados.';
-       }else{
-         var borrower=found[0], activeDetails=(borrower.detallesPrestamos||[]).filter(function(p){return Number(p.balance)>0;});
-         answer='Estado de préstamos de '+borrower.nombre+(borrower.apodo?' ('+borrower.apodo+')':'')+':\\n';
-         if(!activeDetails.length){
-           answer+='No aparece ningún préstamo con balance pendiente. Balance total: '+klausMoney(borrower.balance)+'.';
-         }else{
-           answer+='Préstamos con balance pendiente: '+activeDetails.length+'\\n';
-           activeDetails.forEach(function(p,index){
-             answer+='\\nPréstamo '+p.prestamoId+':\\n'
-               +'• Capital prestado: '+klausMoney(p.montoPrestado)+'\\n'
-               +'• Total pactado: '+klausMoney(p.totalPagar)+'\\n'
-               +'• Total pagado registrado: '+klausMoney(p.totalPagado)+'\\n'
-               +'• Balance pendiente: '+klausMoney(p.balance)+'\\n'
-               +'• Cuota: '+klausMoney(p.valorCuota)+'\\n'
-               +'• Cuotas pagadas: '+p.cuotasPagadas+' de '+p.totalCuotas+'\\n'
-               +'• Monto vencido calculado: '+klausMoney(p.montoAtraso)+'\\n'
-               +'• Días de atraso: '+p.diasAtraso+'\\n'
-               +'• Mora fija registrada: '+klausMoney(p.mora)+'\\n'
-               +'• Frecuencia: '+(p.plazo||'No registrada')+'\\n'
-               +'• Inicio: '+(p.fechaInicio||'No registrada')+' · Término: '+(p.fechaTermino||'No registrado')+'\\n'
-               +'• Estado: '+(p.estado||'No registrado');
-           });
-           answer+='\\nBalance pendiente total: '+klausMoney(borrower.balance)+'.';
-         }
-         answer+='\\n\\nConsulta de solo lectura con los datos guardados en Supabase.';
-       }
-     }else{
-       answer=found.length?'Encontré '+found.length+' coincidencia(s):\\n'+found.map(function(c){
-         return '• '+c.nombre+(c.apodo?' ('+c.apodo+')':'')+' · Cédula: '+(c.cedula||'No registrada')+' · Teléfono: '+(c.telefono||'Sin teléfono')+' · Balance: '+klausMoney(c.balance)+' · Préstamos: '+c.prestamos;
-       }).join('\\n'):'No encontré ese cliente dentro de los registros y zonas que tienes autorizados.';
-     }
-   }
-   klausAddMessage(answer,'bot');
-   if(reminderIntent&&window.klausPendingWhatsApp){
-     var pending=window.klausPendingWhatsApp;window.klausPendingWhatsApp=null;
-     var actionBtn=document.createElement('button');actionBtn.type='button';actionBtn.textContent='Abrir WhatsApp para enviar recordatorio';
-     actionBtn.style.cssText='display:block;margin:8px 0 12px auto;padding:11px 14px;border:0;border-radius:10px;background:#16a34a;color:white;font-weight:700;cursor:pointer;max-width:90%;';
-     actionBtn.addEventListener('click',function(){if(confirm('¿Abrir WhatsApp para enviar el recordatorio a '+pending.name+'?'))window.open(pending.url,'_blank','noopener');});
-     var messages=document.getElementById('klausMessages');if(messages){messages.appendChild(actionBtn);messages.scrollTop=messages.scrollHeight;}
-   }
- }catch(err){
-   if(loading&&loading.parentNode)loading.parentNode.removeChild(loading);
-   console.error('Klaus backend:',err);
-   klausAddMessage((err&&err.message)?String(err.message):'No pude conectar con el servicio seguro de Klaus. Verifica tu sesión e inténtalo de nuevo.');
- }
-}
-
-/* ===== Klaus: conversación por voz (Web Speech API, sin API de pago) ===== */
-var klausVoiceMode=false,klausRecognition=null,klausListening=false;
-function klausVoiceStatus(text,isError){
- var el=document.getElementById('klausVoiceStatus');if(!el)return;
- el.textContent=text;el.classList.toggle('klaus-error',!!isError);
-}
-function klausVoiceSpeak(text){
- if(!klausVoiceMode||!('speechSynthesis' in window))return;
- try{
-  window.speechSynthesis.cancel();
-  var u=new SpeechSynthesisUtterance(String(text||'').slice(0,3500));
-  u.lang='es-DO';u.rate=0.98;u.pitch=0.92;
-  var voices=window.speechSynthesis.getVoices()||[];
-  var v=voices.find(function(x){return /^es(-|_)(DO|MX|US|419)/i.test(x.lang);})||voices.find(function(x){return /^es/i.test(x.lang);});
-  if(v)u.voice=v;
-  window.speechSynthesis.speak(u);
- }catch(e){console.warn('Klaus voz:',e);}
-}
-function klausVoiceToggle(){
- var Btn=document.getElementById('klausVoiceButton');
- var SR=window.SpeechRecognition||window.webkitSpeechRecognition;
- if(klausListening&&klausRecognition){try{klausRecognition.stop();}catch(e){}return;}
- if(!SR){
-  klausVoiceStatus('Este navegador no ofrece reconocimiento de voz. Prueba abrir la aplicación en Google Chrome actualizado.',true);
-  return;
- }
- if(!window.isSecureContext){
-  klausVoiceStatus('El micrófono requiere una conexión segura HTTPS.',true);return;
- }
- try{
-  klausVoiceMode=true;
-  if('speechSynthesis' in window)window.speechSynthesis.cancel();
-  klausRecognition=new SR();
-  klausRecognition.lang='es-DO';klausRecognition.continuous=false;klausRecognition.interimResults=false; klausRecognition.maxAlternatives=1;
-  klausRecognition.onstart=function(){klausListening=true;if(Btn){Btn.classList.add('klaus-listening');Btn.textContent='⏹️';}klausVoiceStatus('Te estoy escuchando… habla ahora.');};
-  klausRecognition.onresult=function(event){
-   var said=event.results&&event.results[0]&&event.results[0][0]?event.results[0][0].transcript:'';
-   var input=document.getElementById('klausInput');
-   if(input&&said.trim()){input.value=said.trim();klausVoiceStatus('Entendido. Klaus está procesando tu pregunta…');klausSubmit();}
-  };
-  klausRecognition.onerror=function(event){
-   var msg=event.error==='not-allowed'?'Permiso de micrófono denegado. Autoriza el micrófono en los permisos del navegador.':
-    event.error==='no-speech'?'No detecté voz. Pulsa el micrófono e inténtalo otra vez.':
-    event.error==='network'?'El reconocimiento de voz necesita conexión a internet.':
-    'No se pudo iniciar el micrófono ('+event.error+').';
-   klausVoiceStatus(msg,true);
-  };
-  klausRecognition.onend=function(){klausListening=false;if(Btn){Btn.classList.remove('klaus-listening');Btn.textContent='🎙️';}if(!document.getElementById('klausVoiceStatus')?.classList.contains('klaus-error'))klausVoiceStatus('Modo de voz activo: puedes volver a pulsar el micrófono.');};
-  klausRecognition.start();
- }catch(e){klausListening=false;klausVoiceStatus('No pude abrir el micrófono: '+(e.message||e),true);}
-}
-
-window.klausClientPhotoDataUrl=window.klausClientPhotoDataUrl||null;
-function klausAttachClientPhoto(input){
- var file=input&&input.files&&input.files[0];if(!file)return;
- if(!String(file.type||'').toLowerCase().startsWith('image/')){klausAddMessage('El archivo debe ser una fotografía o imagen.');input.value='';return;}
- if(file.size>2*1024*1024){klausAddMessage('La fotografía supera 2 MB. Reduce el tamaño de la imagen y vuelve a adjuntarla.');input.value='';return;}
- var reader=new FileReader();
- reader.onload=function(ev){window.klausClientPhotoDataUrl=String(ev.target.result||'');klausAddMessage('📎 Fotografía adjunta: '+file.name+'. Quedará asociada al cliente que estás creando. Si todavía no iniciaste el registro, inicia con «créame un cliente».');};
- reader.onerror=function(){klausAddMessage('No pude leer esa fotografía. Intenta adjuntarla otra vez.');};
- reader.readAsDataURL(file);
-}
-function klausSubmit(e){
- if(e)e.preventDefault();
- var i=document.getElementById('klausInput');if(!i)return;
- var t=i.value.trim();if(!t)return;
- if(klausEditingMessageNode){
-  var node=klausEditingMessageNode,next=node;
-  while(next){var following=next.nextSibling;if(next.parentNode)next.parentNode.removeChild(next);next=following;}
-  klausEditingMessageNode=null;
-  var send=document.getElementById('klausSend');if(send)send.textContent='Enviar';
- }
- i.value='';klausProcess(t);
-}
-
-</script>
-<button id="klausFab" type="button" aria-label="Abrir Klaus" aria-controls="klausPanel" aria-expanded="false">K</button>
-<section id="klausPanel" aria-label="Klaus asistente financiero" aria-hidden="true">
- <header id="klausHead"><div><strong>♛ KLAUS</strong><small>Asistente financiero · modo gratuito</small></div><button id="klausClose" type="button" aria-label="Cerrar Klaus">×</button></header>
- <div id="klausMessages"><div class="klaus-msg bot">Estoy aquí. Puedo consultar los datos que ya están cargados en esta empresa y que tu rol tiene permiso para ver. Prueba: «¿Cuánto tenemos en la calle?» o «¿Cuánto cobramos hoy?»</div></div>
- <div id="klausQuick"><button type="button" onclick="klausQuick('¿Cuánto tenemos en la calle?')">Cartera</button><button type="button" onclick="klausQuick('¿Cuánto cobramos hoy?')">Cobros hoy</button><button type="button" onclick="klausQuick('¿Cuánto está atrasado?')">Atrasos</button><button type="button" onclick="klausQuick('Resumen financiero')">Resumen</button></div>
- <form id="klausForm" onsubmit="klausSubmit(event)"><input id="klausInput" autocomplete="off" placeholder="Escribe tu pregunta o usa el micrófono..." maxlength="500"><input id="klausPhotoInput" type="file" accept="image/*" style="display:none" onchange="klausAttachClientPhoto(this)"><button id="klausPhotoButton" type="button" aria-label="Adjuntar fotografía del cliente" title="Adjuntar fotografía del cliente" onclick="document.getElementById('klausPhotoInput').click()" style="flex:0 0 42px;border:1px solid #d4af37;border-radius:12px;background:#24344b;color:#f5d979;font-size:20px;">📎</button><button id="klausVoiceButton" type="button" aria-label="Hablar con Klaus" title="Hablar con Klaus" onclick="klausVoiceToggle()">🎙️</button><button id="klausSend" type="submit">Enviar</button></form><div id="klausVoiceStatus" aria-live="polite">Pulsa el micrófono para hablar. Klaus responderá con voz.</div>
-</section>
-
-<script id="klausButtonBinding">
-(function(){
-  function toggle(open){
-    var panel=document.getElementById('klausPanel');
-    var fab=document.getElementById('klausFab');
-    if(!panel)return false;
-    var next=typeof open==='boolean'?open:!panel.classList.contains('klaus-open');
-    panel.classList.toggle('klaus-open',next);
-    panel.setAttribute('aria-hidden',next?'false':'true');
-    if(fab)fab.setAttribute('aria-expanded',next?'true':'false');
-    if(next){
-      var input=document.getElementById('klausInput');
-      if(input)setTimeout(function(){try{input.focus({preventScroll:true});}catch(e){input.focus();}},80);
-    }
-    return next;
-  }
-  window.klausToggle=toggle;
-  document.addEventListener('click',function(e){
-    var fab=e.target&&e.target.closest?e.target.closest('#klausFab'):null;
-    var close=e.target&&e.target.closest?e.target.closest('#klausClose'):null;
-    if(fab){e.preventDefault();e.stopPropagation();toggle();return;}
-    if(close){e.preventDefault();e.stopPropagation();toggle(false);}
-  },true);
-})();
-</script>
 <!-- ALERTAS EN TIEMPO REAL PARA SOLICITUDES -->
 <script>
 (function(){
