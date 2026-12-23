@@ -16304,7 +16304,7 @@ async function klausProcess(raw){
    loanDraft={step:'cliente'};saveLoanDraft();
    klausAddMessage('Vamos a preparar el préstamo. Dime el nombre, apodo o cédula del cliente registrado. Escribe «cancelar» si quieres salir.');return;
  }
- var action='',term='',reminderIntent=false,loanStatusIntent=false;
+ var action='',term='',status='general',reminderIntent=false,loanStatusIntent=false;
  if(/(recordatorio|recordar).*(pago|cuota)|(envia|manda|enviar|mandar).*(recordatorio|aviso).*(pago|cuota)/.test(normalized)){
    reminderIntent=true;action='search_client';
    term=normalized.split(/\ba\b/).slice(1).join('a').trim().replace(/^(?:el|la|los|las)\s+/,'');
