@@ -14098,17 +14098,23 @@ function renderCuadresRecibidos() {
     var colorEstado = c.estado === 'pendiente' ? '#d97706' : '#16a34a';
     var bgEstado = c.estado === 'pendiente' ? '#fef3c7' : '#dcfce7';
     var total = parseFloat(c.efectivo_entregado) || 0;
-
-    return '<div style="background:#fff; padding:14px; border-radius:10px; border:1px solid #e2e8f0; border-left:5px solid ' + colorEstado + '; box-shadow:0 2px 5px rgba(0,0,0,0.05); cursor:pointer;" onclick="verDetalleCuadre(' + c.id + ')">' +
-      '<div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">' +
-        '<strong style="color:#1e293b;">🏍️ ' + (c.cobrador || 'Cobrador') + '</strong>' +
-        '<span style="background:' + bgEstado + '; color:' + colorEstado + '; padding:3px 8px; border-radius:20px; font-size:0.75rem; font-weight:700;">' + (c.estado || 'pendiente').toUpperCase() + '</span>' +
+    return '<div style="background:#fff;padding:14px;border-radius:10px;border:1px solid #e2e8f0;border-left:5px solid ' + colorEstado + ';box-shadow:0 2px 5px rgba(0,0,0,.05);">' +
+      '<div onclick="verDetalleCuadre(' + JSON.stringify(String(c.id)) + ')" style="cursor:pointer;">' +
+        '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">' +
+          '<strong style="color:#1e293b;">🏍️ ' + (c.cobrador || 'Cobrador') + '</strong>' +
+          '<span style="background:' + bgEstado + ';color:' + colorEstado + ';padding:3px 8px;border-radius:20px;font-size:.75rem;font-weight:700;">' + (c.estado || 'pendiente').toUpperCase() + '</span>' +
+        '</div>' +
+        '<div style="font-size:.85rem;color:#475569;line-height:1.5;">' +
+          '📅 ' + (c.fecha || '') + ' - ' + (c.hora || '') + '<br>' +
+          '📍 Zona: ' + (c.zona || 'General') + '<br>' +
+          '💵 Entregado a: <strong>' + (c.receptor || 'Oficina') + '</strong><br>' +
+          '💰 Total en efectivo: <strong style="color:var(--success);font-size:1.05rem;">RD$ ' + total.toFixed(2) + '</strong>' +
+        '</div>' +
       '</div>' +
-      '<div style="font-size:0.85rem; color:#475569; line-height:1.5;">' +
-        '📅 ' + c.fecha + ' - ' + c.hora + '<br>' +
-        '📍 Zona: ' + (c.zona || 'General') + '<br>' +
-        '💵 Entregado a: <strong>' + (c.receptor || 'Oficina') + '</strong><br>' +
-        '💰 Total en efectivo: <strong style="color:var(--success); font-size:1.05rem;">
+      '<div style="display:flex;justify-content:flex-end;margin-top:12px;border-top:1px solid #e2e8f0;padding-top:10px;">' +
+        '<button type="button" class="btn btn-danger btn-sm" onclick="eliminarCuadreRecibido(event,' + JSON.stringify(String(c.id)) + ')" style="background:#dc2626;color:#fff;border:0;padding:8px 12px;border-radius:7px;font-weight:700;">🗑️ Borrar cuadre</button>' +
+      '</div>' +
+    '</div>';
   }).join('');
 }
 
