@@ -11072,6 +11072,19 @@ function limpiarFiltroTablero() {
           html = ticketTemporal.innerHTML;
         }
       } catch (normalizarError) { console.warn('No se pudo normalizar el texto del plazo:', normalizarError); }
+      // Actualizar también comprobantes históricos con el mismo logo oficial
+      // que usa el recibo de pago, sin cambiar importes ni fechas guardadas.
+      try {
+        var ticketMarca = document.createElement('div');
+        ticketMarca.innerHTML = html;
+        var logoPagoActual = document.getElementById('imgReciboLogo');
+        var logoContratoHistorico = ticketMarca.querySelector('.ticket-brand-logo');
+        if (logoContratoHistorico && logoPagoActual) {
+          logoContratoHistorico.src = logoPagoActual.getAttribute('src') || logoPagoActual.src;
+          logoContratoHistorico.removeAttribute('onerror');
+          html = ticketMarca.innerHTML;
+        }
+      } catch (logoHistoricoError) { console.warn('No se pudo actualizar el logo del comprobante histórico:', logoHistoricoError); }
       document.getElementById('ticketContenido').innerHTML = html;
       textoTicketBluetooth = comprobante.textoBluetooth || p.miniContratoTextoBluetooth || '';
       textoContratoWhatsApp = comprobante.textoWhatsApp || p.miniContratoWhatsApp || '';
