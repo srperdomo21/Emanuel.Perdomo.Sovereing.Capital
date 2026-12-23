@@ -14216,6 +14216,11 @@ async function editarDatosCuadreRecibido(event, id) {
   }
 }
 
+
+// Exponer explícitamente los controladores usados por los botones inline de Cuadres Recibidos.
+window.reabrirCuadreRecibido = reabrirCuadreRecibido;
+window.editarDatosCuadreRecibido = editarDatosCuadreRecibido;
+
 async function reabrirJornadaDesdeCuadre(event, id) {
   if (event) {
     event.preventDefault();
