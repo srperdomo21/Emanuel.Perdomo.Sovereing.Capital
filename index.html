@@ -8327,7 +8327,7 @@ window.iniciarPadFirma = iniciarPadFirma;
     var prestamosCliente = (Array.isArray(prestamosDB) ? prestamosDB : []).filter(function(p) {
       return p && String(p.clienteId) === String(cliente.id);
     });
-    // Debe tener al menos un préstamo y todos deben estar pagados.
+    // Debe tener al menos un préstamo y todos deben estar general|todos|todas|cartera|vigentes|en general|global|activo|activos|saliente|salientes|atrasado|atrasados|atraso|vencido|vencidos|saldado|saldados|pagado|pagados.
     if (!prestamosCliente.length || !prestamosCliente.every(pscPrestamoEstaSaldado)) return false;
     var campos = [cliente.nombre, cliente.apodo, cliente.cedula, cliente.telefono]
       .map(function(v) { return String(v || '').toLowerCase(); });
@@ -16358,7 +16358,7 @@ async function klausProcess(raw){
    var answer='';
    if(action==='weekly_portfolio'){
      var p=data.portfolio||{};
-     var filterLabel=({general:'general de la cartera',activo:'activos',atrasado:'atrasados',vencido:'vencidos',saldado:'saldados'})[p.filtro]||'general';
+     var filterLabel=({general:'general de la cartera',activo:'activos',saliente:'salientes',atrasado:'atrasados',vencido:'vencidos',saldado:'saldados'})[p.filtro]||'general';
      answer='📊 Cuota semanal '+filterLabel+' de '+(p.empresa||'la empresa')+':\\n'
        +'• Préstamos: '+(p.prestamosSemanales||0)+'\\n'
        +'• Total de cuotas: '+klausMoney(p.cuotaSemanalTotal)+'\\n';
