@@ -16332,6 +16332,7 @@ async function klausProcess(raw){
  }else if(/cuota/.test(normalized) && /semanal|semana/.test(normalized) && /(general|todos|todas|cartera|vigentes|en general|global|activo|activos|saliente|salientes|atrasado|atrasados|atraso|vencido|vencidos|saldado|saldados|pagado|pagados)/.test(normalized)){
    action='weekly_portfolio';
    if(/\b(activo|activos)\b/.test(normalized)) status='activo';
+   else if(/\b(saliente|salientes)\b/.test(normalized)) status='saliente';
    else if(/\b(atrasado|atrasados|atraso)\b/.test(normalized)) status='atrasado';
    else if(/\b(vencido|vencidos)\b/.test(normalized)) status='vencido';
    else if(/\b(saldado|saldados|pagado|pagados)\b/.test(normalized)) status='saldado';
