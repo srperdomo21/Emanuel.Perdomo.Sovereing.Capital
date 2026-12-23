@@ -14184,7 +14184,7 @@ async function reabrirJornadaDesdeCuadre(event, id) {
     fondoInicial: mismoDiaYEmpleado ? (Number(controlAnterior.fondoInicial) || 0) : 0,
     empleado: cuadre.cobrador || 'Cobrador',
     zona: cuadre.zona || 'General',
-    fecha: cuadre.fecha || hoy,
+    fecha: cuadre.fecha || new Date().toLocaleDateString(),
     hora: new Date().toLocaleTimeString()
   };
   guardarEnLocalStorageLocal();
