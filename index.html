@@ -14137,15 +14137,83 @@ function renderCuadresRecibidos() {
       '</div>' +
       '<div style="display:flex;justify-content:flex-end;flex-wrap:wrap;gap:8px;margin-top:12px;border-top:1px solid #e2e8f0;padding-top:10px;">' +
         (pscPuedeReabrirCuadre() ?
-          (pscCuadreEsDeHoy(c.fecha) ?
-            (controlDiaDB && controlDiaDB.abierto && pscCuadreEsDeHoy(controlDiaDB.fecha) && String(controlDiaDB.empleado || '') === String(c.cobrador || '') && String(controlDiaDB.zona || '') === String(c.zona || '') ?
-              '<span style="color:#15803d;font-size:.82rem;font-weight:700;padding:8px 4px;">🟢 Jornada abierta</span>' :
-              '<button type="button" onclick="reabrirJornadaDesdeCuadre(event,' + JSON.stringify(String(c.id)) + ')" style="background:#0f766e;color:#fff;border:0;padding:9px 13px;border-radius:8px;font-weight:700;min-height:40px;cursor:pointer;">↻ Reabrir jornada</button>') :
-            '<span title="Solo se permite reabrir la jornada del día actual" style="color:#64748b;font-size:.78rem;padding:8px 4px;">Jornada anterior · solo lectura</span>') : '') +
+          '<button type="button" onclick="reabrirCuadreRecibido(event,' + JSON.stringify(String(c.id)) + ')" style="background:#0f766e;color:#fff;border:0;padding:8px 11px;border-radius:7px;font-weight:700;min-height:40px;cursor:pointer;">↻ Reabrir cuadre</button>' +
+          '<button type="button" onclick="editarDatosCuadreRecibido(event,' + JSON.stringify(String(c.id)) + ')" style="background:#d97706;color:#fff;border:0;padding:8px 11px;border-radius:7px;font-weight:700;min-height:40px;cursor:pointer;">✏️ Editar datos</button>' : '') +
         '<button type="button" class="btn btn-danger btn-sm" onclick="eliminarCuadreRecibido(event,' + JSON.stringify(String(c.id)) + ')" style="background:#dc2626;color:#fff;border:0;padding:8px 12px;border-radius:7px;font-weight:700;">🗑️ Borrar cuadre</button>' +
       '</div>' +
     '</div>';
   }).join('');
+}
+
+async function pscGuardarCambioCuadreSeguro(cuadre, copiaAnterior, accion) {
+  guardarEnLocalStorageLocal();
+  try {
+    if (!supabase || !navigator.onLine || !empresaIdActual) {
+      throw new Error('Se requiere conexión para confirmar el cambio en la nube.');
+    }
+    await sincronizarTablaCompleta('cuadres', cuadresDB);
+    if (typeof pscAudit === 'function') {
+      pscAudit(accion, 'Cuadre ' + cuadre.id + ' · Cobrador: ' + (cuadre.cobrador || '') +
+        ' · Gastos: RD$ ' + (Number(cuadre.total_gastos) || 0).toFixed(2) +
+        ' · Efectivo llevado: RD$ ' + (Number(cuadre.total_prestado) || 0).toFixed(2) +
+        ' · Entregado oficina: RD$ ' + (Number(cuadre.efectivo_entregado) || 0).toFixed(2));
+    }
+    renderCuadresRecibidos();
+    if (window._cuadreActualId != null && String(window._cuadreActualId) === String(cuadre.id)) verDetalleCuadre(cuadre.id);
+    return true;
+  } catch (error) {
+    var idx = cuadresDB.findIndex(function(x) { return String(x.id) === String(cuadre.id); });
+    if (idx >= 0) cuadresDB[idx] = copiaAnterior;
+    guardarEnLocalStorageLocal();
+    console.error('No se pudo guardar el cambio del cuadre:', error);
+    alert('No se pudo confirmar el cambio en Supabase. Se restauraron los datos anteriores. Revisa Internet y permisos.');
+    return false;
+  }
+}
+
+async function reabrirCuadreRecibido(event, id) {
+  if (event) { event.preventDefault(); event.stopPropagation(); }
+  if (!pscPuedeReabrirCuadre()) { alert('Solo la oficina puede reabrir un cuadre.'); return; }
+  var idx = (cuadresDB || []).findIndex(function(x) { return String(x.id) === String(id); });
+  if (idx < 0) { alert('No se encontró el cuadre.'); return; }
+  var c = cuadresDB[idx];
+  if (String(c.estado || '').toLowerCase() === 'pendiente') {
+    alert('Este cuadre ya está pendiente y abierto para revisión.');
+    return;
+  }
+  if (!confirm('¿Reabrir este cuadre para volver a revisarlo?\\n\\nNo se borrarán ni modificarán los cobros ni los balances de préstamos.')) return;
+  var anterior = Object.assign({}, c);
+  c.estado = 'pendiente';
+  if (await pscGuardarCambioCuadreSeguro(c, anterior, 'REAPERTURA DE CUADRE RECIBIDO')) {
+    alert('Cuadre reabierto. Ahora aparece como PENDIENTE para revisión.');
+  }
+}
+
+async function editarDatosCuadreRecibido(event, id) {
+  if (event) { event.preventDefault(); event.stopPropagation(); }
+  if (!pscPuedeReabrirCuadre()) { alert('Solo la oficina puede editar un cuadre.'); return; }
+  var idx = (cuadresDB || []).findIndex(function(x) { return String(x.id) === String(id); });
+  if (idx < 0) { alert('No se encontró el cuadre.'); return; }
+  var c = cuadresDB[idx];
+  var gastos = prompt('Gastos del cobrador (RD$):', Number(c.total_gastos) || 0);
+  if (gastos === null) return;
+  var efectivoLlevado = prompt('Total que se llevó en efectivo / préstamos entregados (RD$):', Number(c.total_prestado) || 0);
+  if (efectivoLlevado === null) return;
+  var entregadoOficina = prompt('Efectivo entregado a la oficina (RD$):', Number(c.efectivo_entregado) || 0);
+  if (entregadoOficina === null) return;
+  var valores = [gastos, efectivoLlevado, entregadoOficina].map(function(v) { return Number(String(v).replace(/,/g, '').trim()); });
+  if (valores.some(function(v) { return !Number.isFinite(v) || v < 0; })) {
+    alert('Introduce cantidades válidas, iguales o mayores que cero. No se guardó ningún cambio.');
+    return;
+  }
+  if (!confirm('¿Guardar los tres cambios de este cuadre?\\n\\nLos cobros individuales y los balances de préstamos permanecerán intactos.')) return;
+  var anterior = Object.assign({}, c);
+  c.total_gastos = valores[0];
+  c.total_prestado = valores[1];
+  c.efectivo_entregado = valores[2];
+  if (await pscGuardarCambioCuadreSeguro(c, anterior, 'EDICIÓN DE DATOS DE CUADRE')) {
+    alert('Datos del cuadre actualizados correctamente.');
+  }
 }
 
 async function reabrirJornadaDesdeCuadre(event, id) {
