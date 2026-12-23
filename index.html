@@ -14137,8 +14137,8 @@ function renderCuadresRecibidos() {
       '</div>' +
       '<div style="display:flex;justify-content:flex-end;flex-wrap:wrap;gap:8px;margin-top:12px;border-top:1px solid #e2e8f0;padding-top:10px;">' +
         (pscPuedeReabrirCuadre() ?
-          '<button type="button" onclick="reabrirCuadreRecibido(event,' + JSON.stringify(String(c.id)) + ')" style="background:#0f766e;color:#fff;border:0;padding:8px 11px;border-radius:7px;font-weight:700;min-height:40px;cursor:pointer;">↻ Reabrir cuadre</button>' +
-          '<button type="button" onclick="editarDatosCuadreRecibido(event,' + JSON.stringify(String(c.id)) + ')" style="background:#d97706;color:#fff;border:0;padding:8px 11px;border-radius:7px;font-weight:700;min-height:40px;cursor:pointer;">✏️ Editar datos</button>' : '') +
+          '<button type="button" data-psc-cuadre-accion="reabrir" data-psc-cuadre-id="' + String(c.id).replace(/&/g, '&amp;').replace(/\"/g, '&quot;').replace(/</g, '&lt;') + '" style="background:#0f766e;color:#fff;border:0;padding:8px 11px;border-radius:7px;font-weight:700;min-height:40px;cursor:pointer;">↻ Reabrir cuadre</button>' +
+          '<button type="button" data-psc-cuadre-accion="editar" data-psc-cuadre-id="' + String(c.id).replace(/&/g, '&amp;').replace(/\"/g, '&quot;').replace(/</g, '&lt;') + '" style="background:#d97706;color:#fff;border:0;padding:8px 11px;border-radius:7px;font-weight:700;min-height:40px;cursor:pointer;">✏️ Editar datos</button>' : '') +
         '<button type="button" class="btn btn-danger btn-sm" onclick="eliminarCuadreRecibido(event,' + JSON.stringify(String(c.id)) + ')" style="background:#dc2626;color:#fff;border:0;padding:8px 12px;border-radius:7px;font-weight:700;">🗑️ Borrar cuadre</button>' +
       '</div>' +
     '</div>';
@@ -14220,6 +14220,26 @@ async function editarDatosCuadreRecibido(event, id) {
 // Exponer explícitamente los controladores usados por los botones inline de Cuadres Recibidos.
 window.reabrirCuadreRecibido = reabrirCuadreRecibido;
 window.editarDatosCuadreRecibido = editarDatosCuadreRecibido;
+
+// Delegación de eventos: evita que los botones dinámicos dependan de onclick inline.
+if (!window._pscCuadresRecibidosClickBound) {
+  window._pscCuadresRecibidosClickBound = true;
+  document.addEventListener('click', function(ev) {
+    var boton = ev.target && ev.target.closest ? ev.target.closest('[data-psc-cuadre-accion]') : null;
+    if (!boton) return;
+    ev.preventDefault();
+    ev.stopPropagation();
+    var id = boton.getAttribute('data-psc-cuadre-id');
+    var accion = boton.getAttribute('data-psc-cuadre-accion');
+    if (accion === 'reabrir' && typeof window.reabrirCuadreRecibido === 'function') {
+      window.reabrirCuadreRecibido(ev, id);
+    } else if (accion === 'editar' && typeof window.editarDatosCuadreRecibido === 'function') {
+      window.editarDatosCuadreRecibido(ev, id);
+    } else {
+      alert('No se pudo cargar la acción del cuadre. Actualiza la página e inténtalo de nuevo.');
+    }
+  }, true);
+}
 
 async function reabrirJornadaDesdeCuadre(event, id) {
   if (event) {
