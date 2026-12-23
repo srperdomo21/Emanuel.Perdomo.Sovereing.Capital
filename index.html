@@ -16569,7 +16569,7 @@ function klausSubmit(e){
 (function(){
  function bind(){
   var fab=document.getElementById("klausFab"),close=document.getElementById("klausClose");
-  if(fab&&!fab.dataset.clickReady){fab.dataset.clickReady="1";fab.addEventListener("click",function(e){e.preventDefault();var open=window.klausToggle();fab.setAttribute("aria-expanded",open?"true":"false");});}
+  if(fab&&!fab.dataset.clickReady){fab.dataset.clickReady="1";}
   if(close&&!close.dataset.clickReady){close.dataset.clickReady="1";close.addEventListener("click",function(e){e.preventDefault();window.klausToggle(false);var b=document.getElementById("klausFab");if(b)b.setAttribute("aria-expanded","false");});}
  }
  if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",bind);else bind();
