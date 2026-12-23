@@ -16329,7 +16329,7 @@ async function klausProcess(raw){
      term=normalized.replace(/^.*?\bclientes?\b/,'').replace(/^(?:de|a|al|la|el)\s+/,'').trim();
    }
    if(term.length<2){klausAddMessage('Dime el nombre o apodo del cliente que quieres localizar.');return;}
- }else if(/cuota/.test(normalized) && /semanal|semana/.test(normalized) && /(general|todos|todas|cartera|vigentes|en general|global|activo|activos|atrasado|atrasados|atraso|vencido|vencidos|saldado|saldados|pagado|pagados)/.test(normalized)){
+ }else if(/cuota/.test(normalized) && /semanal|semana/.test(normalized) && /(general|todos|todas|cartera|vigentes|en general|global|activo|activos|saliente|salientes|atrasado|atrasados|atraso|vencido|vencidos|saldado|saldados|pagado|pagados)/.test(normalized)){
    action='weekly_portfolio';
    if(/\b(activo|activos)\b/.test(normalized)) status='activo';
    else if(/\b(atrasado|atrasados|atraso)\b/.test(normalized)) status='atrasado';
