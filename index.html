@@ -16331,6 +16331,8 @@ async function klausProcess(raw){
    if(term.length<2){klausAddMessage('Dime el nombre o apodo del cliente que quieres localizar.');return;}
  }else if(/atras|mora|vencid/.test(normalized)){
    klausAddMessage('El cálculo de atrasos todavía no está conectado al motor oficial de cuotas y pagos. No voy a darte una cifra aproximada que pueda confundirte.');return;
+ }else if(/cuota/.test(normalized) && /semanal|semana/.test(normalized) && /general|todos|todas|cartera|vigentes|en general|global/.test(normalized)){
+   action='weekly_portfolio';
  }else if(/semana|semanal/.test(normalized) && /cuota|prest|credito|dinero|aumento/.test(normalized)){
    action='weekly_activity';
  }else if(/\b(mes|mensual|mensuales)\b/.test(normalized) && /cobr|recaud|ingres|pagos|recibid/.test(normalized)){
@@ -16349,7 +16351,18 @@ async function klausProcess(raw){
    var data=result.data||{};
    if(!data.ok)throw new Error(data.error||'No se pudo completar la consulta.');
    var answer='';
-   if(action==='weekly_activity'){
+   if(action==='weekly_portfolio'){
+     var p=data.portfolio||{};
+     answer='📊 Cuota semanal general de la cartera de '+(p.empresa||'la empresa')+':\\n'
+       +'• Préstamos semanales vigentes: '+(p.prestamosSemanales||0)+'\\n'
+       +'• Total que corresponde cobrar cada semana: '+klausMoney(p.cuotaSemanalTotal)+'\\n';
+     var pd=Array.isArray(p.detalles)?p.detalles:[];
+     if(pd.length){
+       answer+='\\nDetalle por cliente:\\n';
+       pd.forEach(function(x,i){answer+=(i+1)+'. '+(x.cliente||'Cliente')+' — '+klausMoney(x.cuota)+' ('+(x.frecuencia||'semanal')+') · '+(x.estado||'')+'\\n';});
+     }
+     answer+='\\nIncluye préstamos activos y atrasados con balance pendiente. Excluye saldados y personalizados sin periodicidad semanal confirmada. Es el total pactado, no una predicción de lo que efectivamente se cobrará.';
+   }else if(action==='weekly_activity'){
      var w=data.weekly||{};
      answer='📊 Actividad de esta semana ('+(w.desde||'')+' al '+(w.hasta||'')+') en '+(w.empresa||'la empresa')+':\n'
        +'• Préstamos nuevos: '+(w.prestamosNuevos||0)+'\n'
