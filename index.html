@@ -11035,13 +11035,9 @@ function limpiarFiltroTablero() {
           if (supabase && empresaIdActual) {
             try {
               var reciboGuardadoNube = await supabase.from('prestamos')
-                .update({
-                  comprobanteDesembolso: comprobante,
-                  miniContratoHTML: p.miniContratoHTML,
-                  miniContratoTextoBluetooth: p.miniContratoTextoBluetooth,
-                  miniContratoWhatsApp: p.miniContratoWhatsApp,
-                  miniContratoGuardadoEn: p.miniContratoGuardadoEn
-                })
+                // En Supabase el comprobante completo vive en comprobanteDesembolso (JSONB).
+                // Las columnas miniContratoHTML/miniContratoTextoBluetooth no existen en esta tabla.
+                .update({ comprobanteDesembolso: comprobante })
                 .eq('id', p.id).eq('empresa_id', empresaIdActual)
                 .select('id').single();
               if (reciboGuardadoNube.error) throw reciboGuardadoNube.error;
@@ -14494,8 +14490,23 @@ function generarMiniContrato(prestamoId, esRenovacion = false, saldoAnterior = 0
     return; 
   }
   
-  const cliente = (clientesDB || []).find(c => c.id == prestamo.clienteId);
-  if (!cliente) return;
+  // Algunos préstamos antiguos conservan un clienteId que ya no coincide
+  // con el registro actual. Recuperar por nombre exacto o prefijo inequívoco,
+  // sin modificar ni reasignar el cliente ni el préstamo.
+  const nombrePrestamoNormalizado = String(prestamo.clienteNombre || '').trim().toLocaleLowerCase('es');
+  let cliente = (clientesDB || []).find(c => String(c.id) === String(prestamo.clienteId));
+  if (!cliente && nombrePrestamoNormalizado) {
+    const candidatosNombre = (clientesDB || []).filter(c => {
+      const nombreClienteNormalizado = String(c.nombre || '').trim().toLocaleLowerCase('es');
+      return nombreClienteNormalizado === nombrePrestamoNormalizado ||
+        (nombrePrestamoNormalizado.length >= 6 && nombreClienteNormalizado.startsWith(nombrePrestamoNormalizado));
+    });
+    if (candidatosNombre.length === 1) cliente = candidatosNombre[0];
+  }
+  if (!cliente) {
+    alert("No se pudo vincular el cliente de este préstamo para generar el recibo. No se modificó ningún dato.");
+    return;
+  }
 
   const nombreEmpresa = document.getElementById('headerNombreEmpresa') 
     ? document.getElementById('headerNombreEmpresa').innerText 
