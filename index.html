@@ -14680,9 +14680,25 @@ async function reimprimirMiniContrato(prestamoId) {
 
   var esRenovacionActual = !!(p.esRenovacion || p.prestamoAnteriorId);
   generarMiniContrato(p.id, esRenovacionActual, Number(p.saldoAnteriorRenovacion) || 0);
+  var comprobanteReimpresion = p.comprobanteDesembolso || {};
+  var htmlReimpresion = comprobanteReimpresion.html || p.miniContratoHTML;
+  if (!htmlReimpresion) {
+    alert('No se pudo generar el recibo. Verifica que el cliente esté vinculado al préstamo.');
+    return;
+  }
+  var contenedor = document.getElementById('ticketContenido');
+  if (!contenedor) {
+    alert('No se encontró la ventana del recibo.');
+    return;
+  }
+  contenedor.innerHTML = htmlReimpresion;
+  textoTicketBluetooth = comprobanteReimpresion.textoBluetooth || p.miniContratoTextoBluetooth || '';
+  textoContratoWhatsApp = comprobanteReimpresion.textoWhatsApp || p.miniContratoWhatsApp || '';
+  var modalContrato = document.getElementById('modalMiniContrato');
+  if (modalContrato) modalContrato.style.display = 'flex';
   guardarEnLocalStorageLocal();
 
-  var contenedor = document.getElementById('ticketContenido');
+
   var imagenLogo = contenedor ? contenedor.querySelector('.ticket-brand-logo') : null;
   if (imagenLogo) {
     imagenLogo.style.display = 'block';
