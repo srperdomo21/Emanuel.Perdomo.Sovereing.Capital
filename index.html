@@ -16557,7 +16557,7 @@ function klausSubmit(e){
 }
 
 </script>
-<button id="klausFab" type="button" aria-label="Abrir Klaus" aria-controls="klausPanel" aria-expanded="false">K</button>
+<button id="klausFab" type="button" aria-label="Abrir Klaus" aria-controls="klausPanel" aria-expanded="false" onclick="var o=window.klausToggle();this.setAttribute('aria-expanded',o?'true':'false')">K</button>
 <section id="klausPanel" aria-label="Klaus asistente financiero" aria-hidden="true">
  <header id="klausHead"><div><strong>♛ KLAUS</strong><small>Asistente financiero · modo gratuito</small></div><button id="klausClose" type="button" aria-label="Cerrar Klaus">×</button></header>
  <div id="klausMessages"><div class="klaus-msg bot">Estoy aquí. Puedo consultar los datos que ya están cargados en esta empresa y que tu rol tiene permiso para ver. Prueba: «¿Cuánto tenemos en la calle?» o «¿Cuánto cobramos hoy?»</div></div>
@@ -16569,7 +16569,7 @@ function klausSubmit(e){
 (function(){
  function bind(){
   var fab=document.getElementById("klausFab"),close=document.getElementById("klausClose");
-  if(fab&&!fab.dataset.clickReady){fab.dataset.clickReady="1";fab.addEventListener("click",function(e){e.preventDefault();if(fab.dataset.justDragged==="1")return;var open=window.klausToggle();fab.setAttribute("aria-expanded",open?"true":"false");});}
+  if(fab&&!fab.dataset.clickReady){fab.dataset.clickReady="1";fab.addEventListener("click",function(e){e.preventDefault();var open=window.klausToggle();fab.setAttribute("aria-expanded",open?"true":"false");});}
   if(close&&!close.dataset.clickReady){close.dataset.clickReady="1";close.addEventListener("click",function(e){e.preventDefault();window.klausToggle(false);var b=document.getElementById("klausFab");if(b)b.setAttribute("aria-expanded","false");});}
  }
  if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",bind);else bind();
@@ -16602,7 +16602,7 @@ function klausSubmit(e){
   });
   b.addEventListener('pointermove',function(e){
    if(!drag||e.pointerId!==drag.id)return;
-   if(Math.abs(e.clientX-drag.sx)>5||Math.abs(e.clientY-drag.sy)>5)moved=true;
+   if(Math.abs(e.clientX-drag.sx)>12||Math.abs(e.clientY-drag.sy)>12)moved=true;
    if(moved){aplicar(e.clientX-drag.dx,e.clientY-drag.dy,false);e.preventDefault();}
   });
   function terminar(e){
@@ -16611,7 +16611,7 @@ function klausSubmit(e){
    drag=null;
   }
   b.addEventListener('pointerup',terminar);b.addEventListener('pointercancel',terminar);
-  b.addEventListener('click',function(e){if(b.dataset.justDragged==='1'){e.preventDefault();e.stopImmediatePropagation();}},true);
+  
   window.addEventListener('resize',function(){var r=b.getBoundingClientRect();aplicar(r.left,r.top,true);});
  }
  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',activarKlausMovible);else activarKlausMovible();
