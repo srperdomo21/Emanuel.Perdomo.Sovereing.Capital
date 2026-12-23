@@ -14074,7 +14074,7 @@ async function guardarAjusteCuadre(idCuadre) {
 
 
 function pscPuedeReabrirCuadre() {
-  var rol = String(rolUsuarioActual || '').toLowerCase().normalize('NFD').replace(/[\\u0300-\\u036f]/g, '').replace(/[\\s_-]+/g, '');
+  var rol = String(rolUsuarioActual || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[\s_-]+/g, '');
   return ['admin','administrador','empleado','empleadooficina','superadmin'].includes(rol);
 }
 
@@ -14086,8 +14086,8 @@ function pscCuadreEsDeHoy(fecha) {
   var mm = String(hoy.getMonth() + 1).padStart(2, '0');
   var dd = String(hoy.getDate()).padStart(2, '0');
   var isoHoy = yyyy + '-' + mm + '-' + dd;
-  if (/^\\d{4}-\\d{2}-\\d{2}/.test(raw)) return raw.slice(0, 10) === isoHoy;
-  var partes = raw.match(/^(\\d{1,2})[\\/.-](\\d{1,2})[\\/.-](\\d{4})$/);
+  if (/^\d{4}-\d{2}-\d{2}/.test(raw)) return raw.slice(0, 10) === isoHoy;
+  var partes = raw.match(/^(\d{1,2})[\/.-](\d{1,2})[\/.-](\d{4})$/);
   if (partes && partes[3] === yyyy) {
     var a = Number(partes[1]), b = Number(partes[2]);
     return (a === Number(dd) && b === Number(mm)) || (a === Number(mm) && b === Number(dd));
