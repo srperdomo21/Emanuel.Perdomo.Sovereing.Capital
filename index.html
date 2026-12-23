@@ -16331,6 +16331,8 @@ async function klausProcess(raw){
    if(term.length<2){klausAddMessage('Dime el nombre o apodo del cliente que quieres localizar.');return;}
  }else if(/atras|mora|vencid/.test(normalized)){
    klausAddMessage('El cálculo de atrasos todavía no está conectado al motor oficial de cuotas y pagos. No voy a darte una cifra aproximada que pueda confundirte.');return;
+ }else if(/semana|semanal/.test(normalized) && /cuota|prest|credito|dinero|aumento/.test(normalized)){
+   action='weekly_activity';
  }else if(/\b(mes|mensual|mensuales)\b/.test(normalized) && /cobr|recaud|ingres|pagos|recibid/.test(normalized)){
    action='monthly_collections';
  }else if(/resumen|informe|estado financiero|como vamos|cartera|calle|prestado|pendiente|balance|cobrad|recaud|ingres|pagos hoy|hoy/.test(normalized)){
@@ -16347,7 +16349,18 @@ async function klausProcess(raw){
    var data=result.data||{};
    if(!data.ok)throw new Error(data.error||'No se pudo completar la consulta.');
    var answer='';
-   if(action==='monthly_collections'){
+   if(action==='weekly_activity'){
+     var w=data.weekly||{};
+     answer='📊 Actividad de esta semana ('+(w.desde||'')+' al '+(w.hasta||'')+') en '+(w.empresa||'la empresa')+':\n'
+       +'• Préstamos nuevos: '+(w.prestamosNuevos||0)+'\n'
+       +'• Capital prestado en préstamos nuevos: '+klausMoney(w.capitalPrestadoNuevos)+'\n'
+       +'• Renovaciones: '+(w.renovaciones||0)+' · Capital renovado: '+klausMoney(w.capitalRenovado)+'\n'
+       +'• Aumento total de cuotas pactadas: '+klausMoney(w.incrementoCuotas)+'\n'
+       +'• De ese total, cuotas de préstamos semanales: '+klausMoney(w.incrementoCuotasSemanales)+'\n';
+     var wd=Array.isArray(w.detalles)?w.detalles:[];
+     if(wd.length){answer+='\nDetalle de operaciones:\n';wd.forEach(function(p,i){answer+=(i+1)+'. '+(p.cliente||'Cliente')+' · '+(p.fecha||'Sin fecha')+' · '+(p.renovacion?'Renovación':'Préstamo nuevo')+' · '+klausMoney(p.monto)+' · Cuota '+klausMoney(p.cuota)+' ('+(p.frecuencia||'')+')\n';});}
+     answer+='\nConsulta de solo lectura basada en la fecha de operación registrada en Supabase.';
+   }else if(action==='monthly_collections'){
      var m=data.monthly||{};
      answer='Cobros de '+(m.periodo||'este mes')+' en '+(m.empresa||'la empresa')+':\n'
        +'• Total cobrado: '+klausMoney(m.total)+'\n'
