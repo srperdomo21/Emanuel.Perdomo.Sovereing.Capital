@@ -14111,11 +14111,78 @@ function renderCuadresRecibidos() {
           '💰 Total en efectivo: <strong style="color:var(--success);font-size:1.05rem;">RD$ ' + total.toFixed(2) + '</strong>' +
         '</div>' +
       '</div>' +
-      '<div style="display:flex;justify-content:flex-end;margin-top:12px;border-top:1px solid #e2e8f0;padding-top:10px;">' +
+      '<div style="display:flex;justify-content:flex-end;flex-wrap:wrap;gap:8px;margin-top:12px;border-top:1px solid #e2e8f0;padding-top:10px;">' +
+        ((['admin','empleado','SuperAdmin'].includes(String(rolUsuarioActual)) && [new Date().toLocaleDateString(), new Date().toLocaleDateString('es-DO')].includes(String(c.fecha || ''))) ?
+          (controlDiaDB && controlDiaDB.abierto && String(controlDiaDB.empleado || '') === String(c.cobrador || '') && String(controlDiaDB.zona || '') === String(c.zona || '') ?
+            '<span style="color:#15803d;font-size:.82rem;font-weight:700;padding:8px 4px;">🟢 Jornada abierta</span>' :
+            '<button type="button" onclick="reabrirJornadaDesdeCuadre(event,' + JSON.stringify(String(c.id)) + ')" style="background:#0f766e;color:#fff;border:0;padding:8px 12px;border-radius:7px;font-weight:700;">↻ Reabrir jornada</button>') : '') +
         '<button type="button" class="btn btn-danger btn-sm" onclick="eliminarCuadreRecibido(event,' + JSON.stringify(String(c.id)) + ')" style="background:#dc2626;color:#fff;border:0;padding:8px 12px;border-radius:7px;font-weight:700;">🗑️ Borrar cuadre</button>' +
       '</div>' +
     '</div>';
   }).join('');
+}
+
+async function reabrirJornadaDesdeCuadre(event, id) {
+  if (event) {
+    event.preventDefault();
+    event.stopPropagation();
+  }
+  if (!['admin','empleado','SuperAdmin'].includes(String(rolUsuarioActual))) {
+    alert('Solo la oficina puede reabrir una jornada.');
+    return;
+  }
+  var cuadre = (cuadresDB || []).find(function(item) { return String(item.id) === String(id); });
+  if (!cuadre) {
+    alert('No se encontró el cuadre seleccionado.');
+    return;
+  }
+  var hoy = new Date().toLocaleDateString();
+  var hoyDO = new Date().toLocaleDateString('es-DO');
+  if (![hoy, hoyDO].includes(String(cuadre.fecha || ''))) {
+    alert('Este cuadre pertenece a otra fecha. Por seguridad, solo se puede reabrir la jornada del día actual desde aquí.');
+    return;
+  }
+  var detalle = (cuadre.cobrador || 'Cobrador') + ' · ' + (cuadre.zona || 'General') + ' · ' + (cuadre.fecha || '');
+  if (!confirm('¿Reabrir la jornada de este cobrador?\n\n' + detalle + '\n\nLa jornada volverá a quedar activa para que pueda continuar trabajando. El cuadre recibido y los cobros existentes no se borrarán ni se modificarán.')) return;
+  if (!supabase || !navigator.onLine) {
+    alert('Necesitas conexión a Internet para reabrir la jornada y sincronizarla con el teléfono del cobrador. No se hizo ningún cambio.');
+    return;
+  }
+
+  var controlAnterior = controlDiaDB ? Object.assign({}, controlDiaDB) : null;
+  var mismoDiaYEmpleado = controlAnterior &&
+    String(controlAnterior.fecha || '') === String(cuadre.fecha || '') &&
+    String(controlAnterior.empleado || '') === String(cuadre.cobrador || '') &&
+    String(controlAnterior.zona || '') === String(cuadre.zona || '');
+
+  controlDiaDB = {
+    abierto: true,
+    fondoInicial: mismoDiaYEmpleado ? (Number(controlAnterior.fondoInicial) || 0) : 0,
+    empleado: cuadre.cobrador || 'Cobrador',
+    zona: cuadre.zona || 'General',
+    fecha: cuadre.fecha || hoy,
+    hora: new Date().toLocaleTimeString()
+  };
+  guardarEnLocalStorageLocal();
+
+  try {
+    await guardarControlDiaSupabase();
+    var verificacion = await supabase.from('control_dia').select('*').eq('empresa_id', empresaIdActual).limit(1);
+    if (verificacion.error) throw verificacion.error;
+    if (!Array.isArray(verificacion.data) || !verificacion.data.length || verificacion.data[0].abierto !== true) {
+      throw new Error('Supabase no confirmó la reapertura de la jornada.');
+    }
+    controlDiaDB = verificacion.data[0];
+    guardarEnLocalStorageLocal();
+    if (typeof pscAudit === 'function') pscAudit('REAPERTURA DE JORNADA', 'Cobrador: ' + (cuadre.cobrador || '') + ' · Zona: ' + (cuadre.zona || '') + ' · Fecha: ' + (cuadre.fecha || '') + ' · Cuadre: ' + id);
+    renderCuadresRecibidos();
+    alert('Jornada reabierta correctamente para ' + (cuadre.cobrador || 'el cobrador') + '. El cuadre y los cobros anteriores permanecen intactos.');
+  } catch (error) {
+    controlDiaDB = controlAnterior || { abierto: false, fondoInicial: 0, fecha: '', empleado: '', zona: '' };
+    guardarEnLocalStorageLocal();
+    console.error('Error al reabrir jornada:', error);
+    alert('No se pudo confirmar la reapertura en la nube. Se restauró el estado anterior. Verifica la conexión y vuelve a intentarlo.');
+  }
 }
 
 async function eliminarCuadreRecibido(event, id) {
