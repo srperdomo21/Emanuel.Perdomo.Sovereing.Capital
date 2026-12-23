@@ -16356,7 +16356,8 @@ async function klausProcess(raw){
        +'• Capital prestado en préstamos nuevos: '+klausMoney(w.capitalPrestadoNuevos)+'\n'
        +'• Renovaciones: '+(w.renovaciones||0)+' · Capital renovado: '+klausMoney(w.capitalRenovado)+'\n'
        +'• Aumento total de cuotas pactadas: '+klausMoney(w.incrementoCuotas)+'\n'
-       +'• De ese total, cuotas de préstamos semanales: '+klausMoney(w.incrementoCuotasSemanales)+'\n';
+       +'• Cuotas de préstamos semanales: '+klausMoney(w.incrementoCuotasSemanales)+'\n'
+       +'• Cambio neto de cuotas frente a los préstamos reemplazados por renovaciones: '+klausMoney(w.cambioNetoCuotas)+'\n';
      var wd=Array.isArray(w.detalles)?w.detalles:[];
      if(wd.length){answer+='\nDetalle de operaciones:\n';wd.forEach(function(p,i){answer+=(i+1)+'. '+(p.cliente||'Cliente')+' · '+(p.fecha||'Sin fecha')+' · '+(p.renovacion?'Renovación':'Préstamo nuevo')+' · '+klausMoney(p.monto)+' · Cuota '+klausMoney(p.cuota)+' ('+(p.frecuencia||'')+')\n';});}
      answer+='\nConsulta de solo lectura basada en la fecha de operación registrada en Supabase.';
