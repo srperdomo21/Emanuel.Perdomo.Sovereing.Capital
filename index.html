@@ -1423,8 +1423,8 @@ img { max-width:100%; }
 
 <style id="klausStyles">
 /* Klaus AI - asistente financiero local */
-#klausFab{position:fixed;right:18px;bottom:22px;z-index:99990;border:0;border-radius:50%;width:60px;height:60px;background:linear-gradient(145deg,#d4af37,#9f7610);color:#101827;font-size:27px;font-weight:800;box-shadow:0 8px 28px #0005;cursor:pointer}
-#klausPanel{display:none;position:fixed;z-index:99991;right:12px;bottom:92px;width:min(390px,calc(100vw - 24px));height:min(590px,calc(100dvh - 125px));background:#101827;color:#f8fafc;border:1px solid #d4af3766;border-radius:18px;box-shadow:0 18px 55px #0008;overflow:hidden;flex-direction:column;font-family:Arial,sans-serif}
+#klausFab{position:fixed;right:18px;bottom:22px;z-index:2147483000;pointer-events:auto;border:0;border-radius:50%;width:60px;height:60px;background:linear-gradient(145deg,#d4af37,#9f7610);color:#101827;font-size:27px;font-weight:800;box-shadow:0 8px 28px #0005;cursor:pointer}
+#klausPanel{display:none;position:fixed;z-index:2147483001;pointer-events:auto;right:12px;bottom:92px;width:min(390px,calc(100vw - 24px));height:min(590px,calc(100dvh - 125px));background:#101827;color:#f8fafc;border:1px solid #d4af3766;border-radius:18px;box-shadow:0 18px 55px #0008;overflow:hidden;flex-direction:column;font-family:Arial,sans-serif}
 #klausPanel.klaus-open{display:flex}
 #klausHead{padding:14px 16px;background:#17243a;border-bottom:1px solid #d4af3744;display:flex;justify-content:space-between;align-items:center}
 #klausHead strong{color:#e4c45c;font-size:16px}#klausHead small{display:block;color:#aebbd0;font-size:11px;margin-top:3px}
@@ -16038,11 +16038,14 @@ window.pscSaasRechazarPago=async function(id){var note=prompt('Motivo del rechaz
 })();
 
 /* ===== Klaus: consultas financieras locales, sin API ni costo ===== */
-function klausToggle(){
- var p=document.getElementById('klausPanel');if(!p)return;
- p.classList.toggle('klaus-open');
- if(p.classList.contains('klaus-open')){var i=document.getElementById('klausInput');if(i)i.focus();}
-}
+window.klausToggle=function(forceOpen){
+ var p=document.getElementById('klausPanel');if(!p)return false;
+ var open=typeof forceOpen==='boolean'?forceOpen:!p.classList.contains('klaus-open');
+ p.classList.toggle('klaus-open',open);
+ p.setAttribute('aria-hidden',open?'false':'true');
+ if(open){var i=document.getElementById('klausInput');if(i)setTimeout(function(){try{i.focus({preventScroll:true});}catch(e){i.focus();}},50);}
+ return open;
+};
 function klausQuick(t){var i=document.getElementById('klausInput');if(i)i.value=t;klausProcess(t);}
 function klausMoney(n){return 'RD$ '+(Number(n)||0).toLocaleString('es-DO',{minimumFractionDigits:2,maximumFractionDigits:2});}
 var klausEditingMessageNode=null;
@@ -16554,14 +16557,24 @@ function klausSubmit(e){
 }
 
 </script>
-<button id="klausFab" type="button" aria-label="Abrir Klaus" onclick="klausToggle()">K</button>
-<section id="klausPanel" aria-label="Klaus asistente financiero">
- <header id="klausHead"><div><strong>♛ KLAUS</strong><small>Asistente financiero · modo gratuito</small></div><button id="klausClose" type="button" onclick="klausToggle()">×</button></header>
+<button id="klausFab" type="button" aria-label="Abrir Klaus" aria-controls="klausPanel" aria-expanded="false">K</button>
+<section id="klausPanel" aria-label="Klaus asistente financiero" aria-hidden="true">
+ <header id="klausHead"><div><strong>♛ KLAUS</strong><small>Asistente financiero · modo gratuito</small></div><button id="klausClose" type="button" aria-label="Cerrar Klaus">×</button></header>
  <div id="klausMessages"><div class="klaus-msg bot">Estoy aquí. Puedo consultar los datos que ya están cargados en esta empresa y que tu rol tiene permiso para ver. Prueba: «¿Cuánto tenemos en la calle?» o «¿Cuánto cobramos hoy?»</div></div>
  <div id="klausQuick"><button type="button" onclick="klausQuick('¿Cuánto tenemos en la calle?')">Cartera</button><button type="button" onclick="klausQuick('¿Cuánto cobramos hoy?')">Cobros hoy</button><button type="button" onclick="klausQuick('¿Cuánto está atrasado?')">Atrasos</button><button type="button" onclick="klausQuick('Resumen financiero')">Resumen</button></div>
  <form id="klausForm" onsubmit="klausSubmit(event)"><input id="klausInput" autocomplete="off" placeholder="Escribe tu pregunta o usa el micrófono..." maxlength="500"><input id="klausPhotoInput" type="file" accept="image/*" style="display:none" onchange="klausAttachClientPhoto(this)"><button id="klausPhotoButton" type="button" aria-label="Adjuntar fotografía del cliente" title="Adjuntar fotografía del cliente" onclick="document.getElementById('klausPhotoInput').click()" style="flex:0 0 42px;border:1px solid #d4af37;border-radius:12px;background:#24344b;color:#f5d979;font-size:20px;">📎</button><button id="klausVoiceButton" type="button" aria-label="Hablar con Klaus" title="Hablar con Klaus" onclick="klausVoiceToggle()">🎙️</button><button id="klausSend" type="submit">Enviar</button></form><div id="klausVoiceStatus" aria-live="polite">Pulsa el micrófono para hablar. Klaus responderá con voz.</div>
 </section>
 
+<script id="klausButtonBinding">
+(function(){
+ function bind(){
+  var fab=document.getElementById("klausFab"),close=document.getElementById("klausClose");
+  if(fab&&!fab.dataset.clickReady){fab.dataset.clickReady="1";fab.addEventListener("click",function(e){e.preventDefault();if(fab.dataset.justDragged==="1")return;var open=window.klausToggle();fab.setAttribute("aria-expanded",open?"true":"false");});}
+  if(close&&!close.dataset.clickReady){close.dataset.clickReady="1";close.addEventListener("click",function(e){e.preventDefault();window.klausToggle(false);var b=document.getElementById("klausFab");if(b)b.setAttribute("aria-expanded","false");});}
+ }
+ if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",bind);else bind();
+})();
+</script>
 <script id="klausDragBehavior">
 (function(){
  function activarKlausMovible(){
