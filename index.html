@@ -16343,7 +16343,9 @@ window.pscSaasCambiarPlan=async function(id){var code=el('pscPlan_'+id).value;if
 window.pscSaasAprobarPago=async function(id){if(!confirm('Confirma que recibiste el dinero y verificaste el comprobante.'))return;var r=await supabase.rpc('psc_saas_admin_aprobar_pago',{p_pago_id:id});if(r.error){alert(r.error.message);return;}alert('Pago aprobado y suscripción renovada por un mes.');await renderOwner();};
 window.pscSaasRechazarPago=async function(id){var note=prompt('Motivo del rechazo (opcional):')||null;var r=await supabase.rpc('psc_saas_admin_rechazar_pago',{p_pago_id:id,p_nota:note});if(r.error){alert(r.error.message);return;}alert('Solicitud rechazada.');await renderOwner();};
 })();
+</script>
 
+<script>
 /* ===== Klaus: consultas financieras locales, sin API ni costo ===== */
 window.klausToggle=function(forceOpen){
  var p=document.getElementById('klausPanel');if(!p)return false;
