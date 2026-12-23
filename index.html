@@ -14136,6 +14136,7 @@ function renderCuadresRecibidos() {
         '</div>' +
       '</div>' +
       '<div style="display:flex;justify-content:flex-end;flex-wrap:wrap;gap:8px;margin-top:12px;border-top:1px solid #e2e8f0;padding-top:10px;">' +
+        '<button type="button" data-psc-cuadre-accion="ver" data-psc-cuadre-id="' + String(c.id).replace(/&/g, '&amp;').replace(/\\\"/g, '&quot;').replace(/</g, '&lt;') + '" style="background:#2563eb;color:#fff;border:0;padding:8px 12px;border-radius:7px;font-weight:700;min-height:40px;cursor:pointer;">👁️ Ver cuadre</button>' +
         (pscPuedeReabrirCuadre() ?
           '<button type="button" data-psc-cuadre-accion="reabrir" data-psc-cuadre-id="' + String(c.id).replace(/&/g, '&amp;').replace(/\"/g, '&quot;').replace(/</g, '&lt;') + '" style="background:#0f766e;color:#fff;border:0;padding:8px 11px;border-radius:7px;font-weight:700;min-height:40px;cursor:pointer;">↻ Reabrir cuadre</button>' +
           '<button type="button" data-psc-cuadre-accion="editar" data-psc-cuadre-id="' + String(c.id).replace(/&/g, '&amp;').replace(/\"/g, '&quot;').replace(/</g, '&lt;') + '" style="background:#d97706;color:#fff;border:0;padding:8px 11px;border-radius:7px;font-weight:700;min-height:40px;cursor:pointer;">✏️ Editar datos</button>' : '') +
@@ -14219,6 +14220,7 @@ async function editarDatosCuadreRecibido(event, id) {
 
 // Exponer explícitamente los controladores usados por los botones inline de Cuadres Recibidos.
 window.reabrirCuadreRecibido = reabrirCuadreRecibido;
+window.verDetalleCuadre = verDetalleCuadre;
 window.editarDatosCuadreRecibido = editarDatosCuadreRecibido;
 
 // Delegación de eventos: evita que los botones dinámicos dependan de onclick inline.
@@ -14235,6 +14237,8 @@ if (!window._pscCuadresRecibidosClickBound) {
       window.reabrirCuadreRecibido(ev, id);
     } else if (accion === 'editar' && typeof window.editarDatosCuadreRecibido === 'function') {
       window.editarDatosCuadreRecibido(ev, id);
+    } else if (accion === 'ver' && typeof window.verDetalleCuadre === 'function') {
+      window.verDetalleCuadre(id);
     } else {
       alert('No se pudo cargar la acción del cuadre. Actualiza la página e inténtalo de nuevo.');
     }
