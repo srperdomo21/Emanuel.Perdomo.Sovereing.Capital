@@ -14542,22 +14542,22 @@ function generarMiniContrato(prestamoId, esRenovacion = false, saldoAnterior = 0
 
   if (tieneDescuentos) {
     html += `
-      <div class="ticket-row"><span>${esRenovacion ? 'NUEVO PRÉSTAMO' : 'MONTO DEL PRÉSTAMO'}</span><span>RD$ ${montoPrestado}</span></div>
-      ${esRenovacion ? `<div class="ticket-row"><span>SALDO ANTERIOR DESCONTADO</span><span>RD$ ${saldoAntStr}</span></div>` : ''}
-      <div class="ticket-row"><span>GASTO DE CIERRE</span><span>RD$ ${gastoCierreStr}</span></div>
-      <div class="ticket-neto"><span>NETO ENTREGADO</span><strong>RD$ ${montoEntregado}</strong></div>
+      <div class="ticket-row"><span>${esRenovacion ? 'NUEVO PRÉSTAMO' : 'MONTO DEL PRÉSTAMO'}</span><span>RD$&nbsp;${montoPrestado}</span></div>
+      ${esRenovacion ? `<div class="ticket-row"><span>SALDO ANTERIOR DESCONTADO</span><span>RD$&nbsp;${saldoAntStr}</span></div>` : ''}
+      <div class="ticket-row"><span>GASTO DE CIERRE</span><span>RD$&nbsp;${gastoCierreStr}</span></div>
+      <div class="ticket-neto"><span>NETO ENTREGADO</span><strong>RD$&nbsp;${montoEntregado}</strong></div>
     `;
   } else {
     html += `
-      <div class="ticket-row"><span>MONTO PRESTADO</span><span>RD$ ${montoPrestado}</span></div>
+      <div class="ticket-row"><span>MONTO PRESTADO</span><span>RD$&nbsp;${montoPrestado}</span></div>
     `;
   }
 
   html += `
     <div class="ticket-section-title">CONDICIONES Y FECHAS</div>
     <div class="ticket-row"><span>PLAZO</span><span>${cantidadCuotas} SEMANAS</span></div>
-    <div class="ticket-row"><span>CUOTA SEMANAL</span><span>RD$ ${montoCuota}</span></div>
-    <div class="ticket-row"><span>TOTAL A PAGAR</span><span>RD$ ${totalPagar}</span></div>
+    <div class="ticket-row"><span>CUOTA SEMANAL</span><span>RD$&nbsp;${montoCuota}</span></div>
+    <div class="ticket-row"><span>TOTAL A PAGAR</span><span>RD$&nbsp;${totalPagar}</span></div>
     <div class="ticket-row"><span>FECHA DE INICIO</span><span>${fechaInicio}</span></div>
     <div class="ticket-row"><span>FECHA DE TÉRMINO</span><span>${fechaTermino}</span></div>
     <div class="ticket-divider"></div>
