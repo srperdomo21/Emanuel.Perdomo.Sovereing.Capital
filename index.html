@@ -202,6 +202,8 @@ function actualizarResumenReportes() {
 
 async function realizarCierreCaja() {
   const fechaHoy = new Date().toLocaleDateString('es-DO');
+  const saludoFestivo = (window.pscFestividadActual && window.pscFestividadActual.saludo) ? window.pscFestividadActual.saludo : ''; 
+  const saludoFestivoHTML = saludoFestivo ? `<div class="ticket-festive-greeting" style="text-align:center;font-weight:900;color:#166534;border-top:2px dashed #b68b24;border-bottom:2px dashed #b68b24;padding:8px 4px;margin:8px 0;font-size:12px;">${saludoFestivo}</div>` : '';
   if (!confirm(`¿Deseas efectuar el cierre de caja y consolidación del día ${fechaHoy}?`)) return;
 
   try {
@@ -14879,12 +14881,13 @@ function generarMiniContrato(prestamoId, esRenovacion = false, saldoAnterior = 0
   let html = `
     <div class="ticket-header">
       <img class="ticket-brand-logo" src="${logoContratoSrc}" alt="Logo de ${nombreEmpresa}" onerror="this.onerror=null;this.src='Logosv.png'">
-      <div class="ticket-xmas-ornament" style="font-size:17px;letter-spacing:2px;color:#166534;font-weight:900;">🎄 ✨ 🎁 ✨ 🎄</div>
+      ${saludoFestivoHTML}
       <h2>${titulo}</h2>
       <p>${nombreEmpresa}</p>
       <p>Tel: ${telefonoEmpresa} &nbsp; | &nbsp; Fecha: ${fechaHoy}</p>
       <p style="font-size:9px;letter-spacing:1.2px;">DOCUMENTO OFICIAL</p>
     </div>
+    ${saludoFestivoHTML}
     <div class="ticket-section-title">INFORMACIÓN DEL CLIENTE</div>
     <div class="ticket-row"><span>CLIENTE</span><span>${cliente.nombre.toUpperCase()}</span></div>
     <div class="ticket-row"><span>CÉDULA</span><span>${cliente.cedula || 'No disponible'}</span></div>
@@ -14941,13 +14944,12 @@ function generarMiniContrato(prestamoId, esRenovacion = false, saldoAnterior = 0
     `💳 *Total a Pagar:* ${totalPagar}\n` +
     `📅 *Inicio:* ${fechaInicio}\n` +
     `📅 *Término:* ${fechaTermino}\n\n` +
-    `_Me comprometo a pagar en las fechas establecidas._`;
+    `_Me comprometo a pagar en las fechas establecidas._` + (saludoFestivo ? `\n\n🎉 *${saludoFestivo}*` : '');
 
 
       // Texto plano para Bluetooth
     textoTicketBluetooth = `
-* * * FELIZ NAVIDAD * * *
-${nombreEmpresa.toUpperCase()}
+${saludoFestivo ? '* * * ' + saludoFestivo.toUpperCase() + ' * * *\n' : ''}${nombreEmpresa.toUpperCase()}
 ${titulo}
 --------------------------------------------------
 * * * PERDOMO SOVEREIGN CAPITAL * * *
@@ -14983,8 +14985,7 @@ EL INCUMPLIMIENTO GENERARA LA MORA CORRESPONDIENTE.
 --------------------------------------------------
 Firma del Cliente:
 
-* * * FELICES FIESTAS * * *
-PERDOMO SOVEREIGN CAPITAL
+${saludoFestivo ? '* * * ' + saludoFestivo.toUpperCase() + ' * * *\n' : ''}PERDOMO SOVEREIGN CAPITAL
 
 `;
 
@@ -18827,7 +18828,7 @@ window.pscSaasRechazarPago=async function(id){var note=prompt('Motivo del rechaz
  'use strict';
  var body=document.body;
  var classes=['navidad','anonuevo','reyes','patria','independencia','carnaval','amor','semana-santa','efemeride'];
- function clean(){body.classList.remove('psc-season-active');classes.forEach(function(x){body.classList.remove('psc-season-'+x)})}
+ function clean(){body.classList.remove('psc-season-active');classes.forEach(function(x){body.classList.remove('psc-season-'+x)});window.pscFestividadActual=null}
  function dateAt(y,m,d){return new Date(y,m-1,d,12,0,0,0)}
  function same(a,b){return a.getFullYear()===b.getFullYear()&&a.getMonth()===b.getMonth()&&a.getDate()===b.getDate()}
  function easter(y){
@@ -18837,7 +18838,7 @@ window.pscSaasRechazarPago=async function(id){var note=prompt('Motivo del rechaz
  function shift(d,n){var x=new Date(d);x.setDate(x.getDate()+n);return x}
  function lastSunday(y,m){var d=dateAt(y,m+1,0);d.setDate(d.getDate()-d.getDay());return d}
  function apply(key,title,subtitle,emoji){
-  clean();body.classList.add('psc-season-active','psc-season-'+key);
+  clean();window.pscFestividadActual={key:key,titulo:title,subtitulo:subtitle||'',emoji:emoji||'🎉',saludo:(emoji||'🎉')+' ¡FELIZ '+String(title||'').toLocaleUpperCase('es-DO')+'!'};body.classList.add('psc-season-active','psc-season-'+key);
   var t=document.getElementById('pscSeasonalTitle'),sub=document.getElementById('pscSeasonalSubtitle'),bar=document.getElementById('pscSeasonalBanner');
   if(t)t.textContent=emoji+' '+title+' '+emoji;if(sub)sub.textContent=subtitle||'PERDOMO SOVEREIGN CAPITAL';if(bar)bar.classList.add('psc-season-pulse');
  }
