@@ -2026,6 +2026,8 @@ body.psc-client-profile-active > nav.no-print{display:none!important}
       
       <button class="sidebar-btn" onclick="showTabFromMenu('cobrosGeneralesTab')">💰 Cobros Generales</button>
       <button class="sidebar-btn" onclick="showTabFromMenu('mapaTab')">🗺️ Mapa y Seguimiento</button>
+ <button class="sidebar-btn solo-admin-emp" onclick="pscAbrirContabilidad()">📊 Contabilidad Inteligente</button>
+ <button class="sidebar-btn" onclick="pscAbrirGestionCalle()">🏍️ GPS y Trabajo de Calle</button>
       <hr style="border:0; border-top:1px solid var(--border); margin:5px 0;">
       <button class="sidebar-btn" onclick="abrirAyudaWhatsApp()" style="background:#25d366; color:white; font-weight:700;">🆘 Ayuda / Soporte WhatsApp</button>
       
@@ -18605,5 +18607,111 @@ window.pscSaasRechazarPago=async function(id){var note=prompt('Motivo del rechaz
   if(typeof oldShow==='function'){window.pscMostrarDatosCliente=function(data){const r=oldShow(data);const b=$('pscDepositosOfficeButton');if(b)b.style.display='none';return r;};}
 })();
 </script>
+
+<div id="pscContabilidadTab" class="tab-content" style="padding:12px">
+ <div class="card"><h3 style="color:var(--primary)">📊 Contabilidad Inteligente</h3>
+ <p>Control de capital, cartera, cobros, gastos y resultado estimado de esta empresa.</p>
+ <div id="pscContaAviso" style="margin:10px 0;padding:10px;background:#fff7ed;color:#9a3412;border-radius:8px">Cargando...</div>
+ <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:8px">
+ <div class="metric-item">Capital neto registrado<strong id="pscContaCapital">RD$ 0.00</strong></div>
+ <div class="metric-item">Caja estimada<strong id="pscContaCaja">RD$ 0.00</strong></div>
+ <div class="metric-item">Cartera pendiente<strong id="pscContaCartera">RD$ 0.00</strong></div>
+ <div class="metric-item">Desembolsado<strong id="pscContaPrestado">RD$ 0.00</strong></div>
+ <div class="metric-item">Interés y mora estimados<strong id="pscContaIngreso">RD$ 0.00</strong></div>
+ <div class="metric-item">Ganancia estimada<strong id="pscContaGanancia">RD$ 0.00</strong></div></div>
+ <h4 style="margin-top:15px">Resumen del mes</h4>
+ <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px">
+ <div class="metric-item">Cobros<strong id="pscContaCobrosMes">RD$ 0.00</strong></div>
+ <div class="metric-item">Gastos<strong id="pscContaGastosMes">RD$ 0.00</strong></div>
+ <div class="metric-item">Préstamos nuevos<strong id="pscContaPrestamosMes">RD$ 0.00</strong></div>
+ <div class="metric-item">Ganancia mes<strong id="pscContaGananciaMes">RD$ 0.00</strong></div></div>
+ <p style="font-size:.75rem;color:var(--text-muted);margin-top:10px">La ganancia es estimada: cada pago se distribuye proporcionalmente entre capital e interés, y se suma la mora registrada. No sustituye la contabilidad fiscal.</p></div>
+ <div class="card"><h3>➕ Registrar capital</h3><form onsubmit="pscGuardarMovimientoCapital(event)">
+ <div class="form-row"><div class="form-group"><label>Tipo</label><select id="pscMovTipo"><option value="aporte">Aporte / Capital inicial</option><option value="retiro">Retiro</option></select></div>
+ <div class="form-group"><label>Monto RD$</label><input id="pscMovMonto" type="number" min=".01" step=".01" required></div></div>
+ <div class="form-group"><label>Descripción</label><input id="pscMovDescripcion" maxlength="180" required placeholder="Ej. Capital inicial"></div>
+ <button class="btn btn-success" type="submit">Guardar movimiento</button></form>
+ <h4>Últimos movimientos</h4><div id="pscListaMovCapital">Cargando...</div></div>
+</div>
+<div id="pscGestionCalleTab" class="tab-content" style="padding:12px">
+ <div class="card"><h3 style="color:var(--primary)">🏍️ GPS y automatización del trabajo de calle</h3>
+ <p>Agenda de clientes con saldo, navegación y registro del resultado de cada visita.</p>
+ <div style="display:flex;gap:8px;flex-wrap:wrap;margin:10px 0">
+ <button class="btn btn-success btn-sm" onclick="pscCargarAgendaCalle()">Actualizar agenda</button>
+ <button class="btn btn-secondary btn-sm" onclick="pscAbrirMapaExistente()">Ver mapa en vivo</button>
+ <button id="pscBtnIniciarGPS" class="btn btn-primary btn-sm" onclick="pscIniciarGPSCalle()" style="display:none">Activar GPS</button>
+ <button id="pscBtnDetenerGPS" class="btn btn-secondary btn-sm" onclick="pscDetenerGPSCalle()" style="display:none">Detener GPS</button></div>
+ <div id="pscGpsCalleEstado" style="padding:9px;background:#eff6ff;color:#1e40af;border-radius:8px">El seguimiento requiere permiso de ubicación y mantener el sistema activo.</div>
+ <p>Clientes pendientes: <b id="pscCallePendientes">0</b> · Visitas hoy: <b id="pscCalleVisitas">0</b></p>
+ <div id="pscRutaGoogleWrap"></div><h4>Clientes por visitar</h4><div id="pscAgendaCalle">Cargando agenda...</div></div>
+ <div class="card"><h3>📝 Historial de visitas</h3><div id="pscHistorialVisitas">Cargando...</div></div>
+</div>
+<script id="pscContabilidadInteligenteV1">
+(function(){
+ function sb(){return window.pscSupabaseClient||window.supabase||null}
+ function eid(){try{if(typeof empresaIdActual!=='undefined'&&empresaIdActual)return empresaIdActual;return (JSON.parse(localStorage.getItem('psc_sesion')||'{}')).empresa_id||null}catch(e){return null}}
+ function role(){try{return String(typeof rolUsuarioActual!=='undefined'?rolUsuarioActual:(JSON.parse(localStorage.getItem('psc_sesion')||'{}').rol||'')).toLowerCase()}catch(e){return ''}}
+ function office(){return ['superadmin','admin','administrador','empleado'].includes(role())}
+ function money(n){return 'RD$ '+(Number(n)||0).toLocaleString('es-DO',{minimumFractionDigits:2,maximumFractionDigits:2})}
+ function dt(x){if(x.timestamp){var t=Number(x.timestamp);if(Number.isFinite(t))return new Date(t>9999999999?t:t*1000)}var d=new Date(x.fecha||x.fechaOperacion||x.created_at||'');return isNaN(d)?null:d}
+ function thisMonth(d){var n=new Date();return d&&d.getMonth()===n.getMonth()&&d.getFullYear()===n.getFullYear()}
+ window.pscAbrirContabilidad=function(){if(!office()){alert('Módulo exclusivo de oficina');return}showTabFromMenu('pscContabilidadTab');window.pscCargarContabilidad()}
+ window.pscCargarContabilidad=async function(){
+  var el=document.getElementById('pscContaAviso'),id=eid(),c=sb();if(!id||!c){el.textContent='Sesión o conexión no disponible';return}if(!office()){el.textContent='Acceso exclusivo de oficina';return}
+  try{
+   el.textContent='Actualizando cifras...';
+   var names=['prestamos','cobros','gastos','psc_movimientos_capital'];
+   var rs=await Promise.all(names.map(function(n){return c.from(n).select('*').eq('empresa_id',id)}));
+   rs.forEach(function(r){if(r.error)throw r.error});
+   var ps=rs[0].data||[],cs=rs[1].data||[],gs=rs[2].data||[],ms=rs[3].data||[],map={};
+   ps.forEach(function(p){map[String(p.id)]=p});
+   var principal=0,interest=0,mora=0,paidMonth=0,profitMonth=0;
+   cs.forEach(function(x){var p=map[String(x.prestamoId)],v=Number(x.monto)||0,m=Number(x.mora)||0,b=Math.max(0,v-m),r=p&&Number(p.totalPagar)>0?Math.min(1,Math.max(0,(Number(p.monto)||0)/Number(p.totalPagar))):0;principal+=b*r;interest+=b*(1-r);mora+=m;var d=dt(x);if(thisMonth(d)){paidMonth+=v;profitMonth+=b*(1-r)+m}});
+   var ap=0,re=0;ms.forEach(function(x){if(x.tipo==='aporte')ap+=Number(x.monto)||0;if(x.tipo==='retiro')re+=Number(x.monto)||0});
+   var dis=ps.reduce(function(a,p){return a+(Number(p.montoNeto)||Number(p.monto)||0)},0),bal=ps.reduce(function(a,p){return a+Math.max(0,Number(p.balancePendiente)||0)},0);
+   var paid=cs.reduce(function(a,x){return a+(Number(x.monto)||0)},0),exp=gs.reduce(function(a,x){return a+(Number(x.monto)||0)},0),expM=0,disM=0;
+   gs.forEach(function(x){if(thisMonth(dt(x)))expM+=Number(x.monto)||0});ps.forEach(function(x){if(thisMonth(dt(x)))disM+=Number(x.montoNeto)||Number(x.monto)||0});
+   var fmt=function(k,v){var n=document.getElementById(k);if(n)n.textContent=money(v)};
+   fmt('pscContaCapital',ap-re);fmt('pscContaCaja',ap-re+paid-dis-exp);fmt('pscContaCartera',bal);fmt('pscContaPrestado',dis);fmt('pscContaIngreso',interest+mora);fmt('pscContaGanancia',interest+mora-exp);fmt('pscContaCobrosMes',paidMonth);fmt('pscContaGastosMes',expM);fmt('pscContaPrestamosMes',disM);fmt('pscContaGananciaMes',profitMonth-expM);
+   el.textContent=ms.length?'Cifras calculadas. Si la empresa tenía capital antes de usar este módulo, registra ese saldo como aporte inicial.':'Registra primero el capital actual como aporte inicial. Sin ese dato, la caja estimada no representa el efectivo real.';
+   var list=document.getElementById('pscListaMovCapital');list.innerHTML=ms.length?ms.slice().sort(function(a,b){return new Date(b.fecha)-new Date(a.fecha)}).slice(0,12).map(function(x){return '<div style="padding:8px;border-bottom:1px solid var(--border)"><b>'+(x.tipo==='aporte'?'Aporte':'Retiro')+'</b> · '+money(x.monto)+'<br><small>'+String(x.descripcion||'')+' · '+new Date(x.fecha).toLocaleString('es-DO')+'</small></div>'}).join(''):'No hay movimientos registrados';
+  }catch(e){console.error(e);el.textContent='Error cargando contabilidad: '+(e.message||e)}
+ };
+ window.pscGuardarMovimientoCapital=async function(ev){
+  ev.preventDefault();var c=sb(),id=eid(),m=Number(document.getElementById('pscMovMonto').value),t=document.getElementById('pscMovTipo').value,d=document.getElementById('pscMovDescripcion').value.trim();
+  if(!office()||!c||!id||m<=0||!d){alert('Completa los datos y verifica tu acceso de oficina');return}
+  try{var u=await c.auth.getUser();if(u.error)throw u.error;var r=await c.from('psc_movimientos_capital').insert([{empresa_id:id,tipo:t,monto:m,descripcion:d,creado_por:u.data.user?u.data.user.id:null,creado_por_nombre:(typeof nombreUsuarioActual!=='undefined'?nombreUsuarioActual:'Oficina')}]);if(r.error)throw r.error;document.getElementById('pscMovMonto').value='';document.getElementById('pscMovDescripcion').value='';await window.pscCargarContabilidad();alert('Movimiento guardado')}catch(e){alert('No se pudo guardar: '+(e.message||e))}
+ };
+ function pos(){try{if(typeof gpsUltimaPosicion!=='undefined'&&gpsUltimaPosicion.lat&&gpsUltimaPosicion.lng)return {lat:Number(gpsUltimaPosicion.lat),lng:Number(gpsUltimaPosicion.lng)}}catch(e){}return null}
+ function dist(a,b){var r=6371000,k=Math.PI/180,d1=(b.lat-a.lat)*k,d2=(b.lng-a.lng)*k,z=Math.sin(d1/2)**2+Math.cos(a.lat*k)*Math.cos(b.lat*k)*Math.sin(d2/2)**2;return 2*r*Math.atan2(Math.sqrt(z),Math.sqrt(1-z))}
+ window.pscAbrirGestionCalle=function(){showTabFromMenu('pscGestionCalleTab');window.pscCargarAgendaCalle();if(role()==='cobrador'){document.getElementById('pscBtnIniciarGPS').style.display='inline-block';document.getElementById('pscBtnDetenerGPS').style.display='inline-block'}}
+ window.pscAbrirMapaExistente=function(){showTabFromMenu('mapaTab');if(typeof actualizarMapaCompleto==='function')setTimeout(actualizarMapaCompleto,250)}
+ window.pscIniciarGPSCalle=function(){if(typeof iniciarSeguimientoGPSSiCobrador==='function')iniciarSeguimientoGPSSiCobrador();document.getElementById('pscGpsCalleEstado').textContent='GPS solicitado. Mantén la aplicación abierta y permite la ubicación.'}
+ window.pscDetenerGPSCalle=function(){if(typeof detenerSeguimientoGPS==='function')detenerSeguimientoGPS();document.getElementById('pscGpsCalleEstado').textContent='Seguimiento detenido.'}
+ window.pscCargarAgendaCalle=async function(){
+  var host=document.getElementById('pscAgendaCalle'),id=eid(),c=sb();if(!host||!id||!c){if(host)host.textContent='Sesión no disponible';return}
+  try{
+   var q=await c.from('psc_visitas_calle').select('*').eq('empresa_id',id).order('visitado_en',{ascending:false}).limit(30);if(q.error)throw q.error;
+   var visits=q.data||[],today=new Date();today.setHours(0,0,0,0);document.getElementById('pscCalleVisitas').textContent=String(visits.filter(function(v){return new Date(v.visitado_en)>=today}).length);
+   var clients=typeof clientesDB!=='undefined'?clientesDB:[],loans=typeof prestamosDB!=='undefined'?prestamosDB:[],isCollector=role()==='cobrador',zone=typeof zonaUsuarioActual!=='undefined'?String(zonaUsuarioActual):'',seen={},items=[];
+   loans.forEach(function(p){if(!(Number(p.balancePendiente)>0))return;var x=clients.find(function(y){return String(y.id)===String(p.clienteId)});if(!x||x.lat==null||x.lng==null)return;if(isCollector&&zone&&String(x.zona||'')!==zone&&String(x.zonaNombre||'')!==zone)return;var key=String(x.id);if(seen[key])return;seen[key]=1;items.push({c:x,p:p,lat:Number(x.lat),lng:Number(x.lng)})});
+   var current=pos();if(current)items.sort(function(a,b){return dist(current,a)-dist(current,b)});else items.sort(function(a,b){return String(a.c.nombre||'').localeCompare(String(b.c.nombre||''))});
+   document.getElementById('pscCallePendientes').textContent=String(items.length);
+   if(!items.length){host.textContent='No hay clientes con saldo y coordenadas GPS guardadas.';document.getElementById('pscRutaGoogleWrap').innerHTML=''}else{
+    host.innerHTML=items.map(function(x,i){var url='https://www.google.com/maps/dir/?api=1&destination='+encodeURIComponent(x.lat+','+x.lng)+'&travelmode=driving';return '<div style="padding:9px 0;border-bottom:1px solid var(--border)"><b>'+(i+1)+'. '+String(x.c.nombre||x.p.clienteNombre||'Cliente')+'</b><br><small>Saldo: '+money(x.p.balancePendiente)+' · '+String(x.c.zona||'Sin zona')+'</small><br><a class="btn btn-sm btn-secondary" style="display:inline-block;text-decoration:none;width:auto;margin-top:5px" target="_blank" rel="noopener" href="'+url+'">Navegar</a> <button class="btn btn-sm btn-success" style="width:auto" onclick="pscAbrirRegistroVisita('+Number(x.c.id)+','+Number(x.p.id)+')">Registrar visita</button></div>'}).join('');
+    var coords=items.slice(0,9).map(function(x){return x.lat+','+x.lng}),origin=current?current.lat+','+current.lng:coords.shift(),dest=coords.pop()||origin,wp=coords.length?'&waypoints='+encodeURIComponent(coords.join('|')):'';var route='https://www.google.com/maps/dir/?api=1&origin='+encodeURIComponent(origin)+'&destination='+encodeURIComponent(dest)+wp+'&travelmode=driving';document.getElementById('pscRutaGoogleWrap').innerHTML='<a class="btn btn-primary" style="display:inline-block;text-decoration:none;width:auto;margin:8px 0" target="_blank" rel="noopener" href="'+route+'">Abrir ruta sugerida en Google Maps</a>';
+   }
+   document.getElementById('pscHistorialVisitas').innerHTML=visits.length?visits.map(function(v){return '<div style="padding:7px 0;border-bottom:1px solid var(--border)"><b>'+String(v.cobrador_nombre||'Cobrador')+'</b> · '+String(v.estado||'')+'<br><small>'+new Date(v.visitado_en).toLocaleString('es-DO')+' · '+String(v.nota||'')+'</small></div>'}).join(''):'No hay visitas registradas';
+  }catch(e){host.textContent='No se pudo cargar: '+(e.message||e)}
+ };
+ window.pscAbrirRegistroVisita=function(cid,pid){
+  var answer=prompt('Resultado de la visita: 1 pagó, 2 prometió pagar, 3 no estaba, 4 no pagó, 5 dirección incorrecta','1'),states={'1':'pagado','2':'promesa_pago','3':'no_estaba','4':'no_pago','5':'direccion_incorrecta'};if(!states[answer])return;
+  var note=prompt('Nota opcional de la visita','')||'';
+  var save=async function(location){try{var c=sb(),u=await c.auth.getUser();if(u.error)throw u.error;if(!u.data.user)throw new Error('Sesión de Supabase no autenticada');var row={empresa_id:eid(),cliente_id:cid,prestamo_id:pid,auth_user_id:u.data.user.id,cobrador_nombre:(typeof nombreUsuarioActual!=='undefined'?nombreUsuarioActual:'Usuario'),estado:states[answer],nota:note,lat:location?location.lat:null,lng:location?location.lng:null};var r=await c.from('psc_visitas_calle').insert([row]);if(r.error)throw r.error;alert('Visita registrada');window.pscCargarAgendaCalle()}catch(e){alert('No se pudo registrar: '+(e.message||e))}};
+  if(navigator.geolocation)navigator.geolocation.getCurrentPosition(function(p){save({lat:p.coords.latitude,lng:p.coords.longitude})},function(){save(null)},{enableHighAccuracy:true,timeout:9000,maximumAge:15000});else save(null)
+ };
+})();
+</script>
+
 </body>
 </html>
