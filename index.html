@@ -18781,9 +18781,10 @@ window.pscSaasRechazarPago=async function(id){var note=prompt('Motivo del rechaz
   if(today>=palm&&today<=e){apply('semana-santa','Semana Santa','Conmemoración de Domingo de Ramos a Domingo de Resurrección · '+goodFriday.toLocaleDateString('es-DO')+' Viernes Santo','✝️');return}
   if(m===2){apply('carnaval','Carnaval Dominicano','Febrero · Mes de carnaval y cultura dominicana','🎭');return}
   if(m===5&&d===1){apply('efemeride','Día Internacional del Trabajo','1 de mayo','🛠️');return}
-  if(m===5&&same(today,lastSunday(y,5))){apply('efemeride','Día de las Madres','Último domingo de mayo · República Dominicana','💐');return}
+  var diaMadres=lastSunday(y,5),diaPadres=lastSunday(y,7);
+  if(today>=shift(diaMadres,-7)&&today<=shift(diaMadres,1)){apply('efemeride','Día de las Madres','Decoración especial · desde una semana antes hasta el lunes siguiente','💐');return}
+  if(today>=shift(diaPadres,-7)&&today<=shift(diaPadres,1)){apply('efemeride','Día de los Padres','Decoración especial · desde una semana antes hasta el lunes siguiente','👔');return}
   if(m===6&&same(today,corpus)){apply('efemeride','Corpus Christi','Festividad religiosa · fecha móvil','🕊️');return}
-  if(m===7&&same(today,lastSunday(y,7))){apply('efemeride','Día de los Padres','Último domingo de julio · República Dominicana','👔');return}
   if(m===8&&d===16){apply('independencia','Día de la Restauración','16 de agosto de 1863','🇩🇴');return}
   if(m===9&&d===24){apply('efemeride','Día de Nuestra Señora de las Mercedes','24 de septiembre','🇩🇴');return}
   if(m===11&&d===6){apply('independencia','Día de la Constitución','6 de noviembre','📜');return}
