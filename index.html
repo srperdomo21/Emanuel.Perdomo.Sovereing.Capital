@@ -2171,6 +2171,10 @@ body.psc-season-navidad #modalMiniContrato .ticket-brand-logo{border:2px solid #
         <span id="badgeSyncStatus" style="font-size:0.75rem; font-weight:700; color: #16a34a;">☁️ Sincronizado</span>
       </div>
 
+      <button id="btnPscCargarDatos" onclick="pscCargarDatosActualizados()" style="display:flex;align-items:center;justify-content:space-between;gap:8px;background:#eff6ff;border:1px solid #bfdbfe;color:#1e40af;padding:9px 10px;border-radius:8px;cursor:pointer;width:100%;font-weight:700;">
+        <span>🔄 Cargar datos y actualizaciones</span><span aria-hidden="true">↻</span>
+      </button>
+
       <hr style="border: 0; border-top: 1px solid var(--border); margin: 0;">
 
       <!-- Modo Oscuro -->
@@ -4677,6 +4681,7 @@ const resultados = resultadosRaw.map((r, i) => {
     // Refrescar interfaz
     if (typeof rolUsuarioActual !== 'undefined' && rolUsuarioActual !== '') {
       if (typeof refrescarTodaLaInterfaz === 'function') refrescarTodaLaInterfaz();
+      if (typeof cargarSelectClientes === 'function') cargarSelectClientes();
     }
 
     if (typeof inicializarRealtime === 'function') inicializarRealtime();
@@ -10012,12 +10017,39 @@ window.ocultarFormularioCliente = ocultarFormularioCliente;
 
     function cargarSelectClientes() {
       var select = document.getElementById('pClienteSelect');
-      select.innerHTML = '<option value="">-- Seleccionar --</option>';
-      clientesDB.forEach(function(c) {
-        if (rolUsuarioActual === 'cobrador' && c.zona !== zonaUsuarioActual) return;
-        var apodoTxt = c.apodo ? ' ("' + c.apodo + '")' : '';
-        select.innerHTML += '<option value="' + c.id + '">' + c.nombre + apodoTxt + ' (' + c.cedula + ')</option>';
+      if (!select) return;
+      var seleccionado = String(select.value || '');
+      var normalizar = function(v) {
+        return String(v == null ? '' : v).trim().normalize('NFD').replace(/[\\u0300-\\u036f]/g, '').toLowerCase();
+      };
+      var esCobrador = normalizar(rolUsuarioActual) === 'cobrador';
+      var zonaActual = normalizar(zonaUsuarioActual);
+      var lista = Array.isArray(clientesDB) ? clientesDB : [];
+      var fragmento = document.createDocumentFragment();
+      var inicial = document.createElement('option');
+      inicial.value = '';
+      inicial.textContent = lista.length ? '-- Seleccionar cliente --' : '-- No hay clientes cargados --';
+      fragmento.appendChild(inicial);
+      var visibles = 0;
+      lista.forEach(function(c) {
+        if (!c || c.id == null) return;
+        var zonaCliente = normalizar(c.zona || c.zonaNombre || '');
+        if (esCobrador && (!zonaActual || zonaCliente !== zonaActual)) return;
+        var option = document.createElement('option');
+        option.value = String(c.id);
+        option.textContent = String(c.nombre || 'Cliente sin nombre') +
+          (c.apodo ? ' ("' + String(c.apodo) + '")' : '') +
+          (c.cedula ? ' (' + String(c.cedula) + ')' : '');
+        fragmento.appendChild(option);
+        visibles++;
       });
+      select.replaceChildren(fragmento);
+      if (seleccionado && Array.from(select.options).some(function(o) { return o.value === seleccionado; })) {
+        select.value = seleccionado;
+      }
+      if (esCobrador && visibles === 0 && lista.length) {
+        inicial.textContent = '-- No hay clientes asignados a tu zona --';
+      }
       fotoConfirmacionTemporal = "";
     }
 
@@ -12109,6 +12141,11 @@ if ('serviceWorker' in navigator) {
   window.addEventListener('load', function() {
     navigator.serviceWorker.register('./sw.js', { updateViaCache: 'none' }).then(function(reg) {
       console.log('✅ Service Worker registrado correctamente.');
+      // Comprueba la versión publicada sin bloquear el uso normal de la aplicación.
+      if (navigator.onLine) reg.update().catch(function(err) { console.warn('Comprobación de actualización:', err); });
+      document.addEventListener('visibilitychange', function() {
+        if (!document.hidden && navigator.onLine) reg.update().catch(function(err) { console.warn('Actualización al volver a la app:', err); });
+      });
     }).catch(function(err) {
       console.warn('⚠️ Error al registrar Service Worker:', err);
     });
@@ -14730,6 +14767,39 @@ function guardarGastoCobrador(e) {
 
 
 
+
+// Actualización manual segura: sincroniza la empresa activa y solicita la versión web más reciente.
+async function pscCargarDatosActualizados() {
+  var boton = document.getElementById('btnPscCargarDatos');
+  if (window.pscCargandoActualizacion) return;
+  var activo = document.activeElement;
+  var dentroDeFormulario = activo && activo.closest && activo.closest('.tab-content.active') &&
+    /^(INPUT|TEXTAREA|SELECT)$/.test(activo.tagName) && String(activo.value || '').trim() !== '';
+  if (dentroDeFormulario && !confirm('Hay un campo en edición. Al continuar se recargará la aplicación y podrías perder ese dato que aún no has guardado. ¿Deseas continuar?')) return;
+  window.pscCargandoActualizacion = true;
+  if (boton) { boton.disabled = true; boton.innerHTML = '<span>⏳ Actualizando...</span>'; }
+  try {
+    if (!navigator.onLine) throw new Error('No hay conexión a Internet. Conéctate e inténtalo de nuevo.');
+    if (typeof sincronizarConNube === 'function') await sincronizarConNube();
+    if (typeof cargarSelectClientes === 'function') cargarSelectClientes();
+    var registro = null;
+    if ('serviceWorker' in navigator) {
+      registro = await navigator.serviceWorker.getRegistration('./');
+      if (registro) {
+        await registro.update();
+        if (registro.waiting) registro.waiting.postMessage({ type: 'SKIP_WAITING' });
+      }
+    }
+    alert('Datos sincronizados. La aplicación se recargará para aplicar la versión web más reciente. Tus clientes, préstamos y cobros guardados no se borran.');
+    window.location.reload();
+  } catch (error) {
+    console.error('Error al cargar datos y actualizaciones:', error);
+    alert('No se pudo completar la actualización: ' + (error && error.message ? error.message : error) + '. Los datos guardados en este dispositivo se conservan.');
+    window.pscCargandoActualizacion = false;
+    if (boton) { boton.disabled = false; boton.innerHTML = '<span>🔄 Cargar datos y actualizaciones</span><span aria-hidden="true">↻</span>'; }
+  }
+}
+window.pscCargarDatosActualizados = pscCargarDatosActualizados;
 
 // Función para abrir y cerrar el menú de ajustes
 function toggleSettingsMenu() {
