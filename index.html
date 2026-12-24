@@ -5076,9 +5076,32 @@ if (headerSpanNombre) {
     }
 
     async function reconectarImpresoraBluetooth(solicitarSeleccion) {
+      // En APK usamos Bluetooth Classic nativo; Web Bluetooth queda solo para navegador compatible.
+      if (window.PSCNativePrinter && window.PSCNativePrinter.isNative) {
+        try {
+          var direccionGuardada = window.PSCNativePrinter.getSavedAddress();
+          if (direccionGuardada) {
+            var listaNativa = await window.PSCNativePrinter.listPaired();
+            var existeNativa = listaNativa.some(function(d) { return d.address === direccionGuardada; });
+            if (existeNativa) {
+              window.pscImpresoraNativaAddress = direccionGuardada;
+              return true;
+            }
+            window.PSCNativePrinter.clear();
+            window.pscImpresoraNativaAddress = '';
+          }
+          if (solicitarSeleccion) {
+            await conectarImpresoraBluetooth();
+            return !!(window.pscImpresoraNativaAddress || window.PSCNativePrinter.getSavedAddress());
+          }
+          return false;
+        } catch (errorNativo) {
+          console.warn('No se pudo recuperar la impresora Bluetooth nativa:', errorNativo);
+          return false;
+        }
+      }
       if (bluetoothCharacteristic && bluetoothDevice && bluetoothDevice.gatt && bluetoothDevice.gatt.connected) return true;
       if (!navigator.bluetooth) return false;
-      // Reutiliza dispositivos que el usuario ya autorizó previamente, sin mostrar otro selector.
       if (typeof navigator.bluetooth.getDevices === 'function') {
         try {
           var autorizados = await navigator.bluetooth.getDevices();
@@ -5102,14 +5125,41 @@ if (headerSpanNombre) {
     }
 
     async function conectarImpresoraBluetooth() {
-      if (!navigator.bluetooth) {
-        alert('Este navegador no permite Web Bluetooth. Usa Chrome actualizado o la versión APK con soporte Bluetooth.');
-        return;
-      }
+      var estado = document.getElementById('estadoBluetoothLbl');
       try {
-        var estado = document.getElementById('estadoBluetoothLbl');
+        if (window.PSCNativePrinter && window.PSCNativePrinter.isNative) {
+          if (estado) { estado.innerText = 'Buscando impresoras emparejadas…'; estado.style.color = 'var(--warning)'; }
+          var dispositivos = await window.PSCNativePrinter.listPaired();
+          if (!dispositivos || !dispositivos.length) {
+            if (estado) { estado.innerText = 'No hay impresoras emparejadas'; estado.style.color = 'var(--danger)'; }
+            alert('Android no encontró impresoras Bluetooth emparejadas. Verifica Ajustes > Bluetooth y vuelve a intentar.');
+            return;
+          }
+          var opciones = dispositivos.map(function(d, i) {
+            return (i + 1) + '. ' + (d.name || 'Impresora Bluetooth') + ' — ' + d.address;
+          }).join('\n');
+          var seleccion = prompt('Selecciona tu impresora Bluetooth emparejada escribiendo su número:\n\n' + opciones, '1');
+          if (seleccion === null) {
+            if (estado) estado.innerText = 'Selección cancelada';
+            return;
+          }
+          var indice = Number(seleccion) - 1;
+          if (!Number.isInteger(indice) || indice < 0 || indice >= dispositivos.length) {
+            alert('Número de impresora no válido.');
+            return;
+          }
+          var elegida = dispositivos[indice];
+          await window.PSCNativePrinter.connect(elegida.address);
+          window.pscImpresoraNativaAddress = elegida.address;
+          if (estado) { estado.innerText = 'Conectada: ' + (elegida.name || elegida.address); estado.style.color = 'var(--success)'; }
+          alert('Impresora emparejada y guardada correctamente: ' + (elegida.name || elegida.address));
+          return;
+        }
+        if (!navigator.bluetooth) {
+          alert('Este navegador no permite Web Bluetooth. Usa Chrome actualizado o la versión APK con soporte Bluetooth nativo.');
+          return;
+        }
         if (estado) { estado.innerText = 'Buscando impresoras…'; estado.style.color = 'var(--warning)'; }
-        // El selector del sistema operativo requiere una acción directa del usuario.
         var device = await navigator.bluetooth.requestDevice({
           acceptAllDevices: true,
           optionalServices: [
@@ -5122,13 +5172,14 @@ if (headerSpanNombre) {
         alert('Impresora Bluetooth conectada correctamente.');
       } catch (error) {
         console.error(error);
-        var estadoError = document.getElementById('estadoBluetoothLbl');
-        if (estadoError) { estadoError.innerText = 'Error / Desconectada'; estadoError.style.color = 'var(--danger)'; }
-        if (error && error.name !== 'NotFoundError') alert('No se pudo conectar la impresora: ' + error.message);
+        if (estado) { estado.innerText = 'Error / Desconectada'; estado.style.color = 'var(--danger)'; }
+        alert('No se pudo conectar la impresora: ' + (error && error.message ? error.message : error));
       }
     }
 
-    function limpiarTextoParaImpresora(texto) {
+    
+
+        function limpiarTextoParaImpresora(texto) {
       if (!texto) return "";
       return texto
         .toString()
@@ -5140,46 +5191,53 @@ if (headerSpanNombre) {
 
     
     async function enviarComandosBluetooth(texto) {
-  try {
-    if (!bluetoothCharacteristic || !bluetoothDevice || !bluetoothDevice.gatt || !bluetoothDevice.gatt.connected) {
-      var reconectada = await reconectarImpresoraBluetooth(false);
-      if (!reconectada) {
-        abrirModalImpresoraBluetooth();
-        alert('No hay una impresora autorizada disponible. Pulsa “Buscar y Conectar Impresora” para elegirla.');
-        return;
-      }
-    }
-    var encoder = new TextEncoder();
-    var contenido = new Uint8Array([0x1B, 0x40, ...encoder.encode(limpiarTextoParaImpresora(texto) + "\n\n\n\n\n")]);
-    // Enviar en paquetes grandes en lugar de esperar 60 ms por cada línea.
-    var tamano = 160;
-    for (var p = 0; p < contenido.length;) {
-      var parte = contenido.slice(p, Math.min(p + tamano, contenido.length));
       try {
-        if (bluetoothCharacteristic.writeValueWithoutResponse) {
-          await bluetoothCharacteristic.writeValueWithoutResponse(parte);
-        } else if (bluetoothCharacteristic.writeValueWithResponse) {
-          await bluetoothCharacteristic.writeValueWithResponse(parte);
-        } else {
-          await bluetoothCharacteristic.writeValue(parte);
+        var encoder = new TextEncoder();
+        if (window.PSCNativePrinter && window.PSCNativePrinter.isNative) {
+          var direccion = window.pscImpresoraNativaAddress || window.PSCNativePrinter.getSavedAddress();
+          if (!direccion) {
+            await conectarImpresoraBluetooth();
+            direccion = window.pscImpresoraNativaAddress || window.PSCNativePrinter.getSavedAddress();
+          }
+          if (!direccion) return;
+          var contenidoNativo = new Uint8Array([0x1B, 0x40, ...encoder.encode(limpiarTextoParaImpresora(String(texto || '').replace(/\\n/g, '\n')) + '\n\n\n\n\n')]);
+          await window.PSCNativePrinter.print(direccion, contenidoNativo);
+          alert('Impresión enviada correctamente a la impresora térmica.');
+          return;
         }
-        p += parte.length;
-        await new Promise(function(resolve) { setTimeout(resolve, 2); });
-      } catch (errorPaquete) {
-        if (tamano > 20) { tamano = 20; continue; }
-        throw errorPaquete;
+        if (!bluetoothCharacteristic || !bluetoothDevice || !bluetoothDevice.gatt || !bluetoothDevice.gatt.connected) {
+          var reconectada = await reconectarImpresoraBluetooth(false);
+          if (!reconectada) {
+            abrirModalImpresoraBluetooth();
+            alert('No hay una impresora autorizada disponible. Pulsa “Buscar y Conectar Impresora” para elegirla.');
+            return;
+          }
+        }
+        var contenido = new Uint8Array([0x1B, 0x40, ...encoder.encode(limpiarTextoParaImpresora(texto) + '\n\n\n\n\n')]);
+        var tamano = 160;
+        for (var p = 0; p < contenido.length;) {
+          var parte = contenido.slice(p, Math.min(p + tamano, contenido.length));
+          try {
+            if (bluetoothCharacteristic.writeValueWithoutResponse) await bluetoothCharacteristic.writeValueWithoutResponse(parte);
+            else if (bluetoothCharacteristic.writeValueWithResponse) await bluetoothCharacteristic.writeValueWithResponse(parte);
+            else await bluetoothCharacteristic.writeValue(parte);
+            p += parte.length;
+            await new Promise(function(resolve) { setTimeout(resolve, 2); });
+          } catch (errorPaquete) {
+            if (tamano > 20) { tamano = 20; continue; }
+            throw errorPaquete;
+          }
+        }
+        alert('Impresión enviada correctamente!');
+      } catch (error) {
+        console.error(error);
+        alert('Error al imprimir por Bluetooth: ' + error.message);
       }
     }
-    alert("Impresion enviada correctamente!");
-  } catch (error) {
-    console.error(error);
-    alert("Error al imprimir por Bluetooth: " + error.message);
-  }
-}
+
     
-    
-    
-    function probarImpresionBluetooth() {
+
+        function probarImpresionBluetooth() {
       var ticketPrueba = 
         "PERDOMO SOVEREIGN CAPITAL\n" +
         "San Francisco de Macoris | Tel: 849-581-9150\n" +
@@ -5194,21 +5252,34 @@ if (headerSpanNombre) {
     }
 
 async function imprimirReciboBluetoothConLogo(texto) {
-  if (!bluetoothCharacteristic || !bluetoothDevice || !bluetoothDevice.gatt || !bluetoothDevice.gatt.connected) {
+  var modoNativo = !!(window.PSCNativePrinter && window.PSCNativePrinter.isNative);
+  var direccionNativa = '';
+  if (modoNativo) {
+    direccionNativa = window.pscImpresoraNativaAddress || window.PSCNativePrinter.getSavedAddress();
+    if (!direccionNativa) {
+      await conectarImpresoraBluetooth();
+      direccionNativa = window.pscImpresoraNativaAddress || window.PSCNativePrinter.getSavedAddress();
+    }
+    if (!direccionNativa) return;
+  } else if (!bluetoothCharacteristic || !bluetoothDevice || !bluetoothDevice.gatt || !bluetoothDevice.gatt.connected) {
     var reconectada = await reconectarImpresoraBluetooth(false);
     if (!reconectada) {
       abrirModalImpresoraBluetooth();
-      alert('No hay una impresora autorizada disponible. Conecta la JACL-P280 y vuelve a imprimir.');
+      alert('No hay una impresora autorizada disponible. Conecta la impresora y vuelve a imprimir.');
       return;
     }
   }
 
+  var bloquesImpresionNativa = [];
   var pausa = function(ms) { return new Promise(function(resolve) { setTimeout(resolve, ms); }); };
   var encoder = new TextEncoder();
 
-  // La P280 recibe datos ESC/POS por Bluetooth. Se usan bloques pequeños
-  // para evitar superar el tamaño de escritura permitido por el canal BLE.
+  // En Android acumulamos el ESC/POS completo y lo enviamos por Bluetooth Classic nativo.
   async function escribirBluetoothEnBloques(datos, tamanoBloque) {
+    if (modoNativo) {
+      bloquesImpresionNativa.push(new Uint8Array(datos));
+      return;
+    }
     // Paquetes de 160 bytes reducen cientos de escrituras BLE para el logo.
     // Si el firmware/MTU de la impresora no acepta ese tamaño, baja automáticamente a 20.
     var bloque = tamanoBloque || 160;
@@ -5319,6 +5390,13 @@ async function imprimirReciboBluetoothConLogo(texto) {
     var textoNormalizado = String(texto || '').replace(/\\n/g, '\n');
     var textoLimpio = limpiarTextoParaImpresora(textoNormalizado);
     await escribirBluetoothEnBloques(encoder.encode(textoLimpio + '\n\n\n\n'), 160);
+    if (modoNativo) {
+      var totalNativo = bloquesImpresionNativa.reduce(function(total, bloque) { return total + bloque.length; }, 0);
+      var ticketNativo = new Uint8Array(totalNativo);
+      var offsetNativo = 0;
+      bloquesImpresionNativa.forEach(function(bloque) { ticketNativo.set(bloque, offsetNativo); offsetNativo += bloque.length; });
+      await window.PSCNativePrinter.print(direccionNativa, ticketNativo);
+    }
     alert('Recibo enviado con el logo de la empresa. Si no aparece, revisa que el logo esté cargado en la ficha de la empresa.');
   } catch (error) {
     console.error('Error imprimiendo recibo con logo en JACL-P280:', error);
@@ -18991,5 +19069,6 @@ window.pscSaasRechazarPago=async function(id){var note=prompt('Motivo del rechaz
 })();
 </script>
 
+<script src="native-printer.bundle.js"></script>
 </body>
 </html>
