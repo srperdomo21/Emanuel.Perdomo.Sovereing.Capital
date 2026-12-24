@@ -202,8 +202,6 @@ function actualizarResumenReportes() {
 
 async function realizarCierreCaja() {
   const fechaHoy = new Date().toLocaleDateString('es-DO');
-  const saludoFestivo = (window.pscFestividadActual && window.pscFestividadActual.saludo) ? window.pscFestividadActual.saludo : ''; 
-  const saludoFestivoHTML = saludoFestivo ? `<div class="ticket-festive-greeting" style="text-align:center;font-weight:900;color:#166534;border-top:2px dashed #b68b24;border-bottom:2px dashed #b68b24;padding:8px 4px;margin:8px 0;font-size:12px;">${saludoFestivo}</div>` : '';
   if (!confirm(`¿Deseas efectuar el cierre de caja y consolidación del día ${fechaHoy}?`)) return;
 
   try {
@@ -14854,6 +14852,8 @@ function generarMiniContrato(prestamoId, esRenovacion = false, saldoAnterior = 0
   const zonaCobrador = cliente.zona || "General";
   
   const fechaHoy = new Date().toLocaleDateString('es-DO');
+  const saludoFestivo = (window.pscFestividadActual && window.pscFestividadActual.saludo) ? window.pscFestividadActual.saludo : ''; 
+  const saludoFestivoHTML = saludoFestivo ? `<div class="ticket-festive-greeting" style="text-align:center;font-weight:900;color:#166534;border-top:2px dashed #b68b24;border-bottom:2px dashed #b68b24;padding:8px 4px;margin:8px 0;font-size:12px;">${saludoFestivo}</div>` : '';
   const fechaInicio = prestamo.fechaInicio || fechaHoy;
   const fechaTermino = prestamo.fechaTermino || "Por definir";
   
