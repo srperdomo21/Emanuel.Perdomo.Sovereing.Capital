@@ -4898,15 +4898,27 @@ if (headerSpanNombre) {
       var empresa = (empresaIdActual || empresaActual || 'empresa').toString();
       return 'psc_config_recibo_impresora_' + empresa.replace(/[^a-zA-Z0-9_-]/g, '_');
     }
+    // Convierte los "\\n" antiguos (guardados como texto literal) en saltos reales.
+    // También acepta CRLF/CR para mantener compatibilidad entre dispositivos.
+    function normalizarSaltosRecibo(valor) {
+      return String(valor == null ? '' : valor)
+        .replace(/\\r\\n/g, '\n')
+        .replace(/\\n/g, '\n')
+        .replace(/\r\n/g, '\n')
+        .replace(/\r/g, '\n');
+    }
     function obtenerConfiguracionReciboImpresora() {
       var defecto = {
-        encabezado: 'PERDOMO SOVEREIGN CAPITAL\\nSan Francisco de Macoris | Tel: 849-581-9150',
-        pie: 'No somos responsables de dinero entregado sin recibo.\\nGracias por su pago!',
+        encabezado: 'PERDOMO SOVEREIGN CAPITAL\nSan Francisco de Macoris | Tel: 849-581-9150',
+        pie: 'No somos responsables de dinero entregado sin recibo.\nGracias por su pago!',
         logo: ''
       };
       try {
         var guardado = JSON.parse(localStorage.getItem(obtenerClaveConfiguracionRecibo()) || '{}');
-        return Object.assign(defecto, guardado || {});
+        var cfg = Object.assign({}, defecto, guardado || {});
+        cfg.encabezado = normalizarSaltosRecibo(cfg.encabezado);
+        cfg.pie = normalizarSaltosRecibo(cfg.pie);
+        return cfg;
       } catch (e) { return defecto; }
     }
     function cargarConfiguracionReciboEnFormulario() {
