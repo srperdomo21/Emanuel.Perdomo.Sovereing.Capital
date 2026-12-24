@@ -1640,6 +1640,30 @@ body.psc-season-navidad #pscSeasonalTitle:after{content:" ✨ 🎄"}
 @media(prefers-reduced-motion:reduce){#pscXmasLights,#pscXmasSanta{animation:none!important}}
 @media print{#pscXmasLights,#pscXmasSanta{display:none!important}}
 </style>
+
+<style id="pscChristmasFullThemeV2">
+/* Guirnalda navideña en flujo normal: nunca cubre botones ni contenido */
+#pscXmasGarland{position:relative;isolation:isolate;display:none;min-height:48px;width:100%;box-sizing:border-box;overflow:hidden;padding:7px 14px 8px;background:linear-gradient(180deg,#0b4a2b,#166534 72%,#0b3b25);border-bottom:3px solid #d4af37;box-shadow:0 3px 10px #0002;color:#fff;text-align:center}
+body.psc-season-navidad #pscXmasGarland{display:flex;align-items:center;justify-content:center;gap:clamp(8px,3vw,24px)}
+#pscXmasGarland:before{content:"";position:absolute;inset:0;z-index:-1;opacity:.95;background:repeating-linear-gradient(164deg,transparent 0 15px,rgba(5,65,32,.95) 16px 20px,transparent 21px 34px),radial-gradient(ellipse at 10% 0%,#22c55e 0 13%,transparent 14%),radial-gradient(ellipse at 90% 0%,#22c55e 0 13%,transparent 14%)}
+#pscXmasGarland .psc-xmas-branch{font-size:clamp(19px,5vw,29px);line-height:1;text-shadow:0 2px 4px #0008;white-space:nowrap}
+#pscXmasGarland .psc-xmas-center{font-size:clamp(12px,3vw,16px);font-weight:900;letter-spacing:.5px;text-shadow:0 2px 4px #0008;white-space:nowrap}
+#pscXmasGarland .psc-xmas-baubles{position:absolute;inset:0;pointer-events:none;background:radial-gradient(circle at 7% 28px,#dc2626 0 6px,#fca5a5 7px,#991b1b 9px,transparent 10px),radial-gradient(circle at 19% 16px,#facc15 0 5px,#fef3c7 6px,#a16207 8px,transparent 9px),radial-gradient(circle at 32% 31px,#2563eb 0 6px,#bfdbfe 7px,#1e40af 9px,transparent 10px),radial-gradient(circle at 68% 30px,#dc2626 0 6px,#fecaca 7px,#991b1b 9px,transparent 10px),radial-gradient(circle at 81% 16px,#facc15 0 5px,#fef3c7 6px,#a16207 8px,transparent 9px),radial-gradient(circle at 94% 29px,#2563eb 0 6px,#bfdbfe 7px,#1e40af 9px,transparent 10px)}
+#pscXmasGarland .psc-xmas-santa{font-size:30px;line-height:1;filter:drop-shadow(0 2px 3px #0008)}
+#pscXmasGarland .psc-xmas-lights{position:absolute;left:0;right:0;top:2px;height:7px;pointer-events:none;background:radial-gradient(circle at 3% 4px,#fef08a 0 3px,transparent 4px),radial-gradient(circle at 15% 4px,#fca5a5 0 3px,transparent 4px),radial-gradient(circle at 27% 4px,#86efac 0 3px,transparent 4px),radial-gradient(circle at 39% 4px,#93c5fd 0 3px,transparent 4px),radial-gradient(circle at 51% 4px,#fef08a 0 3px,transparent 4px),radial-gradient(circle at 63% 4px,#fca5a5 0 3px,transparent 4px),radial-gradient(circle at 75% 4px,#86efac 0 3px,transparent 4px),radial-gradient(circle at 87% 4px,#93c5fd 0 3px,transparent 4px),radial-gradient(circle at 98% 4px,#fef08a 0 3px,transparent 4px)}
+#pscXmasLights{display:none!important}
+#pscXmasSanta{display:none!important}
+body.psc-season-navidad #appContainer{background-color:rgba(236,253,245,.16);background-image:radial-gradient(ellipse at 0 0,rgba(22,101,52,.16),transparent 42%),radial-gradient(ellipse at 100% 20%,rgba(185,28,28,.14),transparent 42%),repeating-linear-gradient(135deg,rgba(22,101,52,.025) 0 7px,transparent 7px 18px)}
+body.psc-season-navidad #appContainer .card{position:relative;border:1px solid rgba(185,28,28,.24)!important;border-top:3px solid #b91c1c!important;box-shadow:0 4px 14px rgba(22,101,52,.12),0 1px 4px rgba(185,28,28,.10)!important}
+body.psc-season-navidad #appContainer .card:after{content:"✦";position:absolute;right:9px;top:6px;color:#d4af37;font-size:13px;opacity:.85;pointer-events:none}
+body.psc-season-navidad #appContainer .card img{border:2px solid #d4af37!important;box-shadow:0 2px 8px rgba(20,83,45,.22);border-radius:10px!important}
+body.psc-season-navidad #appContainer img:not([src=""]){outline-color:rgba(212,175,55,.25)}
+body.psc-season-navidad #appContainer button:not(#klausFab),body.psc-season-navidad #appContainer .btn{border-color:rgba(212,175,55,.45)}
+body.psc-season-navidad #appContainer h2,body.psc-season-navidad #appContainer h3{ text-decoration-color:#d4af37;text-decoration-thickness:2px}
+@media(max-width:420px){#pscXmasGarland{min-height:43px;padding:6px 5px}#pscXmasGarland .psc-xmas-branch{font-size:18px}#pscXmasGarland .psc-xmas-center{font-size:11px}#pscXmasGarland .psc-xmas-santa{font-size:25px}}
+@media(prefers-reduced-motion:reduce){#pscXmasGarland .psc-xmas-lights{animation:none!important}}
+@media print{#pscXmasGarland{display:none!important}}
+</style>
 </head>
 
 <style id="klausStylesActive">
@@ -1725,7 +1749,7 @@ body.psc-season-navidad #pscSeasonalTitle:after{content:" ✨ 🎄"}
 </head>
  <body>
 
-<div id="pscXmasLights" aria-hidden="true"></div><div id="pscXmasSanta" aria-hidden="true">🎅</div>
+<div id="pscXmasGarland" aria-hidden="true"><span class="psc-xmas-lights"></span><span class="psc-xmas-baubles"></span><span class="psc-xmas-branch">🌿🎄🌿</span><span class="psc-xmas-center">¡FELIZ NAVIDAD!</span><span class="psc-xmas-santa">🎅</span><span class="psc-xmas-branch">🌿🎄🌿</span></div>
 <div id="pscSeasonalBanner" role="status" aria-live="polite"><span id="pscSeasonalTitle"></span><span id="pscSeasonalSubtitle" class="psc-season-sub"></span></div>
 
 <!-- Estructura HTML recomendada para el Dashboard y Módulos (Fase 4) -->
