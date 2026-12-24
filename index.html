@@ -1663,6 +1663,30 @@ body.psc-season-navidad #appContainer h2,body.psc-season-navidad #appContainer h
 @media(max-width:420px){#pscXmasGarland{min-height:43px;padding:6px 5px}#pscXmasGarland .psc-xmas-branch{font-size:18px}#pscXmasGarland .psc-xmas-center{font-size:11px}#pscXmasGarland .psc-xmas-santa{font-size:25px}}
 @media(prefers-reduced-motion:reduce){#pscXmasGarland .psc-xmas-lights{animation:none!important}}
 @media print{#pscXmasGarland{display:none!important}}
+<style id="pscChristmasFullThemeV3">
+/* Navidad integral: menú, navegación, controles, tablero, clientes y recibos */
+body.psc-season-navidad nav.no-print{background:linear-gradient(110deg,#064e3b,#166534 48%,#7f1d1d)!important;border-top:3px solid #d4af37!important;border-bottom:3px solid #d4af37!important;box-shadow:0 4px 16px #14532d35!important}
+body.psc-season-navidad nav.no-print button{color:#fff!important;border:1px solid #e8c85b!important;background:linear-gradient(145deg,#14532d,#166534)!important;border-radius:12px!important;margin:4px 2px!important;box-shadow:inset 0 1px #ffffff35,0 3px 8px #052e1640!important;font-weight:800!important}
+body.psc-season-navidad nav.no-print button.active{background:linear-gradient(145deg,#b91c1c,#7f1d1d)!important;border:2px solid #facc15!important;color:#fff!important;box-shadow:0 0 0 2px #166534,0 0 13px #facc1580!important}
+body.psc-season-navidad .sidebar,body.psc-season-navidad #sidebar,body.psc-season-navidad .sidebar-content{background:linear-gradient(180deg,#064e3b,#14532d 70%,#7f1d1d)!important;border-color:#d4af37!important}
+body.psc-season-navidad .sidebar-btn,body.psc-season-navidad .btn,body.psc-season-navidad button:not(#klausFab):not(#klausClose){border:1px solid #d4af37aa!important;box-shadow:inset 0 1px #ffffff35,0 2px 7px #14532d24!important}
+body.psc-season-navidad #appContainer .card,body.psc-season-navidad #appContainer .client-card,body.psc-season-navidad #appContainer .loan-card,body.psc-season-navidad #appContainer .metric-card,body.psc-season-navidad #appContainer .stat-card,body.psc-season-navidad #appContainer .dashboard-card{border:2px solid #d4af37!important;border-top:4px solid #b91c1c!important;border-radius:14px!important;background:linear-gradient(145deg,#fff 0%,#fff 82%,#f0fdf4 100%)!important;box-shadow:0 4px 14px #14532d20,0 1px 5px #991b1b16!important}
+body.psc-season-navidad #appContainer .client-card{position:relative;overflow:hidden;padding-left:17px!important;border-left:5px solid #166534!important}
+body.psc-season-navidad #appContainer .client-card:after{content:"🎄 ✦";position:absolute;right:8px;bottom:5px;font-size:13px;opacity:.75;pointer-events:none}
+body.psc-season-navidad #appContainer .client-avatar,body.psc-season-navidad #appContainer .client-card img{border:3px solid #d4af37!important;box-shadow:0 0 0 2px #16653435,0 2px 8px #14532d30!important}
+body.psc-season-navidad #appContainer input,body.psc-season-navidad #appContainer select,body.psc-season-navidad #appContainer textarea{border:1px solid #b68b24!important;box-shadow:inset 0 1px 3px #14532d12!important}
+body.psc-season-navidad #appContainer table thead,body.psc-season-navidad #appContainer .table thead{background:linear-gradient(90deg,#14532d,#166534,#7f1d1d)!important;color:#fff!important}
+body.psc-season-navidad #appContainer .modal-box,body.psc-season-navidad #appContainer .modal-content{border:2px solid #d4af37!important;box-shadow:0 12px 38px #052e1640!important}
+body.psc-season-navidad #appContainer h2:after,body.psc-season-navidad #appContainer h3:after{content:"  ✨";color:#b68b24;font-size:.75em}
+body.psc-season-navidad #modalMiniContrato #ticketContenido{position:relative!important;border:3px double #b68b24!important;border-radius:8px!important;background:linear-gradient(180deg,#fff 0%,#fff 91%,#f0fdf4 100%)!important;box-shadow:0 0 0 4px #16653422,0 8px 24px #052e1640!important}
+body.psc-season-navidad #modalMiniContrato .ticket-header{border-bottom:3px double #b68b24!important;background:linear-gradient(180deg,#f0fdf4,#fff)!important;padding:10px 5px 13px!important}
+body.psc-season-navidad #modalMiniContrato .ticket-section-title{background:linear-gradient(90deg,#14532d,#166534,#7f1d1d)!important;color:#fff!important;border:1px solid #d4af37!important;border-radius:4px!important}
+body.psc-season-navidad #modalMiniContrato .ticket-neto{background:#f0fdf4!important;border:2px solid #b68b24!important}
+body.psc-season-navidad #modalMiniContrato .ticket-firma:after{content:"✦ FELICES FIESTAS ✦";display:block;margin-top:10px;color:#166534;font-size:10px;font-weight:900;letter-spacing:1px}
+body.psc-season-navidad #modalMiniContrato .ticket-brand-logo{border:2px solid #d4af37!important;border-radius:8px!important;padding:3px!important;background:#fff!important}
+@media(max-width:480px){body.psc-season-navidad nav.no-print button{font-size:11px!important;padding:7px 5px!important}}
+@media print{body.psc-season-navidad #modalMiniContrato #ticketContenido{box-shadow:none!important}}
+</style>
 </style>
 </head>
 
@@ -14855,6 +14879,7 @@ function generarMiniContrato(prestamoId, esRenovacion = false, saldoAnterior = 0
   let html = `
     <div class="ticket-header">
       <img class="ticket-brand-logo" src="${logoContratoSrc}" alt="Logo de ${nombreEmpresa}" onerror="this.onerror=null;this.src='Logosv.png'">
+      <div class="ticket-xmas-ornament" style="font-size:17px;letter-spacing:2px;color:#166534;font-weight:900;">🎄 ✨ 🎁 ✨ 🎄</div>
       <h2>${titulo}</h2>
       <p>${nombreEmpresa}</p>
       <p>Tel: ${telefonoEmpresa} &nbsp; | &nbsp; Fecha: ${fechaHoy}</p>
@@ -14921,9 +14946,11 @@ function generarMiniContrato(prestamoId, esRenovacion = false, saldoAnterior = 0
 
       // Texto plano para Bluetooth
     textoTicketBluetooth = `
+* * * FELIZ NAVIDAD * * *
 ${nombreEmpresa.toUpperCase()}
 ${titulo}
 --------------------------------------------------
+* * * PERDOMO SOVEREIGN CAPITAL * * *
 Fecha: ${fechaHoy}
 Cliente: ${cliente.nombre.toUpperCase()}
 Cedula: ${cliente.cedula || 'N/A'}
@@ -14956,6 +14983,8 @@ EL INCUMPLIMIENTO GENERARA LA MORA CORRESPONDIENTE.
 --------------------------------------------------
 Firma del Cliente:
 
+* * * FELICES FIESTAS * * *
+PERDOMO SOVEREIGN CAPITAL
 
 `;
 
