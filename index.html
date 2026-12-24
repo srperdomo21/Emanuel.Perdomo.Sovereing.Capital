@@ -13259,7 +13259,7 @@ function iniciarSeguimientoGPSSiCobrador() {
       puntosRutaActual.push(punto);
       guardarUbicacionCobrador(punto);
     }
-  }, function(err){ console.warn('GPS watch error', err); }, { enableHighAccuracy: true, maximumAge: 10000, timeout: 15000 });
+  }, function(err){ console.warn('GPS watch error', err); var estado=document.getElementById('pscGpsCalleEstado'); if(estado) estado.textContent='No se pudo obtener la ubicación: '+(err&&err.message?err.message:'revisa el permiso GPS del teléfono'); }, { enableHighAccuracy: true, maximumAge: 10000, timeout: 15000 });
 }
 
 function detenerSeguimientoGPS() {
@@ -13295,7 +13295,7 @@ async function guardarUbicacionCobrador(punto) {
     return;
   }
   try {
-    await supabase.from('ubicaciones_cobradores').insert([payload]);
+    var resultadoGps=await supabase.from('ubicaciones_cobradores').insert([payload]); if(resultadoGps.error) throw resultadoGps.error;
   } catch(e) {
     console.warn('Error enviando ubicación', e);
     ubicacionesPendientes.push(payload);
