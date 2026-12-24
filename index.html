@@ -1703,6 +1703,9 @@ body.psc-client-profile-active > nav.no-print{display:none!important}
 
 </head>
  <body>
+
+<div id="pscSeasonalBanner" role="status" aria-live="polite"><span id="pscSeasonalTitle"></span><span id="pscSeasonalSubtitle" class="psc-season-sub"></span></div>
+
 <!-- Estructura HTML recomendada para el Dashboard y Módulos (Fase 4) -->
 <div id="appContainer" class="dashboard-layout" style="display: none;">
   <div style="position:sticky;top:0;z-index:900;display:flex;justify-content:flex-end;gap:8px;padding:8px;background:#0f172a;">
@@ -10473,7 +10476,33 @@ document.getElementById('formPrestamo').reset();
         lector.onload = function(ev) {
           var ventana = window.open('', '_blank');
           if (ventana) {
-            ventana.document.write(`<!doctype html><html><head><meta name="viewport" content="width=device-width, initial-scale=1"><title>Recibo de pago</title><style>body{margin:0;padding:16px;background:#222;color:white;font-family:Arial;text-align:center}img{max-width:100%;height:auto;background:white}a{display:inline-block;margin:12px;padding:12px 18px;background:#d4af37;color:#111;text-decoration:none;border-radius:8px;font-weight:bold}</style></head><body><h3>Recibo listo</h3><img id="recibo" src="${ev.target.result}"><br><a href="${ev.target.result}" download="${nombreArchivo}">Guardar imagen</a><p>Mantén presionada la imagen para guardarla o compartirla.</p>
+            ventana.document.write(`<!doctype html><html><head><meta name="viewport" content="width=device-width, initial-scale=1"><title>Recibo de pago</title><style>body{margin:0;padding:16px;background:#222;color:white;font-family:Arial;text-align:center}img{max-width:100%;height:auto;background:white}a{display:inline-block;margin:12px;padding:12px 18px;background:#d4af37;color:#111;text-decoration:none;border-radius:8px;font-weight:bold}</style><style id="pscTemporadasRD2027CSS">
+/* Decoración automática de temporadas y efemérides de República Dominicana */
+#pscSeasonalBanner{display:none;position:relative;z-index:950;box-sizing:border-box;width:100%;padding:9px 14px;text-align:center;font-weight:800;letter-spacing:.25px;font-size:clamp(12px,2.8vw,15px);border-bottom:1px solid rgba(255,255,255,.22);box-shadow:0 3px 14px rgba(15,23,42,.12)}
+#pscSeasonalBanner .psc-season-sub{display:block;font-size:11px;font-weight:500;opacity:.9;margin-top:2px}
+body.psc-season-active #pscSeasonalBanner{display:block}
+body.psc-season-navidad{--psc-season-a:#14532d;--psc-season-b:#b91c1c;--psc-season-c:#d4af37}
+body.psc-season-anonuevo{--psc-season-a:#172554;--psc-season-b:#b45309;--psc-season-c:#facc15}
+body.psc-season-reyes{--psc-season-a:#312e81;--psc-season-b:#a16207;--psc-season-c:#fbbf24}
+body.psc-season-patria{--psc-season-a:#b91c1c;--psc-season-b:#1d4ed8;--psc-season-c:#ffffff}
+body.psc-season-independencia{--psc-season-a:#b91c1c;--psc-season-b:#1d4ed8;--psc-season-c:#ffffff}
+body.psc-season-carnaval{--psc-season-a:#7e22ce;--psc-season-b:#ea580c;--psc-season-c:#16a34a}
+body.psc-season-amor{--psc-season-a:#be185d;--psc-season-b:#9d174d;--psc-season-c:#f9a8d4}
+body.psc-season-semana-santa{--psc-season-a:#475569;--psc-season-b:#7c2d12;--psc-season-c:#d6d3d1}
+body.psc-season-efemeride{--psc-season-a:#1e40af;--psc-season-b:#b91c1c;--psc-season-c:#d4af37}
+body.psc-season-navidad #pscSeasonalBanner{background:linear-gradient(100deg,#14532d,#991b1b,#14532d);color:#fff}
+body.psc-season-anonuevo #pscSeasonalBanner{background:linear-gradient(100deg,#172554,#92400e,#172554);color:#fff}
+body.psc-season-reyes #pscSeasonalBanner{background:linear-gradient(100deg,#312e81,#854d0e,#312e81);color:#fff}
+body.psc-season-patria #pscSeasonalBanner,body.psc-season-independencia #pscSeasonalBanner{background:linear-gradient(100deg,#b91c1c 0 33%,#fff 33% 66%,#1d4ed8 66%);color:#111827;text-shadow:0 1px 1px rgba(255,255,255,.45)}
+body.psc-season-carnaval #pscSeasonalBanner{background:linear-gradient(100deg,#7e22ce,#ea580c,#16a34a);color:#fff}
+body.psc-season-amor #pscSeasonalBanner{background:linear-gradient(100deg,#9d174d,#db2777,#9d174d);color:#fff}
+body.psc-season-semana-santa #pscSeasonalBanner{background:linear-gradient(100deg,#334155,#78716c,#334155);color:#fff}
+body.psc-season-efemeride #pscSeasonalBanner{background:linear-gradient(100deg,#1e40af,#991b1b,#1e40af);color:#fff}
+body.psc-season-active #appContainer{background-image:radial-gradient(ellipse at 0 0,color-mix(in srgb,var(--psc-season-a) 5%,transparent),transparent 42%),radial-gradient(ellipse at 100% 0,color-mix(in srgb,var(--psc-season-b) 5%,transparent),transparent 40%);background-attachment:fixed}
+body.psc-season-active .card{border-color:color-mix(in srgb,var(--psc-season-a) 16%,var(--border,#e5e7eb))}
+@media(prefers-reduced-motion:no-preference){#pscSeasonalBanner.psc-season-pulse{animation:pscSeasonGlow 4s ease-in-out infinite alternate}@keyframes pscSeasonGlow{from{filter:saturate(.92)}to{filter:saturate(1.15)}}}
+</style>
+</head><body><h3>Recibo listo</h3><img id="recibo" src="${ev.target.result}"><br><a href="${ev.target.result}" download="${nombreArchivo}">Guardar imagen</a><p>Mantén presionada la imagen para guardarla o compartirla.</p>
 
 
 
@@ -18714,6 +18743,55 @@ window.pscSaasRechazarPago=async function(id){var note=prompt('Motivo del rechaz
   var save=async function(location){try{var c=sb(),u=await c.auth.getUser();if(u.error)throw u.error;if(!u.data.user)throw new Error('Sesión de Supabase no autenticada');var row={empresa_id:eid(),cliente_id:cid,prestamo_id:pid,auth_user_id:u.data.user.id,cobrador_nombre:(typeof nombreUsuarioActual!=='undefined'?nombreUsuarioActual:'Usuario'),estado:states[answer],nota:note,lat:location?location.lat:null,lng:location?location.lng:null};var r=await c.from('psc_visitas_calle').insert([row]);if(r.error)throw r.error;alert('Visita registrada');window.pscCargarAgendaCalle()}catch(e){alert('No se pudo registrar: '+(e.message||e))}};
   if(navigator.geolocation)navigator.geolocation.getCurrentPosition(function(p){save({lat:p.coords.latitude,lng:p.coords.longitude})},function(){save(null)},{enableHighAccuracy:true,timeout:9000,maximumAge:15000});else save(null)
  };
+})();
+</script>
+
+
+<script id="pscTemporadasRD2027">
+(function(){
+ 'use strict';
+ var body=document.body;
+ var classes=['navidad','anonuevo','reyes','patria','independencia','carnaval','amor','semana-santa','efemeride'];
+ function clean(){body.classList.remove('psc-season-active');classes.forEach(function(x){body.classList.remove('psc-season-'+x)})}
+ function dateAt(y,m,d){return new Date(y,m-1,d,12,0,0,0)}
+ function same(a,b){return a.getFullYear()===b.getFullYear()&&a.getMonth()===b.getMonth()&&a.getDate()===b.getDate()}
+ function easter(y){
+  var a=y%19,b=Math.floor(y/100),c=y%100,d=Math.floor(b/4),e=b%4,f=Math.floor((b+8)/25),g=Math.floor((b-f+1)/3),h=(19*a+b-d-g+15)%30,i=Math.floor(c/4),k=c%4,l=(32+2*e+2*i-h-k)%7,m=Math.floor((a+11*h+22*l)/451),month=Math.floor((h+l-7*m+114)/31),day=((h+l-7*m+114)%31)+1;
+  return dateAt(y,month,day)
+ }
+ function shift(d,n){var x=new Date(d);x.setDate(x.getDate()+n);return x}
+ function lastSunday(y,m){var d=dateAt(y,m+1,0);d.setDate(d.getDate()-d.getDay());return d}
+ function apply(key,title,subtitle,emoji){
+  clean();body.classList.add('psc-season-active','psc-season-'+key);
+  var t=document.getElementById('pscSeasonalTitle'),sub=document.getElementById('pscSeasonalSubtitle'),bar=document.getElementById('pscSeasonalBanner');
+  if(t)t.textContent=emoji+' '+title+' '+emoji;if(sub)sub.textContent=subtitle||'PERDOMO SOVEREIGN CAPITAL';if(bar)bar.classList.add('psc-season-pulse');
+ }
+ function run(){
+  var now=new Date(),y=now.getFullYear(),m=now.getMonth()+1,d=now.getDate(),today=dateAt(y,m,d),e=easter(y),goodFriday=shift(e,-2),palm=shift(e,-7),corpus=shift(e,60);
+  clean();
+  if(m===12&&d>=1&&d<=28){apply('navidad','Temporada Navideña','Diciembre · 1 al 28','🎄');return}
+  if((m===12&&d>=29)||(m===1&&d<=5)){apply('anonuevo','Feliz Año Nuevo','Temporada de Año Nuevo · 29 de diciembre al 5 de enero','✨');return}
+  if(m===1&&d>=6&&d<=8){apply('reyes','Día de los Santos Reyes','Temporada de Reyes Magos · 6 al 8 de enero','👑');return}
+  if(m===1&&d===21){apply('efemeride','Día de Nuestra Señora de la Altagracia','21 de enero · República Dominicana','🇩🇴');return}
+  if(m===1&&d===26){apply('patria','Natalicio de Juan Pablo Duarte','26 de enero · Padre de la Patria','🇩🇴');return}
+  if(m===2&&d===14){apply('amor','Día del Amor y la Amistad','14 de febrero','❤️');return}
+  if(m===2&&d===25){apply('patria','Natalicio de Matías Ramón Mella','25 de febrero · Padre de la Patria','🇩🇴');return}
+  if(m===2&&d===27){apply('independencia','Día de la Independencia Nacional','27 de febrero de 1844','🇩🇴');return}
+  if(m===3&&d===9){apply('patria','Natalicio de Francisco del Rosario Sánchez','9 de marzo · Padre de la Patria','🇩🇴');return}
+  if(today>=palm&&today<=e){apply('semana-santa','Semana Santa','Conmemoración de Domingo de Ramos a Domingo de Resurrección · '+goodFriday.toLocaleDateString('es-DO')+' Viernes Santo','✝️');return}
+  if(m===2){apply('carnaval','Carnaval Dominicano','Febrero · Mes de carnaval y cultura dominicana','🎭');return}
+  if(m===5&&d===1){apply('efemeride','Día Internacional del Trabajo','1 de mayo','🛠️');return}
+  if(m===5&&same(today,lastSunday(y,5))){apply('efemeride','Día de las Madres','Último domingo de mayo · República Dominicana','💐');return}
+  if(m===6&&same(today,corpus)){apply('efemeride','Corpus Christi','Festividad religiosa · fecha móvil','🕊️');return}
+  if(m===7&&same(today,lastSunday(y,7))){apply('efemeride','Día de los Padres','Último domingo de julio · República Dominicana','👔');return}
+  if(m===8&&d===16){apply('independencia','Día de la Restauración','16 de agosto de 1863','🇩🇴');return}
+  if(m===9&&d===24){apply('efemeride','Día de Nuestra Señora de las Mercedes','24 de septiembre','🇩🇴');return}
+  if(m===11&&d===6){apply('independencia','Día de la Constitución','6 de noviembre','📜');return}
+  if(m===12&&d===25){apply('navidad','Día de Navidad','25 de diciembre','🎄');return}
+  clean()
+ }
+ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',run);else run();
+ window.pscActualizarTemaFestivo=run;
 })();
 </script>
 
