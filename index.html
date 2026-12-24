@@ -14780,7 +14780,12 @@ async function pscCargarDatosActualizados() {
   if (boton) { boton.disabled = true; boton.innerHTML = '<span>⏳ Actualizando...</span>'; }
   try {
     if (!navigator.onLine) throw new Error('No hay conexión a Internet. Conéctate e inténtalo de nuevo.');
+    if (!supabase || !empresaIdActual) throw new Error('No se identificó la conexión o la empresa activa. Cierra sesión y vuelve a entrar.');
     if (typeof sincronizarConNube === 'function') await sincronizarConNube();
+    var estadoNube = document.getElementById('badgeSyncStatus');
+    if (estadoNube && /offline|error/i.test(estadoNube.textContent || '')) {
+      throw new Error('La sincronización con Supabase no terminó correctamente. Verifica Internet e inténtalo otra vez.');
+    }
     if (typeof cargarSelectClientes === 'function') cargarSelectClientes();
     var registro = null;
     if ('serviceWorker' in navigator) {
