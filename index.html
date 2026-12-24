@@ -10760,115 +10760,7 @@ body.dark-mode nav.no-print button.active{background:#243650;color:#f3d778}
 
 
 
-<script>
-(function(){
-  const BUCKET='psc-saas-comprobantes';
-  const $=id=>document.getElementById(id);
-  const esc=v=>String(v==null?'':v).replace(/[&<>"']/g,x=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[x]));
-  const money=v=>(Number(v)||0).toLocaleString('es-DO',{minimumFractionDigits:2,maximumFractionDigits:2});
-  function sb(){if(!window.supabase)throw new Error('No hay conexión con Supabase.');return window.supabase;}
-  function fechaHoy(){const d=new Date();return [d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-');}
-  function ensureModal(){
-    let m=$('pscDepositoPortalModal');
-    if(!m){m=document.createElement('div');m.id='pscDepositoPortalModal';m.style.cssText='position:fixed;inset:0;z-index:2147483500;display:none;align-items:flex-start;justify-content:center;overflow:auto;padding:12px;background:rgba(8,22,42,.78);';
-      m.innerHTML='<div style="width:min(100%,560px);margin:10px auto;background:#fff;border-radius:18px;overflow:hidden;box-shadow:0 18px 60px #0005;color:#183153;"><div style="padding:17px 18px;background:linear-gradient(120deg,#071b3b,#174b83);color:#fff;display:flex;justify-content:space-between;align-items:center;gap:10px;"><div><b style="font-size:17px;">DEPÓSITO BANCARIO</b><div style="font-size:12px;opacity:.85;">Comprobante sujeto a verificación</div></div><button type="button" onclick="pscCerrarDepositoPortal()" style="background:#ffffff20;color:#fff;border:1px solid #ffffff55;border-radius:9px;padding:7px 11px;">Cerrar</button></div><div id="pscDepositoPortalContenido" style="padding:16px;"></div></div>';
-      document.body.appendChild(m);
-    }return m;
-  }
-  window.pscCerrarDepositoPortal=function(){const m=$('pscDepositoPortalModal');if(m)m.style.display='none';};
-  window.pscAbrirDepositoPortal=async function(prestamoId){
-    try{
-      const db=sb(),u=await db.auth.getUser();if(u.error||!u.data.user)throw new Error('Tu sesión expiró. Ingresa nuevamente.');
-      const link=await db.from('cliente_portal_cuentas').select('id,cliente_id,empresa_id').eq('auth_user_id',u.data.user.id).eq('activo',true).single();if(link.error)throw link.error;
-      if(Number(link.data.cliente_id)!==Number(window._pscPortalClienteId))throw new Error('La cuenta no coincide con el expediente abierto.');
-      const [bankRes,loanRes,historyRes]=await Promise.all([
-        db.from('psc_cuentas_bancarias').select('id,banco,titular,numero_cuenta,tipo_cuenta,moneda,alias').eq('empresa_id',link.data.empresa_id).eq('activo',true).order('creado_en',{ascending:false}),
-        db.from('prestamos').select('id,"balancePendiente"').eq('id',prestamoId).eq('empresa_id',link.data.empresa_id).eq('clienteId',link.data.cliente_id).single(),
-        db.from('psc_solicitudes_deposito').select('id,monto,fecha_deposito,estado,nota_revision,creado_en').eq('auth_user_id',u.data.user.id).eq('prestamo_id',prestamoId).order('creado_en',{ascending:false}).limit(10)
-      ]);
-      if(bankRes.error)throw bankRes.error;if(loanRes.error)throw loanRes.error;if(historyRes.error)throw historyRes.error;
-      const banks=bankRes.data||[],loan=loanRes.data;
-      if(!banks.length)throw new Error('La empresa todavía no ha configurado cuentas bancarias para recibir depósitos.');
-      const modal=ensureModal(),box=$('pscDepositoPortalContenido');
-      const options=banks.map((b,i)=>'<option value="'+esc(b.id)+'">'+esc(b.alias||b.banco)+' · '+esc(b.tipo_cuenta)+' · '+esc(b.numero_cuenta)+'</option>').join('');
-      const history=(historyRes.data||[]).map(x=>'<div style="padding:9px 10px;border:1px solid #e2e8f0;border-radius:10px;margin-top:7px;font-size:12px;"><b>RD$ '+money(x.monto)+'</b> · '+esc(x.fecha_deposito)+' · <b style="color:'+(x.estado==='aprobado'?'#15803d':x.estado==='rechazado'?'#b91c1c':'#b45309')+'">'+esc(x.estado.toUpperCase())+'</b>'+(x.nota_revision?'<div style="color:#64748b;margin-top:4px;">'+esc(x.nota_revision)+'</div>':'')+'</div>').join('');
-      box.innerHTML='<div style="padding:11px 13px;background:#eff6ff;border:1px solid #bfdbfe;border-radius:12px;margin-bottom:13px;"><div style="font-size:11px;color:#475569;">BALANCE PENDIENTE DEL PRÉSTAMO</div><b style="font-size:21px;color:#123d70;">RD$ '+money(loan.balancePendiente)+'</b></div>'+
-        '<label style="display:block;font-size:13px;font-weight:800;margin:9px 0 5px;">Cuenta bancaria de destino</label><select id="pscDepCuentaSel" style="width:100%;padding:11px;border:1px solid #cbd5e1;border-radius:10px;">'+options+'</select><div id="pscDepCuentaInfo" style="margin-top:9px;padding:12px;background:#f8fafc;border:1px solid #e2e8f0;border-radius:11px;font-size:13px;line-height:1.7;"></div>'+
-        '<form id="pscDepPortalForm" style="margin-top:12px;"><label style="display:block;font-size:13px;font-weight:800;margin:9px 0 5px;">Monto depositado (RD$)</label><input id="pscDepMonto" type="number" min="0.01" max="'+Number(loan.balancePendiente)+'" step="0.01" required style="width:100%;padding:11px;border:1px solid #cbd5e1;border-radius:10px;"><label style="display:block;font-size:13px;font-weight:800;margin:9px 0 5px;">Banco desde donde depositaste</label><input id="pscDepBancoOrigen" maxlength="80" placeholder="Ej. Banreservas" style="width:100%;padding:11px;border:1px solid #cbd5e1;border-radius:10px;"><label style="display:block;font-size:13px;font-weight:800;margin:9px 0 5px;">Fecha del depósito</label><input id="pscDepFecha" type="date" value="'+fechaHoy()+'" required style="width:100%;padding:11px;border:1px solid #cbd5e1;border-radius:10px;"><label style="display:block;font-size:13px;font-weight:800;margin:9px 0 5px;">Número de referencia / autorización</label><input id="pscDepReferencia" maxlength="100" placeholder="Número que aparece en el comprobante" style="width:100%;padding:11px;border:1px solid #cbd5e1;border-radius:10px;"><label style="display:block;font-size:13px;font-weight:800;margin:9px 0 5px;">Nombre de quien depositó</label><input id="pscDepNombre" maxlength="120" required style="width:100%;padding:11px;border:1px solid #cbd5e1;border-radius:10px;"><label style="display:block;font-size:13px;font-weight:800;margin:9px 0 5px;">Fotografía o PDF del comprobante (máx. 5 MB)</label><input id="pscDepArchivo" type="file" accept="image/jpeg,image/png,application/pdf" required style="width:100%;padding:9px;border:1px dashed #94a3b8;border-radius:10px;background:#f8fafc;"><button id="pscDepEnviarBtn" type="submit" style="width:100%;margin-top:14px;padding:13px;border:0;border-radius:11px;background:#123d70;color:#fff;font-weight:800;">Enviar comprobante a la oficina</button><p style="font-size:11px;color:#64748b;line-height:1.5;margin-top:9px;">Tu balance no cambiará al enviar el comprobante. El pago se registrará solamente cuando la oficina confirme el depósito.</p></form>'+
-        '<div style="margin-top:18px;"><b style="font-size:13px;">Mis comprobantes anteriores</b>'+(history||'<p style="font-size:12px;color:#64748b;">Todavía no has enviado comprobantes para este préstamo.</p>')+'</div>';
-      function showBank(){const b=banks.find(x=>x.id===$('pscDepCuentaSel').value)||banks[0];$('pscDepCuentaInfo').innerHTML='<b>'+esc(b.banco)+'</b><br>Titular: '+esc(b.titular)+'<br>Cuenta: <b>'+esc(b.numero_cuenta)+'</b><br>Tipo: '+esc(b.tipo_cuenta)+' · Moneda: '+esc(b.moneda||'DOP')+(b.alias?'<br>Referencia: '+esc(b.alias):'');}
-      $('pscDepCuentaSel').onchange=showBank;showBank();
-      $('pscDepPortalForm').onsubmit=async function(ev){
-        ev.preventDefault();const btn=$('pscDepEnviarBtn'),file=$('pscDepArchivo').files[0],amount=Number($('pscDepMonto').value);
-        if(!file) {alert('Selecciona la imagen o PDF del comprobante.');return;}
-        if(!['image/jpeg','image/png','application/pdf'].includes(file.type)) {alert('Solo se permiten JPG, PNG o PDF.');return;}
-        if(file.size>5*1024*1024){alert('El archivo supera el límite de 5 MB.');return;}
-        if(!Number.isFinite(amount)||amount<=0||amount>Number(loan.balancePendiente)){alert('El monto debe ser mayor que cero y no superar el balance pendiente.');return;}
-        btn.disabled=true;btn.textContent='Enviando comprobante…';
-        try{
-          const requestId=crypto.randomUUID(),path=link.data.empresa_id+'/'+link.data.cliente_id+'/'+requestId+'/'+Date.now()+'_'+file.name.replace(/[^a-zA-Z0-9._-]/g,'_');
-          const up=await db.storage.from(BUCKET).upload(path,file,{upsert:false,contentType:file.type});if(up.error)throw up.error;
-          const ins=await db.from('psc_solicitudes_deposito').insert({id:requestId,empresa_id:link.data.empresa_id,cliente_id:link.data.cliente_id,prestamo_id:Number(prestamoId),cuenta_bancaria_id:$('pscDepCuentaSel').value,auth_user_id:u.data.user.id,monto:amount,banco_origen:$('pscDepBancoOrigen').value.trim()||null,fecha_deposito:$('pscDepFecha').value,numero_referencia:$('pscDepReferencia').value.trim()||null,nombre_depositante:$('pscDepNombre').value.trim(),archivo_path:path,archivo_nombre:file.name,archivo_mime:file.type,estado:'pendiente'});
-          if(ins.error)throw ins.error;
-          alert('Comprobante enviado. La oficina debe verificar el depósito antes de aplicar el pago.');
-          window.pscCerrarDepositoPortal();window.pscAbrirDepositoPortal(prestamoId);
-        }catch(err){console.error('Error enviando comprobante:',err);alert('No se pudo enviar el comprobante: '+(err.message||'Error desconocido'));}
-        finally{btn.disabled=false;btn.textContent='Enviar comprobante a la oficina';}
-      };
-      modal.style.display='flex';
-    }catch(err){console.error('Portal depósitos:',err);alert(err.message||'No se pudo abrir el módulo de depósitos.');}
-  };
 
-  function ensureOffice(){
-    let m=$('pscDepositosOficinaModal');
-    if(!m){m=document.createElement('div');m.id='pscDepositosOficinaModal';m.style.cssText='position:fixed;inset:0;z-index:2147483400;display:none;overflow:auto;padding:12px;background:rgba(8,22,42,.78);';
-      m.innerHTML='<div style="width:min(100%,850px);margin:10px auto;background:#f4f7fb;border-radius:18px;overflow:hidden;color:#173153;box-shadow:0 18px 60px #0005;"><div style="padding:17px;background:linear-gradient(120deg,#071b3b,#174b83);color:#fff;display:flex;justify-content:space-between;align-items:center;"><div><b style="font-size:17px;">GESTIÓN DE DEPÓSITOS</b><div style="font-size:12px;opacity:.85;">Cuentas bancarias y verificación de comprobantes</div></div><button onclick="pscCerrarDepositosOficina()" style="background:#ffffff20;color:white;border:1px solid #ffffff55;border-radius:9px;padding:7px 11px;">Cerrar</button></div><div style="padding:15px;"><section style="background:white;border:1px solid #dce5ef;border-radius:13px;padding:14px;margin-bottom:14px;"><h3 style="margin:0 0 10px;">Cuentas bancarias de esta empresa</h3><form id="pscCuentaBancoForm" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:8px;"><input id="pscBankName" required maxlength="80" placeholder="Banco" style="padding:10px;border:1px solid #cbd5e1;border-radius:9px;"><input id="pscBankOwner" required maxlength="120" placeholder="Titular de la cuenta" style="padding:10px;border:1px solid #cbd5e1;border-radius:9px;"><input id="pscBankNumber" required maxlength="50" placeholder="Número de cuenta" style="padding:10px;border:1px solid #cbd5e1;border-radius:9px;"><select id="pscBankType" style="padding:10px;border:1px solid #cbd5e1;border-radius:9px;"><option>Ahorro</option><option>Corriente</option></select><input id="pscBankAlias" maxlength="80" placeholder="Alias opcional (ej. Cuenta principal)" style="padding:10px;border:1px solid #cbd5e1;border-radius:9px;"><button type="submit" style="padding:10px;border:0;border-radius:9px;background:#123d70;color:white;font-weight:800;">Agregar cuenta</button></form><div id="pscCuentasBancoLista" style="margin-top:10px;"></div></section><section style="background:white;border:1px solid #dce5ef;border-radius:13px;padding:14px;"><div style="display:flex;justify-content:space-between;gap:8px;align-items:center;flex-wrap:wrap;"><h3 style="margin:0;">Comprobantes recibidos</h3><button onclick="pscCargarDepositosOficina()" style="padding:8px 11px;border:1px solid #cbd5e1;border-radius:9px;background:#fff;">Actualizar</button></div><div id="pscSolicitudesDepositoLista" style="margin-top:10px;"></div></section></div></div>';
-      document.body.appendChild(m);
-      $('pscCuentaBancoForm').onsubmit=async function(ev){ev.preventDefault();const db=sb();const sess=JSON.parse(localStorage.getItem('psc_sesion')||'{}');const empresa=Number(sess.empresa_id);if(!empresa)throw new Error('No se encontró la empresa activa.');const u=await db.auth.getUser();if(u.error||!u.data.user)throw new Error('La sesión expiró.');const r=await db.from('psc_cuentas_bancarias').insert({empresa_id:empresa,banco:$('pscBankName').value.trim(),titular:$('pscBankOwner').value.trim(),numero_cuenta:$('pscBankNumber').value.trim(),tipo_cuenta:$('pscBankType').value,alias:$('pscBankAlias').value.trim()||null,creado_por:u.data.user.id});if(r.error){alert(r.error.message);return;}$('pscCuentaBancoForm').reset();await pscCargarDepositosOficina();};
-    }return m;
-  }
-  window.pscCerrarDepositosOficina=function(){const m=$('pscDepositosOficinaModal');if(m)m.style.display='none';};
-  window.pscAbrirDepositosOficina=async function(){try{ensureOffice().style.display='block';await pscCargarDepositosOficina();}catch(e){alert(e.message||'No se pudo abrir depósitos.');}};
-  window.pscCargarDepositosOficina=async function(){
-    const db=sb(),sess=JSON.parse(localStorage.getItem('psc_sesion')||'{}'),empresa=Number(sess.empresa_id);if(!empresa)throw new Error('No se encontró la empresa activa.');
-    const [banks,reqs]=await Promise.all([
-      db.from('psc_cuentas_bancarias').select('*').eq('empresa_id',empresa).order('creado_en',{ascending:false}),
-      db.from('psc_solicitudes_deposito').select('*').eq('empresa_id',empresa).order('creado_en',{ascending:false}).limit(100)
-    ]);
-    if(banks.error)throw banks.error;if(reqs.error)throw reqs.error;
-    const idsClientes=Array.from(new Set((reqs.data||[]).map(x=>x.cliente_id)));
-    const clientesRes=idsClientes.length?await db.from('clientes').select('id,nombre,cedula').eq('empresa_id',empresa).in('id',idsClientes):{data:[]};
-    if(clientesRes.error)throw clientesRes.error;
-    const clientesMap=new Map((clientesRes.data||[]).map(c=>[String(c.id),c]));
-    const bancosMap=new Map((banks.data||[]).map(b=>[String(b.id),b]));
-    const pendientes=(reqs.data||[]).filter(x=>x.estado==='pendiente').length;
-    const officeButton=$('pscDepositosOfficeButton');if(officeButton)officeButton.textContent='🏦 Depósitos'+(pendientes?' · '+pendientes:'');
-    $('pscCuentasBancoLista').innerHTML=(banks.data||[]).map(b=>'<div style="display:flex;justify-content:space-between;gap:8px;align-items:center;padding:9px 0;border-top:1px solid #e2e8f0;font-size:13px;"><div><b>'+esc(b.banco)+'</b> · '+esc(b.titular)+'<br><span style="color:#64748b;">'+esc(b.numero_cuenta)+' · '+esc(b.tipo_cuenta)+' · '+(b.activo?'Activa':'Inactiva')+'</span></div><button onclick="pscCambiarEstadoCuentaBanco(\''+esc(b.id)+'\','+(!b.activo)+')" style="padding:7px 9px;border:1px solid #cbd5e1;border-radius:8px;background:#fff;">'+(b.activo?'Desactivar':'Activar')+'</button></div>').join('')||'<p style="color:#64748b;font-size:13px;">No hay cuentas bancarias configuradas.</p>';
-    const list=$('pscSolicitudesDepositoLista');list.innerHTML='';
-    for(const x of (reqs.data||[])){
-      const signed=await db.storage.from(BUCKET).createSignedUrl(x.archivo_path,600);
-      const url=signed.data&&signed.data.signedUrl?signed.data.signedUrl:'';
-      const card=document.createElement('article');card.style.cssText='padding:12px;margin-top:9px;border:1px solid #dce5ef;border-radius:12px;background:#fff;';
-      const cli=clientesMap.get(String(x.cliente_id))||{};const bank=bancosMap.get(String(x.cuenta_bancaria_id))||{};card.innerHTML='<div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;"><b>Solicitud '+esc(x.id.slice(0,8))+' · RD$ '+money(x.monto)+'</b><b style="color:'+(x.estado==='aprobado'?'#15803d':x.estado==='rechazado'?'#b91c1c':'#b45309')+'">'+esc(x.estado.toUpperCase())+'</b></div><div style="font-size:12px;color:#52657e;line-height:1.6;margin-top:6px;">Cliente: <b>'+esc(cli.nombre||('ID '+x.cliente_id))+'</b> · Cédula: '+esc(cli.cedula||'No disponible')+'<br>Préstamo #'+esc(x.prestamo_id)+' · Cuenta destino: '+esc(bank.banco||'Cuenta')+' · '+esc(bank.numero_cuenta||'')+'<br>Banco origen: '+esc(x.banco_origen||'No indicado')+' · Fecha: '+esc(x.fecha_deposito)+'<br>Referencia: '+esc(x.numero_referencia||'No indicada')+' · Depositante: '+esc(x.nombre_depositante)+'</div>'+(url?'<a href="'+esc(url)+'" target="_blank" rel="noopener" style="display:inline-block;margin-top:8px;color:#1d4ed8;font-weight:800;">Ver comprobante (imagen / PDF)</a>':'<div style="color:#b91c1c;font-size:12px;">No se pudo generar el enlace del comprobante.</div>')+(x.estado==='pendiente'?'<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:11px;"><button data-approve="'+esc(x.id)+'" style="padding:9px 12px;border:0;border-radius:9px;background:#15803d;color:white;font-weight:800;">Aprobar y registrar pago</button><button data-reject="'+esc(x.id)+'" style="padding:9px 12px;border:1px solid #fecaca;border-radius:9px;background:#fff;color:#b91c1c;font-weight:800;">Rechazar</button></div>':'')+(x.nota_revision?'<div style="font-size:12px;color:#64748b;margin-top:7px;">Observación: '+esc(x.nota_revision)+'</div>':'');
-      list.appendChild(card);
-    }
-    list.querySelectorAll('[data-approve]').forEach(btn=>btn.onclick=async function(){if(!confirm('¿Confirmas que verificaste el dinero recibido y deseas registrar este pago en el préstamo?'))return;btn.disabled=true;try{const r=await db.rpc('psc_resolver_solicitud_deposito',{p_solicitud_id:btn.dataset.approve,p_aprobar:true,p_motivo:null,p_cobro_id:Date.now()});if(r.error)throw r.error;if(!r.data||r.data.ok!==true)throw new Error('Supabase no confirmó el pago.');if(typeof window.pscAudit==='function')window.pscAudit('DEPÓSITO APROBADO','Solicitud '+btn.dataset.approve+' · Cobro '+r.data.cobro_id+' · Balance RD$ '+money(r.data.balance_restante));alert('Depósito aprobado. El pago fue registrado y el balance actualizado.');await pscCargarDepositosOficina();}catch(e){alert('No se pudo aprobar: '+(e.message||'Error desconocido'));btn.disabled=false;}});
-    list.querySelectorAll('[data-reject]').forEach(btn=>btn.onclick=async function(){const reason=prompt('Indica el motivo del rechazo:');if(!reason||!reason.trim())return;btn.disabled=true;try{const r=await db.rpc('psc_resolver_solicitud_deposito',{p_solicitud_id:btn.dataset.reject,p_aprobar:false,p_motivo:reason.trim(),p_cobro_id:null});if(r.error)throw r.error;alert('Solicitud rechazada. El cliente podrá consultar el motivo.');await pscCargarDepositosOficina();}catch(e){alert('No se pudo rechazar: '+(e.message||'Error desconocido'));btn.disabled=false;}});
-  };
-  window.pscCambiarEstadoCuentaBanco=async function(id,active){try{const r=await sb().from('psc_cuentas_bancarias').update({activo:active,actualizado_en:new Date().toISOString()}).eq('id',id);if(r.error)throw r.error;await pscCargarDepositosOficina();}catch(e){alert(e.message||'No se pudo actualizar la cuenta.');}};
-  function addOfficeButton(){
-    let b=$('pscDepositosOfficeButton');if(!b){b=document.createElement('button');b.id='pscDepositosOfficeButton';b.type='button';b.textContent='🏦 Depósitos';b.style.cssText='position:fixed;right:14px;bottom:18px;z-index:2147482000;border:0;border-radius:30px;padding:12px 16px;background:#123d70;color:white;font-weight:850;box-shadow:0 6px 22px #071b3b55;display:none;';b.onclick=window.pscAbrirDepositosOficina;document.body.appendChild(b);}
-    try{const ses=JSON.parse(localStorage.getItem('psc_sesion')||'{}');b.style.display=ses.empresa_id&&['SuperAdmin','admin','empleado'].includes(ses.rol)?'block':'none';}catch(e){b.style.display='none';}
-  }
-  document.addEventListener('DOMContentLoaded',function(){
-    addOfficeButton();
-    const login=$('loginScreen');if(login&&window.MutationObserver){new MutationObserver(addOfficeButton).observe(login,{attributes:true,attributeFilter:['style','class']});}
-    window.addEventListener('storage',addOfficeButton);
-  });
-  const oldShow=window.pscMostrarDatosCliente;
-  if(typeof oldShow==='function'){window.pscMostrarDatosCliente=function(data){const r=oldShow(data);const b=$('pscDepositosOfficeButton');if(b)b.style.display='none';return r;};}
-})();
-</script>
 
 </body></html>`);
             ventana.document.close();
@@ -18604,5 +18496,114 @@ window.pscSaasRechazarPago=async function(id){var note=prompt('Motivo del rechaz
   }
 }
 </style>
+<script>
+(function(){
+  const BUCKET='psc-saas-comprobantes';
+  const $=id=>document.getElementById(id);
+  const esc=v=>String(v==null?'':v).replace(/[&<>"']/g,x=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[x]));
+  const money=v=>(Number(v)||0).toLocaleString('es-DO',{minimumFractionDigits:2,maximumFractionDigits:2});
+  function sb(){if(!window.supabase)throw new Error('No hay conexión con Supabase.');return window.supabase;}
+  function fechaHoy(){const d=new Date();return [d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-');}
+  function ensureModal(){
+    let m=$('pscDepositoPortalModal');
+    if(!m){m=document.createElement('div');m.id='pscDepositoPortalModal';m.style.cssText='position:fixed;inset:0;z-index:2147483500;display:none;align-items:flex-start;justify-content:center;overflow:auto;padding:12px;background:rgba(8,22,42,.78);';
+      m.innerHTML='<div style="width:min(100%,560px);margin:10px auto;background:#fff;border-radius:18px;overflow:hidden;box-shadow:0 18px 60px #0005;color:#183153;"><div style="padding:17px 18px;background:linear-gradient(120deg,#071b3b,#174b83);color:#fff;display:flex;justify-content:space-between;align-items:center;gap:10px;"><div><b style="font-size:17px;">DEPÓSITO BANCARIO</b><div style="font-size:12px;opacity:.85;">Comprobante sujeto a verificación</div></div><button type="button" onclick="pscCerrarDepositoPortal()" style="background:#ffffff20;color:#fff;border:1px solid #ffffff55;border-radius:9px;padding:7px 11px;">Cerrar</button></div><div id="pscDepositoPortalContenido" style="padding:16px;"></div></div>';
+      document.body.appendChild(m);
+    }return m;
+  }
+  window.pscCerrarDepositoPortal=function(){const m=$('pscDepositoPortalModal');if(m)m.style.display='none';};
+  window.pscAbrirDepositoPortal=async function(prestamoId){
+    try{
+      const db=sb(),u=await db.auth.getUser();if(u.error||!u.data.user)throw new Error('Tu sesión expiró. Ingresa nuevamente.');
+      const link=await db.from('cliente_portal_cuentas').select('id,cliente_id,empresa_id').eq('auth_user_id',u.data.user.id).eq('activo',true).single();if(link.error)throw link.error;
+      if(Number(link.data.cliente_id)!==Number(window._pscPortalClienteId))throw new Error('La cuenta no coincide con el expediente abierto.');
+      const [bankRes,loanRes,historyRes]=await Promise.all([
+        db.from('psc_cuentas_bancarias').select('id,banco,titular,numero_cuenta,tipo_cuenta,moneda,alias').eq('empresa_id',link.data.empresa_id).eq('activo',true).order('creado_en',{ascending:false}),
+        db.from('prestamos').select('id,"balancePendiente"').eq('id',prestamoId).eq('empresa_id',link.data.empresa_id).eq('clienteId',link.data.cliente_id).single(),
+        db.from('psc_solicitudes_deposito').select('id,monto,fecha_deposito,estado,nota_revision,creado_en').eq('auth_user_id',u.data.user.id).eq('prestamo_id',prestamoId).order('creado_en',{ascending:false}).limit(10)
+      ]);
+      if(bankRes.error)throw bankRes.error;if(loanRes.error)throw loanRes.error;if(historyRes.error)throw historyRes.error;
+      const banks=bankRes.data||[],loan=loanRes.data;
+      if(!banks.length)throw new Error('La empresa todavía no ha configurado cuentas bancarias para recibir depósitos.');
+      const modal=ensureModal(),box=$('pscDepositoPortalContenido');
+      const options=banks.map((b,i)=>'<option value="'+esc(b.id)+'">'+esc(b.alias||b.banco)+' · '+esc(b.tipo_cuenta)+' · '+esc(b.numero_cuenta)+'</option>').join('');
+      const history=(historyRes.data||[]).map(x=>'<div style="padding:9px 10px;border:1px solid #e2e8f0;border-radius:10px;margin-top:7px;font-size:12px;"><b>RD$ '+money(x.monto)+'</b> · '+esc(x.fecha_deposito)+' · <b style="color:'+(x.estado==='aprobado'?'#15803d':x.estado==='rechazado'?'#b91c1c':'#b45309')+'">'+esc(x.estado.toUpperCase())+'</b>'+(x.nota_revision?'<div style="color:#64748b;margin-top:4px;">'+esc(x.nota_revision)+'</div>':'')+'</div>').join('');
+      box.innerHTML='<div style="padding:11px 13px;background:#eff6ff;border:1px solid #bfdbfe;border-radius:12px;margin-bottom:13px;"><div style="font-size:11px;color:#475569;">BALANCE PENDIENTE DEL PRÉSTAMO</div><b style="font-size:21px;color:#123d70;">RD$ '+money(loan.balancePendiente)+'</b></div>'+
+        '<label style="display:block;font-size:13px;font-weight:800;margin:9px 0 5px;">Cuenta bancaria de destino</label><select id="pscDepCuentaSel" style="width:100%;padding:11px;border:1px solid #cbd5e1;border-radius:10px;">'+options+'</select><div id="pscDepCuentaInfo" style="margin-top:9px;padding:12px;background:#f8fafc;border:1px solid #e2e8f0;border-radius:11px;font-size:13px;line-height:1.7;"></div>'+
+        '<form id="pscDepPortalForm" style="margin-top:12px;"><label style="display:block;font-size:13px;font-weight:800;margin:9px 0 5px;">Monto depositado (RD$)</label><input id="pscDepMonto" type="number" min="0.01" max="'+Number(loan.balancePendiente)+'" step="0.01" required style="width:100%;padding:11px;border:1px solid #cbd5e1;border-radius:10px;"><label style="display:block;font-size:13px;font-weight:800;margin:9px 0 5px;">Banco desde donde depositaste</label><input id="pscDepBancoOrigen" maxlength="80" placeholder="Ej. Banreservas" style="width:100%;padding:11px;border:1px solid #cbd5e1;border-radius:10px;"><label style="display:block;font-size:13px;font-weight:800;margin:9px 0 5px;">Fecha del depósito</label><input id="pscDepFecha" type="date" value="'+fechaHoy()+'" required style="width:100%;padding:11px;border:1px solid #cbd5e1;border-radius:10px;"><label style="display:block;font-size:13px;font-weight:800;margin:9px 0 5px;">Número de referencia / autorización</label><input id="pscDepReferencia" maxlength="100" placeholder="Número que aparece en el comprobante" style="width:100%;padding:11px;border:1px solid #cbd5e1;border-radius:10px;"><label style="display:block;font-size:13px;font-weight:800;margin:9px 0 5px;">Nombre de quien depositó</label><input id="pscDepNombre" maxlength="120" required style="width:100%;padding:11px;border:1px solid #cbd5e1;border-radius:10px;"><label style="display:block;font-size:13px;font-weight:800;margin:9px 0 5px;">Fotografía o PDF del comprobante (máx. 5 MB)</label><input id="pscDepArchivo" type="file" accept="image/jpeg,image/png,application/pdf" required style="width:100%;padding:9px;border:1px dashed #94a3b8;border-radius:10px;background:#f8fafc;"><button id="pscDepEnviarBtn" type="submit" style="width:100%;margin-top:14px;padding:13px;border:0;border-radius:11px;background:#123d70;color:#fff;font-weight:800;">Enviar comprobante a la oficina</button><p style="font-size:11px;color:#64748b;line-height:1.5;margin-top:9px;">Tu balance no cambiará al enviar el comprobante. El pago se registrará solamente cuando la oficina confirme el depósito.</p></form>'+
+        '<div style="margin-top:18px;"><b style="font-size:13px;">Mis comprobantes anteriores</b>'+(history||'<p style="font-size:12px;color:#64748b;">Todavía no has enviado comprobantes para este préstamo.</p>')+'</div>';
+      function showBank(){const b=banks.find(x=>x.id===$('pscDepCuentaSel').value)||banks[0];$('pscDepCuentaInfo').innerHTML='<b>'+esc(b.banco)+'</b><br>Titular: '+esc(b.titular)+'<br>Cuenta: <b>'+esc(b.numero_cuenta)+'</b><br>Tipo: '+esc(b.tipo_cuenta)+' · Moneda: '+esc(b.moneda||'DOP')+(b.alias?'<br>Referencia: '+esc(b.alias):'');}
+      $('pscDepCuentaSel').onchange=showBank;showBank();
+      $('pscDepPortalForm').onsubmit=async function(ev){
+        ev.preventDefault();const btn=$('pscDepEnviarBtn'),file=$('pscDepArchivo').files[0],amount=Number($('pscDepMonto').value);
+        if(!file) {alert('Selecciona la imagen o PDF del comprobante.');return;}
+        if(!['image/jpeg','image/png','application/pdf'].includes(file.type)) {alert('Solo se permiten JPG, PNG o PDF.');return;}
+        if(file.size>5*1024*1024){alert('El archivo supera el límite de 5 MB.');return;}
+        if(!Number.isFinite(amount)||amount<=0||amount>Number(loan.balancePendiente)){alert('El monto debe ser mayor que cero y no superar el balance pendiente.');return;}
+        btn.disabled=true;btn.textContent='Enviando comprobante…';
+        try{
+          const requestId=crypto.randomUUID(),path=link.data.empresa_id+'/'+link.data.cliente_id+'/'+requestId+'/'+Date.now()+'_'+file.name.replace(/[^a-zA-Z0-9._-]/g,'_');
+          const up=await db.storage.from(BUCKET).upload(path,file,{upsert:false,contentType:file.type});if(up.error)throw up.error;
+          const ins=await db.from('psc_solicitudes_deposito').insert({id:requestId,empresa_id:link.data.empresa_id,cliente_id:link.data.cliente_id,prestamo_id:Number(prestamoId),cuenta_bancaria_id:$('pscDepCuentaSel').value,auth_user_id:u.data.user.id,monto:amount,banco_origen:$('pscDepBancoOrigen').value.trim()||null,fecha_deposito:$('pscDepFecha').value,numero_referencia:$('pscDepReferencia').value.trim()||null,nombre_depositante:$('pscDepNombre').value.trim(),archivo_path:path,archivo_nombre:file.name,archivo_mime:file.type,estado:'pendiente'});
+          if(ins.error)throw ins.error;
+          alert('Comprobante enviado. La oficina debe verificar el depósito antes de aplicar el pago.');
+          window.pscCerrarDepositoPortal();window.pscAbrirDepositoPortal(prestamoId);
+        }catch(err){console.error('Error enviando comprobante:',err);alert('No se pudo enviar el comprobante: '+(err.message||'Error desconocido'));}
+        finally{btn.disabled=false;btn.textContent='Enviar comprobante a la oficina';}
+      };
+      modal.style.display='flex';
+    }catch(err){console.error('Portal depósitos:',err);alert(err.message||'No se pudo abrir el módulo de depósitos.');}
+  };
+
+  function ensureOffice(){
+    let m=$('pscDepositosOficinaModal');
+    if(!m){m=document.createElement('div');m.id='pscDepositosOficinaModal';m.style.cssText='position:fixed;inset:0;z-index:2147483400;display:none;overflow:auto;padding:12px;background:rgba(8,22,42,.78);';
+      m.innerHTML='<div style="width:min(100%,850px);margin:10px auto;background:#f4f7fb;border-radius:18px;overflow:hidden;color:#173153;box-shadow:0 18px 60px #0005;"><div style="padding:17px;background:linear-gradient(120deg,#071b3b,#174b83);color:#fff;display:flex;justify-content:space-between;align-items:center;"><div><b style="font-size:17px;">GESTIÓN DE DEPÓSITOS</b><div style="font-size:12px;opacity:.85;">Cuentas bancarias y verificación de comprobantes</div></div><button onclick="pscCerrarDepositosOficina()" style="background:#ffffff20;color:white;border:1px solid #ffffff55;border-radius:9px;padding:7px 11px;">Cerrar</button></div><div style="padding:15px;"><section style="background:white;border:1px solid #dce5ef;border-radius:13px;padding:14px;margin-bottom:14px;"><h3 style="margin:0 0 10px;">Cuentas bancarias de esta empresa</h3><form id="pscCuentaBancoForm" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:8px;"><input id="pscBankName" required maxlength="80" placeholder="Banco" style="padding:10px;border:1px solid #cbd5e1;border-radius:9px;"><input id="pscBankOwner" required maxlength="120" placeholder="Titular de la cuenta" style="padding:10px;border:1px solid #cbd5e1;border-radius:9px;"><input id="pscBankNumber" required maxlength="50" placeholder="Número de cuenta" style="padding:10px;border:1px solid #cbd5e1;border-radius:9px;"><select id="pscBankType" style="padding:10px;border:1px solid #cbd5e1;border-radius:9px;"><option>Ahorro</option><option>Corriente</option></select><input id="pscBankAlias" maxlength="80" placeholder="Alias opcional (ej. Cuenta principal)" style="padding:10px;border:1px solid #cbd5e1;border-radius:9px;"><button type="submit" style="padding:10px;border:0;border-radius:9px;background:#123d70;color:white;font-weight:800;">Agregar cuenta</button></form><div id="pscCuentasBancoLista" style="margin-top:10px;"></div></section><section style="background:white;border:1px solid #dce5ef;border-radius:13px;padding:14px;"><div style="display:flex;justify-content:space-between;gap:8px;align-items:center;flex-wrap:wrap;"><h3 style="margin:0;">Comprobantes recibidos</h3><button onclick="pscCargarDepositosOficina()" style="padding:8px 11px;border:1px solid #cbd5e1;border-radius:9px;background:#fff;">Actualizar</button></div><div id="pscSolicitudesDepositoLista" style="margin-top:10px;"></div></section></div></div>';
+      document.body.appendChild(m);
+      $('pscCuentaBancoForm').onsubmit=async function(ev){ev.preventDefault();const db=sb();const sess=JSON.parse(localStorage.getItem('psc_sesion')||'{}');const empresa=Number(sess.empresa_id);if(!empresa)throw new Error('No se encontró la empresa activa.');const u=await db.auth.getUser();if(u.error||!u.data.user)throw new Error('La sesión expiró.');const r=await db.from('psc_cuentas_bancarias').insert({empresa_id:empresa,banco:$('pscBankName').value.trim(),titular:$('pscBankOwner').value.trim(),numero_cuenta:$('pscBankNumber').value.trim(),tipo_cuenta:$('pscBankType').value,alias:$('pscBankAlias').value.trim()||null,creado_por:u.data.user.id});if(r.error){alert(r.error.message);return;}$('pscCuentaBancoForm').reset();await pscCargarDepositosOficina();};
+    }return m;
+  }
+  window.pscCerrarDepositosOficina=function(){const m=$('pscDepositosOficinaModal');if(m)m.style.display='none';};
+  window.pscAbrirDepositosOficina=async function(){try{ensureOffice().style.display='block';await pscCargarDepositosOficina();}catch(e){alert(e.message||'No se pudo abrir depósitos.');}};
+  window.pscCargarDepositosOficina=async function(){
+    const db=sb(),sess=JSON.parse(localStorage.getItem('psc_sesion')||'{}'),empresa=Number(sess.empresa_id);if(!empresa)throw new Error('No se encontró la empresa activa.');
+    const [banks,reqs]=await Promise.all([
+      db.from('psc_cuentas_bancarias').select('*').eq('empresa_id',empresa).order('creado_en',{ascending:false}),
+      db.from('psc_solicitudes_deposito').select('*').eq('empresa_id',empresa).order('creado_en',{ascending:false}).limit(100)
+    ]);
+    if(banks.error)throw banks.error;if(reqs.error)throw reqs.error;
+    const idsClientes=Array.from(new Set((reqs.data||[]).map(x=>x.cliente_id)));
+    const clientesRes=idsClientes.length?await db.from('clientes').select('id,nombre,cedula').eq('empresa_id',empresa).in('id',idsClientes):{data:[]};
+    if(clientesRes.error)throw clientesRes.error;
+    const clientesMap=new Map((clientesRes.data||[]).map(c=>[String(c.id),c]));
+    const bancosMap=new Map((banks.data||[]).map(b=>[String(b.id),b]));
+    const pendientes=(reqs.data||[]).filter(x=>x.estado==='pendiente').length;
+    const officeButton=$('pscDepositosOfficeButton');if(officeButton)officeButton.textContent='🏦 Depósitos'+(pendientes?' · '+pendientes:'');
+    $('pscCuentasBancoLista').innerHTML=(banks.data||[]).map(b=>'<div style="display:flex;justify-content:space-between;gap:8px;align-items:center;padding:9px 0;border-top:1px solid #e2e8f0;font-size:13px;"><div><b>'+esc(b.banco)+'</b> · '+esc(b.titular)+'<br><span style="color:#64748b;">'+esc(b.numero_cuenta)+' · '+esc(b.tipo_cuenta)+' · '+(b.activo?'Activa':'Inactiva')+'</span></div><button onclick="pscCambiarEstadoCuentaBanco(\''+esc(b.id)+'\','+(!b.activo)+')" style="padding:7px 9px;border:1px solid #cbd5e1;border-radius:8px;background:#fff;">'+(b.activo?'Desactivar':'Activar')+'</button></div>').join('')||'<p style="color:#64748b;font-size:13px;">No hay cuentas bancarias configuradas.</p>';
+    const list=$('pscSolicitudesDepositoLista');list.innerHTML='';
+    for(const x of (reqs.data||[])){
+      const signed=await db.storage.from(BUCKET).createSignedUrl(x.archivo_path,600);
+      const url=signed.data&&signed.data.signedUrl?signed.data.signedUrl:'';
+      const card=document.createElement('article');card.style.cssText='padding:12px;margin-top:9px;border:1px solid #dce5ef;border-radius:12px;background:#fff;';
+      const cli=clientesMap.get(String(x.cliente_id))||{};const bank=bancosMap.get(String(x.cuenta_bancaria_id))||{};card.innerHTML='<div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;"><b>Solicitud '+esc(x.id.slice(0,8))+' · RD$ '+money(x.monto)+'</b><b style="color:'+(x.estado==='aprobado'?'#15803d':x.estado==='rechazado'?'#b91c1c':'#b45309')+'">'+esc(x.estado.toUpperCase())+'</b></div><div style="font-size:12px;color:#52657e;line-height:1.6;margin-top:6px;">Cliente: <b>'+esc(cli.nombre||('ID '+x.cliente_id))+'</b> · Cédula: '+esc(cli.cedula||'No disponible')+'<br>Préstamo #'+esc(x.prestamo_id)+' · Cuenta destino: '+esc(bank.banco||'Cuenta')+' · '+esc(bank.numero_cuenta||'')+'<br>Banco origen: '+esc(x.banco_origen||'No indicado')+' · Fecha: '+esc(x.fecha_deposito)+'<br>Referencia: '+esc(x.numero_referencia||'No indicada')+' · Depositante: '+esc(x.nombre_depositante)+'</div>'+(url?'<a href="'+esc(url)+'" target="_blank" rel="noopener" style="display:inline-block;margin-top:8px;color:#1d4ed8;font-weight:800;">Ver comprobante (imagen / PDF)</a>':'<div style="color:#b91c1c;font-size:12px;">No se pudo generar el enlace del comprobante.</div>')+(x.estado==='pendiente'?'<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:11px;"><button data-approve="'+esc(x.id)+'" style="padding:9px 12px;border:0;border-radius:9px;background:#15803d;color:white;font-weight:800;">Aprobar y registrar pago</button><button data-reject="'+esc(x.id)+'" style="padding:9px 12px;border:1px solid #fecaca;border-radius:9px;background:#fff;color:#b91c1c;font-weight:800;">Rechazar</button></div>':'')+(x.nota_revision?'<div style="font-size:12px;color:#64748b;margin-top:7px;">Observación: '+esc(x.nota_revision)+'</div>':'');
+      list.appendChild(card);
+    }
+    list.querySelectorAll('[data-approve]').forEach(btn=>btn.onclick=async function(){if(!confirm('¿Confirmas que verificaste el dinero recibido y deseas registrar este pago en el préstamo?'))return;btn.disabled=true;try{const r=await db.rpc('psc_resolver_solicitud_deposito',{p_solicitud_id:btn.dataset.approve,p_aprobar:true,p_motivo:null,p_cobro_id:Date.now()});if(r.error)throw r.error;if(!r.data||r.data.ok!==true)throw new Error('Supabase no confirmó el pago.');if(typeof window.pscAudit==='function')window.pscAudit('DEPÓSITO APROBADO','Solicitud '+btn.dataset.approve+' · Cobro '+r.data.cobro_id+' · Balance RD$ '+money(r.data.balance_restante));alert('Depósito aprobado. El pago fue registrado y el balance actualizado.');await pscCargarDepositosOficina();}catch(e){alert('No se pudo aprobar: '+(e.message||'Error desconocido'));btn.disabled=false;}});
+    list.querySelectorAll('[data-reject]').forEach(btn=>btn.onclick=async function(){const reason=prompt('Indica el motivo del rechazo:');if(!reason||!reason.trim())return;btn.disabled=true;try{const r=await db.rpc('psc_resolver_solicitud_deposito',{p_solicitud_id:btn.dataset.reject,p_aprobar:false,p_motivo:reason.trim(),p_cobro_id:null});if(r.error)throw r.error;alert('Solicitud rechazada. El cliente podrá consultar el motivo.');await pscCargarDepositosOficina();}catch(e){alert('No se pudo rechazar: '+(e.message||'Error desconocido'));btn.disabled=false;}});
+  };
+  window.pscCambiarEstadoCuentaBanco=async function(id,active){try{const r=await sb().from('psc_cuentas_bancarias').update({activo:active,actualizado_en:new Date().toISOString()}).eq('id',id);if(r.error)throw r.error;await pscCargarDepositosOficina();}catch(e){alert(e.message||'No se pudo actualizar la cuenta.');}};
+  function addOfficeButton(){
+    let b=$('pscDepositosOfficeButton');if(!b){b=document.createElement('button');b.id='pscDepositosOfficeButton';b.type='button';b.textContent='🏦 Depósitos';b.style.cssText='position:fixed;right:14px;bottom:18px;z-index:2147482000;border:0;border-radius:30px;padding:12px 16px;background:#123d70;color:white;font-weight:850;box-shadow:0 6px 22px #071b3b55;display:none;';b.onclick=window.pscAbrirDepositosOficina;document.body.appendChild(b);}
+    try{const ses=JSON.parse(localStorage.getItem('psc_sesion')||'{}');b.style.display=ses.empresa_id&&['SuperAdmin','admin','empleado'].includes(ses.rol)?'block':'none';}catch(e){b.style.display='none';}
+  }
+  document.addEventListener('DOMContentLoaded',function(){
+    addOfficeButton();
+    const login=$('loginScreen');if(login&&window.MutationObserver){new MutationObserver(addOfficeButton).observe(login,{attributes:true,attributeFilter:['style','class']});}
+    window.addEventListener('storage',addOfficeButton);
+  });
+  const oldShow=window.pscMostrarDatosCliente;
+  if(typeof oldShow==='function'){window.pscMostrarDatosCliente=function(data){const r=oldShow(data);const b=$('pscDepositosOfficeButton');if(b)b.style.display='none';return r;};}
+})();
+</script>
 </body>
 </html>
