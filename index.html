@@ -18789,6 +18789,36 @@ window.pscSaasRechazarPago=async function(id){var note=prompt('Motivo del rechaz
   if(m===9&&d===24){apply('efemeride','Día de Nuestra Señora de las Mercedes','24 de septiembre','🇩🇴');return}
   if(m===11&&d===6){apply('independencia','Día de la Constitución','6 de noviembre','📜');return}
   if(m===12&&d===25){apply('navidad','Día de Navidad','25 de diciembre','🎄');return}
+  var mundiales={
+   '1-24':['Día Internacional de la Educación','La educación transforma vidas','📚'],
+   '2-2':['Día Mundial de los Humedales','Protejamos los ecosistemas y el agua','🌿'],
+   '3-8':['Día Internacional de la Mujer','Reconocimiento a las mujeres','💜'],
+   '3-20':['Día Internacional de la Felicidad','Promovamos el bienestar y la alegría','😊'],
+   '3-21':['Día Internacional de los Bosques','Cuidemos nuestros bosques','🌳'],
+   '3-22':['Día Mundial del Agua','El agua es vida · cuidemos cada gota','💧'],
+   '4-7':['Día Mundial de la Salud','Por una vida saludable','❤️'],
+   '4-22':['Día Mundial de la Tierra','Cuidemos nuestro planeta','🌎'],
+   '5-21':['Día Mundial de la Diversidad Cultural','Celebramos la diversidad cultural','🎨'],
+   '5-22':['Día Internacional de la Diversidad Biológica','Protejamos la vida y la naturaleza','🦋'],
+   '6-5':['Día Mundial del Medio Ambiente','Un planeta, nuestro hogar','🌱'],
+   '6-8':['Día Mundial de los Océanos','Protejamos nuestros mares','🌊'],
+   '6-12':['Día Mundial contra el Trabajo Infantil','Por una infancia protegida','🧒'],
+   '7-11':['Día Mundial de la Población','Personas, comunidades y futuro','🌍'],
+   '8-12':['Día Internacional de la Juventud','La juventud construye el futuro','🙌'],
+   '9-8':['Día Internacional de la Alfabetización','Leer abre oportunidades','📖'],
+   '9-21':['Día Internacional de la Paz','Construyamos un mundo en paz','🕊️'],
+   '9-27':['Día Mundial del Turismo','Conozcamos y valoremos nuestros destinos','🧳'],
+   '10-5':['Día Mundial de los Docentes','Reconocimiento a quienes enseñan','🍎'],
+   '10-12':['Día de la Raza / Encuentro entre Culturas','Conmemoración del encuentro entre culturas','🌎'],
+   '10-16':['Día Mundial de la Alimentación','Alimentos para todos','🍎'],
+   '11-20':['Día Mundial de la Infancia','Por los derechos de niños y niñas','🧸'],
+   '11-25':['Día Internacional de la Eliminación de la Violencia contra la Mujer','Respeto, igualdad y una vida libre de violencia','🧡'],
+   '12-1':['Día Mundial de la Lucha contra el Sida','Información, prevención y solidaridad','❤️'],
+   '12-3':['Día Internacional de las Personas con Discapacidad','Inclusión y accesibilidad para todos','♿'],
+   '12-10':['Día de los Derechos Humanos','Dignidad, igualdad y derechos para todos','⚖️']
+  };
+  var mundial=mundiales[m+'-'+d];
+  if(mundial){apply('efemeride',mundial[0],mundial[1],mundial[2]);return}
   clean()
  }
  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',run);else run();
