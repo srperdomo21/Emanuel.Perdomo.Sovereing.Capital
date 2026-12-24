@@ -18651,9 +18651,9 @@ window.pscSaasRechazarPago=async function(id){var note=prompt('Motivo del rechaz
  function sb(){return window.pscSupabaseClient||window.supabase||null}
  function eid(){try{if(typeof empresaIdActual!=='undefined'&&empresaIdActual)return empresaIdActual;return (JSON.parse(localStorage.getItem('psc_sesion')||'{}')).empresa_id||null}catch(e){return null}}
  function role(){try{return String(typeof rolUsuarioActual!=='undefined'?rolUsuarioActual:(JSON.parse(localStorage.getItem('psc_sesion')||'{}').rol||'')).toLowerCase()}catch(e){return ''}}
- function office(){return ['superadmin','admin','administrador','empleado'].includes(role())}
+ function office(){return ['superadmin','admin','administrador','empleado','empleado oficina'].includes(role())}
  function money(n){return 'RD$ '+(Number(n)||0).toLocaleString('es-DO',{minimumFractionDigits:2,maximumFractionDigits:2})}
- function dt(x){if(x.timestamp){var t=Number(x.timestamp);if(Number.isFinite(t))return new Date(t>9999999999?t:t*1000)}var d=new Date(x.fecha||x.fechaOperacion||x.created_at||'');return isNaN(d)?null:d}
+ function dt(x){if(x.timestamp){var t=Number(x.timestamp);if(Number.isFinite(t))return new Date(t>9999999999?t:t*1000)}var raw=x.fecha||x.fechaOperacion||x.created_at||'',d=new Date(raw);if(!isNaN(d))return d;var a=String(raw).split('/');if(a.length===3){d=new Date(Number(a[2]),Number(a[1])-1,Number(a[0]));return isNaN(d)?null:d}return null}
  function thisMonth(d){var n=new Date();return d&&d.getMonth()===n.getMonth()&&d.getFullYear()===n.getFullYear()}
  window.pscAbrirContabilidad=function(){if(!office()){alert('Módulo exclusivo de oficina');return}showTabFromMenu('pscContabilidadTab');window.pscCargarContabilidad()}
  window.pscCargarContabilidad=async function(){
@@ -18666,10 +18666,10 @@ window.pscSaasRechazarPago=async function(id){var note=prompt('Motivo del rechaz
    var ps=rs[0].data||[],cs=rs[1].data||[],gs=rs[2].data||[],ms=rs[3].data||[],map={};
    ps.forEach(function(p){map[String(p.id)]=p});
    var principal=0,interest=0,mora=0,paidMonth=0,profitMonth=0;
-   cs.forEach(function(x){var p=map[String(x.prestamoId)],v=Number(x.monto)||0,m=Number(x.mora)||0,b=Math.max(0,v-m),r=p&&Number(p.totalPagar)>0?Math.min(1,Math.max(0,(Number(p.monto)||0)/Number(p.totalPagar))):0;principal+=b*r;interest+=b*(1-r);mora+=m;var d=dt(x);if(thisMonth(d)){paidMonth+=v;profitMonth+=b*(1-r)+m}});
+   cs.forEach(function(x){var p=map[String(x.prestamoId)],v=Number(x.monto)||0,m=Number(x.mora)||0,r=p&&Number(p.totalPagar)>0?Math.min(1,Math.max(0,(Number(p.monto)||0)/Number(p.totalPagar))):0;principal+=v*r;interest+=v*(1-r);mora+=m;var d=dt(x);if(thisMonth(d)){paidMonth+=v+m;profitMonth+=v*(1-r)+m}});
    var ap=0,re=0;ms.forEach(function(x){if(x.tipo==='aporte')ap+=Number(x.monto)||0;if(x.tipo==='retiro')re+=Number(x.monto)||0});
    var dis=ps.reduce(function(a,p){return a+(Number(p.montoNeto)||Number(p.monto)||0)},0),bal=ps.reduce(function(a,p){return a+Math.max(0,Number(p.balancePendiente)||0)},0);
-   var paid=cs.reduce(function(a,x){return a+(Number(x.monto)||0)},0),exp=gs.reduce(function(a,x){return a+(Number(x.monto)||0)},0),expM=0,disM=0;
+   var paid=cs.reduce(function(a,x){return a+(Number(x.monto)||0)+(Number(x.mora)||0)},0),exp=gs.reduce(function(a,x){return a+(Number(x.monto)||0)},0),expM=0,disM=0;
    gs.forEach(function(x){if(thisMonth(dt(x)))expM+=Number(x.monto)||0});ps.forEach(function(x){if(thisMonth(dt(x)))disM+=Number(x.montoNeto)||Number(x.monto)||0});
    var fmt=function(k,v){var n=document.getElementById(k);if(n)n.textContent=money(v)};
    fmt('pscContaCapital',ap-re);fmt('pscContaCaja',ap-re+paid-dis-exp);fmt('pscContaCartera',bal);fmt('pscContaPrestado',dis);fmt('pscContaIngreso',interest+mora);fmt('pscContaGanancia',interest+mora-exp);fmt('pscContaCobrosMes',paidMonth);fmt('pscContaGastosMes',expM);fmt('pscContaPrestamosMes',disM);fmt('pscContaGananciaMes',profitMonth-expM);
