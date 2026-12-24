@@ -10020,7 +10020,7 @@ window.ocultarFormularioCliente = ocultarFormularioCliente;
       if (!select) return;
       var seleccionado = String(select.value || '');
       var normalizar = function(v) {
-        return String(v == null ? '' : v).trim().normalize('NFD').replace(/[\\u0300-\\u036f]/g, '').toLowerCase();
+        return String(v == null ? '' : v).trim().toLocaleLowerCase();
       };
       var esCobrador = normalizar(rolUsuarioActual) === 'cobrador';
       var zonaActual = normalizar(zonaUsuarioActual);
