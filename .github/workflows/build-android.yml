@@ -5,6 +5,7 @@ on:
   push:
     branches:
       - main
+      - fix/bluetooth-impresion-v48
 
 permissions:
   contents: read
