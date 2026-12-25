@@ -1,0 +1,6 @@
+{
+  "appId": "com.perdomo.capital",
+  "appName": "Perdomo Capital",
+  "webDir": "dist",
+  "bundledWebRuntime": false
+}
