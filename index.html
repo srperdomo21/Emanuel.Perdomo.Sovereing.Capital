@@ -19062,5 +19062,68 @@ window.pscSaasRechazarPago=async function(id){var note=prompt('Motivo del rechaz
 </script>
 
 <script src="native-printer.bundle.js"></script>
+
+<style id="psc-theme-contrast-fix">
+/* Contraste del tema: neutraliza colores de texto fijados en línea en componentes de oficina. */
+body.dark-mode :not(.ticket-termico):not(#ticketContenido):not(.ticket-cuadre-termico)[style*="color:#334155"],
+body.dark-mode :not(.ticket-termico):not(#ticketContenido):not(.ticket-cuadre-termico)[style*="color: #334155"],
+body.dark-mode :not(.ticket-termico):not(#ticketContenido):not(.ticket-cuadre-termico)[style*="color:#475569"],
+body.dark-mode :not(.ticket-termico):not(#ticketContenido):not(.ticket-cuadre-termico)[style*="color: #475569"],
+body.dark-mode :not(.ticket-termico):not(#ticketContenido):not(.ticket-cuadre-termico)[style*="color:#64748b"],
+body.dark-mode :not(.ticket-termico):not(#ticketContenido):not(.ticket-cuadre-termico)[style*="color: #64748b"],
+body.dark-mode :not(.ticket-termico):not(#ticketContenido):not(.ticket-cuadre-termico)[style*="color:#10243f"],
+body.dark-mode :not(.ticket-termico):not(#ticketContenido):not(.ticket-cuadre-termico)[style*="color: #10243f"],
+body.dark-mode :not(.ticket-termico):not(#ticketContenido):not(.ticket-cuadre-termico)[style*="color:#173653"],
+body.dark-mode :not(.ticket-termico):not(#ticketContenido):not(.ticket-cuadre-termico)[style*="color: #173653"],
+body.dark-mode :not(.ticket-termico):not(#ticketContenido):not(.ticket-cuadre-termico)[style*="color:#183653"],
+body.dark-mode :not(.ticket-termico):not(#ticketContenido):not(.ticket-cuadre-termico)[style*="color: #183653"],
+body.dark-mode :not(.ticket-termico):not(#ticketContenido):not(.ticket-cuadre-termico)[style*="color:#111827"],
+body.dark-mode :not(.ticket-termico):not(#ticketContenido):not(.ticket-cuadre-termico)[style*="color: #111827"] {
+  color: var(--text-main) !important;
+}
+body.dark-mode :not(.ticket-termico):not(#ticketContenido):not(.ticket-cuadre-termico)[style*="background:#fff"],
+body.dark-mode :not(.ticket-termico):not(#ticketContenido):not(.ticket-cuadre-termico)[style*="background: #fff"],
+body.dark-mode :not(.ticket-termico):not(#ticketContenido):not(.ticket-cuadre-termico)[style*="background:#ffffff"],
+body.dark-mode :not(.ticket-termico):not(#ticketContenido):not(.ticket-cuadre-termico)[style*="background: #ffffff"],
+body.dark-mode :not(.ticket-termico):not(#ticketContenido):not(.ticket-cuadre-termico)[style*="background:white"],
+body.dark-mode :not(.ticket-termico):not(#ticketContenido):not(.ticket-cuadre-termico)[style*="background: white"] {
+  background-color: var(--card) !important;
+  border-color: var(--border) !important;
+}
+body.dark-mode .metrics-summary-bar,
+body.dark-mode .metric-item,
+body.dark-mode .search-box,
+body.dark-mode .filter-zone-bar select {
+  background: var(--card) !important;
+  color: var(--text-main) !important;
+  border-color: var(--border) !important;
+}
+body.dark-mode input:not([type="checkbox"]):not([type="radio"]),
+body.dark-mode select,
+body.dark-mode textarea {
+  color: var(--text-main) !important;
+  background-color: #0f172a !important;
+  border-color: var(--border) !important;
+}
+body.dark-mode input::placeholder,
+body.dark-mode textarea::placeholder {
+  color: var(--text-muted) !important;
+  opacity: 1;
+}
+body.dark-mode option {
+  background: var(--card);
+  color: var(--text-main);
+}
+/* El área de impresión conserva papel blanco y tinta negra en ambos temas. */
+@media print {
+  body.dark-mode .ticket-termico,
+  body.dark-mode #ticketContenido,
+  body.dark-mode .ticket-cuadre-termico {
+    background: #fff !important;
+    color: #000 !important;
+  }
+}
+</style>
+
 </body>
 </html>
