@@ -4,30 +4,42 @@ import { ThermalPrinter, bytesToBase64 } from '@devlas/capacitor-thermal-printer
   const isNative = !!(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform());
   const savedKey = 'psc_impresora_bt_classic_address';
 
+  async function ensureBluetoothPermission() {
+    if (!isNative) throw new Error('La impresión Bluetooth clásica requiere abrir Perdomo Capital desde el APK Android.');
+    // Android 12+ exige BLUETOOTH_CONNECT antes de consultar dispositivos emparejados.
+    const permission = await ThermalPrinter.requestPermission({ transport: 'bluetooth' });
+    if (permission && permission.granted === false) {
+      throw new Error('Android no concedió BLUETOOTH_CONNECT (Dispositivos cercanos). Actívalo en Ajustes > Aplicaciones > Perdomo Capital > Permisos.');
+    }
+    return permission;
+  }
+
   async function listPaired() {
-    if (!isNative) throw new Error('La búsqueda de impresoras emparejadas requiere la aplicación Android.');
+    await ensureBluetoothPermission();
     const result = await ThermalPrinter.list({ transport: 'bluetooth' });
-    return (result && result.devices) || [];
+    return (result && Array.isArray(result.devices)) ? result.devices : [];
   }
 
   async function connect(address) {
+    if (!address) throw new Error('Selecciona una impresora Bluetooth.');
     const devices = await listPaired();
-    const device = devices.find(d => String(d.address).toUpperCase() === String(address).toUpperCase());
-    if (!device) throw new Error('La impresora no aparece emparejada. Emparejala primero desde Ajustes > Bluetooth del teléfono.');
-    const permission = await ThermalPrinter.requestPermission({ transport: 'bluetooth', address: device.address });
-    if (permission && permission.granted === false) throw new Error('Permiso Bluetooth denegado.');
+    const device = devices.find(d => String(d.address || '').toUpperCase() === String(address).toUpperCase());
+    if (!device) throw new Error('La impresora no aparece emparejada. Emparéjala primero desde Ajustes > Bluetooth del teléfono.');
     localStorage.setItem(savedKey, device.address);
     return device;
   }
 
   async function print(address, bytes) {
     if (!address) throw new Error('Selecciona primero una impresora Bluetooth.');
+    if (!(bytes instanceof Uint8Array) && !ArrayBuffer.isView(bytes)) {
+      throw new Error('El recibo no contiene datos válidos para imprimir.');
+    }
+    // listPaired solicita BLUETOOTH_CONNECT antes de consultar la lista.
     const devices = await listPaired();
-    const device = devices.find(d => String(d.address).toUpperCase() === String(address).toUpperCase());
-    if (!device) throw new Error('La impresora ya no está emparejada. Vuelve a emparejarla en Ajustes Bluetooth.');
-    const permission = await ThermalPrinter.requestPermission({ transport: 'bluetooth', address: device.address });
-    if (permission && permission.granted === false) throw new Error('Permiso BLUETOOTH_CONNECT denegado.');
-    await ThermalPrinter.print({ transport: 'bluetooth', address: device.address, data: bytesToBase64(bytes) });
+    const device = devices.find(d => String(d.address || '').toUpperCase() === String(address).toUpperCase());
+    if (!device) throw new Error('La impresora ya no está emparejada. Vuelve a emparejarla en Ajustes > Bluetooth.');
+    const payload = bytes instanceof Uint8Array ? bytes : new Uint8Array(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+    await ThermalPrinter.print({ transport: 'bluetooth', address: device.address, data: bytesToBase64(payload) });
   }
 
   window.PSCNativePrinter = {
