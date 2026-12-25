@@ -52,19 +52,19 @@ jobs:
           additions = []
           for permission in permissions:
               name = re.search(r'android:name="([^"]+)"', permission).group(1)
-              if not re.search(r'<uses-permission\\b[^>]*android:name="' + re.escape(name) + r'"', content):
+              if not re.search(r'<uses-permission\b[^>]*android:name="' + re.escape(name) + r'"', content):
                   additions.append("    " + permission)
 
           if additions:
-              match = re.search(r'<manifest\\b[^>]*>', content)
+              match = re.search(r'<manifest\b[^>]*>', content)
               if not match:
                   raise SystemExit("AndroidManifest.xml no contiene una etiqueta <manifest> válida.")
-              content = content[:match.end()] + "\\n" + "\\n".join(additions) + content[match.end():]
+              content = content[:match.end()] + "\n" + "\n".join(additions) + content[match.end():]
               manifest.write_text(content)
 
           for permission in permissions:
               name = re.search(r'android:name="([^"]+)"', permission).group(1)
-              if not re.search(r'<uses-permission\\b[^>]*android:name="' + re.escape(name) + r'"', content):
+              if not re.search(r'<uses-permission\b[^>]*android:name="' + re.escape(name) + r'"', content):
                   raise SystemExit("Falta el permiso Android requerido: " + name)
 
           print("Permisos Bluetooth verificados en AndroidManifest.xml")
