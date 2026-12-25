@@ -32,6 +32,43 @@ jobs:
         run: npx cap add android
       - name: Sync native plugins
         run: npx cap sync android
+      - name: Ensure Bluetooth permissions in Android manifest
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import re
+
+          manifest = Path("android/app/src/main/AndroidManifest.xml")
+          if not manifest.exists():
+              raise SystemExit("No se encontró AndroidManifest.xml generado por Capacitor.")
+
+          content = manifest.read_text()
+          permissions = [
+              '<uses-permission android:name="android.permission.BLUETOOTH" android:maxSdkVersion="30" />',
+              '<uses-permission android:name="android.permission.BLUETOOTH_ADMIN" android:maxSdkVersion="30" />',
+              '<uses-permission android:name="android.permission.BLUETOOTH_CONNECT" />',
+          ]
+
+          additions = []
+          for permission in permissions:
+              name = re.search(r'android:name="([^"]+)"', permission).group(1)
+              if not re.search(r'<uses-permission\\b[^>]*android:name="' + re.escape(name) + r'"', content):
+                  additions.append("    " + permission)
+
+          if additions:
+              match = re.search(r'<manifest\\b[^>]*>', content)
+              if not match:
+                  raise SystemExit("AndroidManifest.xml no contiene una etiqueta <manifest> válida.")
+              content = content[:match.end()] + "\\n" + "\\n".join(additions) + content[match.end():]
+              manifest.write_text(content)
+
+          for permission in permissions:
+              name = re.search(r'android:name="([^"]+)"', permission).group(1)
+              if not re.search(r'<uses-permission\\b[^>]*android:name="' + re.escape(name) + r'"', content):
+                  raise SystemExit("Falta el permiso Android requerido: " + name)
+
+          print("Permisos Bluetooth verificados en AndroidManifest.xml")
+          PY
       - name: Configure Android SDK 35
         run: |
           echo "Configurando compileSdkVersion 35 después de sincronizar los plugins..."
