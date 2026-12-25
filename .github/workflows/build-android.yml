@@ -1,0 +1,78 @@
+name: Build Perdomo Sovereign Capital APK
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - main
+
+permissions:
+  contents: read
+
+jobs:
+  build-android:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Setup Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Install dependencies
+        run: npm install
+      - name: Build web assets
+        run: npm run build
+      - name: Generate Android project
+        run: npx cap add android
+      - name: Sync native plugins
+        run: npx cap sync android
+      - name: Configure Android SDK 35
+        run: |
+          echo "Configurando compileSdkVersion 35 después de sincronizar los plugins..."
+          if [ -f android/variables.gradle ]; then
+            perl -pi -e 's/(compileSdkVersion\s*=\s*)34/${1}35/g' android/variables.gradle
+          fi
+          if [ -f android/app/build.gradle ]; then
+            perl -pi -e 's/(compileSdkVersion\s+|compileSdk\s*=\s*)34/${1}35/g' android/app/build.gradle
+          fi
+          sed -i 's/com.android.tools.build:gradle:8.2.1/com.android.tools.build:gradle:8.6.1/' android/build.gradle
+          sed -i 's/gradle-8.2.1-all.zip/gradle-8.7-all.zip/' android/gradle/wrapper/gradle-wrapper.properties
+          echo "Valores finales de SDK:"
+          grep -RInE 'compileSdk(Version)?[[:space:]]*([=]|[[:space:]])[[:space:]]*35' android --include='*.gradle' --include='*.gradle.kts' || true
+          if grep -RInE 'compileSdk(Version)?[[:space:]]*([=]|[[:space:]])[[:space:]]*34' android --include='*.gradle' --include='*.gradle.kts'; then
+            echo "::error::Todavía existe una configuración compileSdk 34."
+            exit 1
+          fi
+          if ! grep -RInE 'compileSdk(Version)?[[:space:]]*([=]|[[:space:]])[[:space:]]*35' android --include='*.gradle' --include='*.gradle.kts'; then
+            echo "::error::No se encontró compileSdk 35 en los archivos Gradle."
+            exit 1
+          fi
+      - name: Add JitPack to app and root Gradle repositories
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          root = Path("android/build.gradle")
+          app = Path("android/app/build.gradle")
+          for p in (root, app):
+              s = p.read_text()
+              if "https://jitpack.io" not in s:
+                  s += "\n\nrepositories {\n    maven { url 'https://jitpack.io' }\n}\n"
+                  p.write_text(s)
+              print(f"JitPack configurado en {p}: {'https://jitpack.io' in p.read_text()}")
+          PY
+      - name: Build debug APK
+        working-directory: android
+        run: ./gradlew assembleDebug
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: perdomo-sovereign-capital-debug-apk
+          path: android/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+          retention-days: 14
