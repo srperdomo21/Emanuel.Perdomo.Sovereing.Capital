@@ -593,47 +593,39 @@ function redondear(num) {
   
   
 
-  // ========== MODO OSCURO ==========
-  // ========== MODO OSCURO ==========
-function toggleDarkMode() {
-  document.body.classList.toggle('dark-mode');
-  var isDark = document.body.classList.contains('dark-mode');
-  localStorage.setItem('psc_dark_mode', isDark ? '1' : '0');
-  
-  // Actualizar el ícono dentro del menú desplegable
-  var icon = document.getElementById('btnThemeToggleIcon');
-  if (icon) icon.textContent = isDark ? '☀️' : '🌙';
-  
-  if (typeof actualizarMetricas === 'function') {
-    setTimeout(function() { try { actualizarMetricas(); } catch(e){} }, 150);
-  }
-}
-
-function aplicarTemaGuardado() {
-  var saved = localStorage.getItem('psc_dark_mode');
-  if (saved === '1') {
-    document.body.classList.add('dark-mode');
+  // ========== TEMA CLARO / OSCURO ==========
+  // Una sola fuente de verdad: clase del body + preferencia persistida.
+  function actualizarControlesTema() {
+    var isDark = document.body.classList.contains('dark-mode');
     var icon = document.getElementById('btnThemeToggleIcon');
-    if (icon) icon.textContent = '☀️';
+    var label = document.getElementById('btnThemeToggleLabel');
+    var button = document.getElementById('btnThemeToggle');
+    if (icon) icon.textContent = isDark ? '☀️' : '🌙';
+    if (label) label.textContent = isDark ? 'Modo Claro' : 'Modo Oscuro';
+    if (button) button.setAttribute('aria-label', isDark ? 'Cambiar a modo claro' : 'Cambiar a modo oscuro');
   }
-}
 
-
-
-
-
-  function aplicarTemaGuardado() {
-    var saved = localStorage.getItem('psc_dark_mode');
-    if (saved === '1') {
-      document.body.classList.add('dark-mode');
-      var btn = document.getElementById('btnThemeToggle');
-      if (btn) btn.textContent = '☀️';
+  function toggleDarkMode() {
+    var isDark = document.body.classList.toggle('dark-mode');
+    try { localStorage.setItem('psc_dark_mode', isDark ? '1' : '0'); } catch (e) {
+      console.warn('No se pudo guardar la preferencia de tema:', e);
+    }
+    actualizarControlesTema();
+    if (typeof actualizarMetricas === 'function') {
+      setTimeout(function() { try { actualizarMetricas(); } catch (e) {} }, 150);
     }
   }
+  window.toggleDarkMode = toggleDarkMode;
 
-  // Aplicar al cargar
+  function aplicarTemaGuardado() {
+    var saved = null;
+    try { saved = localStorage.getItem('psc_dark_mode'); } catch (e) {}
+    document.body.classList.toggle('dark-mode', saved === '1');
+    actualizarControlesTema();
+  }
+
   if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', aplicarTemaGuardado);
+    document.addEventListener('DOMContentLoaded', aplicarTemaGuardado, { once: true });
   } else {
     aplicarTemaGuardado();
   }
@@ -2178,8 +2170,8 @@ body.psc-season-navidad #modalMiniContrato .ticket-brand-logo{border:2px solid #
       <hr style="border: 0; border-top: 1px solid var(--border); margin: 0;">
 
       <!-- Modo Oscuro -->
-      <button onclick="toggleDarkMode()" style="display: flex; justify-content: space-between; align-items: center; background: #f8fafc; border: 1px solid var(--border); padding: 8px 10px; border-radius: 8px; cursor: pointer; width: 100%;">
-        <span style="font-size: 0.85rem; font-weight: 600; color: #334155;">Modo Oscuro</span>
+      <button id="btnThemeToggle" type="button" onclick="toggleDarkMode()" aria-label="Cambiar a modo oscuro" style="display: flex; justify-content: space-between; align-items: center; background: var(--card); border: 1px solid var(--border); padding: 8px 10px; border-radius: 8px; cursor: pointer; width: 100%; color: var(--text-main);">
+        <span id="btnThemeToggleLabel" style="font-size: 0.85rem; font-weight: 600; color: var(--text-main);">Modo Oscuro</span>
         <span id="btnThemeToggleIcon" style="font-size: 1rem;">🌙</span>
       </button>
 
