@@ -5077,6 +5077,8 @@ if (headerSpanNombre) {
             var existeNativa = listaNativa.some(function(d) { return d.address === direccionGuardada; });
             if (existeNativa) {
               window.pscImpresoraNativaAddress = direccionGuardada;
+              var estadoGuardado = document.getElementById('estadoBluetoothLbl');
+              if (estadoGuardado) { estadoGuardado.innerText = 'Emparejada · conexión se verifica al imprimir'; estadoGuardado.style.color = 'var(--warning)'; }
               return true;
             }
             window.PSCNativePrinter.clear();
@@ -5143,7 +5145,7 @@ if (headerSpanNombre) {
           var elegida = dispositivos[indice];
           await window.PSCNativePrinter.connect(elegida.address);
           window.pscImpresoraNativaAddress = elegida.address;
-          if (estado) { estado.innerText = 'Conectada: ' + (elegida.name || elegida.address); estado.style.color = 'var(--success)'; }
+          if (estado) { estado.innerText = 'Emparejada · conexión se verifica al imprimir'; estado.style.color = 'var(--warning)'; }
           alert('Impresora emparejada y guardada correctamente: ' + (elegida.name || elegida.address));
           return;
         }
