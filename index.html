@@ -3161,7 +3161,11 @@ body.psc-season-navidad #modalMiniContrato .ticket-brand-logo{border:2px solid #
                 </div>
                 <div class="form-group">
                   <label>Gasto Cierre ($)</label>
-                  <input type="number" id="editPrestamoGasto" step="any">
+                  <input type="number" id="editPrestamoGasto" step="any" min="0">
+                </div>
+                <div class="form-group">
+                  <label>Interés Total (%)</label>
+                  <input type="number" id="editPrestamoTasa" step="any" min="0" value="30">
                 </div>
               </div>
               <div class="form-row">
@@ -8152,6 +8156,7 @@ window.iniciarPadFirma = iniciarPadFirma;
       document.getElementById('editPrestamoId').value = p.id;
       document.getElementById('editPrestamoMonto').value = p.monto || 0;
       document.getElementById('editPrestamoGasto').value = p.gastoCierre || 0;
+      document.getElementById('editPrestamoTasa').value = (p.tasa !== undefined && p.tasa !== null) ? p.tasa : 30;
       document.getElementById('editPrestamoFecha').value = p.fechaInicio || '';
       document.getElementById('editPrestamoPlazo').value = p.plazo || '13_semanas';
       verificarModalidadEdit();
@@ -8191,6 +8196,7 @@ window.iniciarPadFirma = iniciarPadFirma;
       prestamo.direccion = c.direccion;
       prestamo.monto = parseFloat(document.getElementById('editPrestamoMonto').value) || prestamo.monto;
       prestamo.gastoCierre = parseFloat(document.getElementById('editPrestamoGasto').value) || 0;
+      prestamo.tasa = Math.max(0, parseFloat(document.getElementById('editPrestamoTasa').value) || 0);
       prestamo.montoNeto = prestamo.monto - prestamo.gastoCierre;
       prestamo.fechaInicio = document.getElementById('editPrestamoFecha').value || prestamo.fechaInicio;
       prestamo.plazo = document.getElementById('editPrestamoPlazo').value || prestamo.plazo;
