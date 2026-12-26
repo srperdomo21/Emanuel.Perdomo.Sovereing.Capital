@@ -2087,6 +2087,7 @@ body.psc-season-navidad #modalMiniContrato .ticket-brand-logo{border:2px solid #
       <button class="btn btn-secondary btn-sm" onclick="toggleSidebar()" style="margin:0;">✕</button>
     </div>
     <div class="sidebar-content">
+<button type="button" class="sidebar-btn solo-admin-emp" id="pscDepositosMenuButton" onclick="window.pscAbrirDepositosOficina ? window.pscAbrirDepositosOficina() : alert('El módulo de depósitos todavía está cargando. Intenta de nuevo.')" style="background:linear-gradient(110deg,#0b3b70,#176b87);color:#fff;border:1px solid #d4af37;font-weight:850;">🏦 Gestión de Depósitos</button>
 <button class="sidebar-btn solo-admin-emp" onclick="pscAbrirSolicitudesPrestamo()" style="background:#0f766e;color:#fff;border:1px solid #d4af37;font-weight:800;display:flex;justify-content:space-between;align-items:center;gap:8px;">💰 Solicitud de préstamo <span id="pscBadgePrestamos" class="psc-request-badge">0</span></button>
 <button class="sidebar-btn solo-admin-emp" onclick="pscAbrirAccesoOficina()" style="background:#10243f;color:#fff;border:1px solid #d4af37;font-weight:800;display:flex;justify-content:space-between;align-items:center;gap:8px;">👤 Solicitud de clientes <span id="pscBadgeClientes" class="psc-request-badge">0</span></button>
 <button type="button" class="sidebar-btn solo-admin-emp" onclick="pscActivarAvisosSolicitudes()" style="background:#fff7ed;color:#9a3412;border:1px solid #fdba74;font-weight:800;">🔔 Activar avisos y sonido</button>
@@ -4637,26 +4638,14 @@ const resultados = resultadosRaw.map((r, i) => {
     });
     var huboLecturaVaciaProtegida = false;
     if (carteraValida) {
-      // Una respuesta vacía de Supabase no debe borrar una cartera local ya conocida.
-      // Esto protege contra sesiones/RLS/empresa_id mal resueltos que dejarían el sistema en cero.
-      var carteraTablas = [
-        { nombre: 'clientes', nube: resultados[0].data, local: clientesDB },
-        { nombre: 'préstamos', nube: resultados[1].data, local: prestamosDB },
-        { nombre: 'cobros', nube: resultados[2].data, local: cobrosDB }
-      ];
-      carteraTablas.forEach(function(tabla, indice) {
-        if (tabla.nube.length === 0 && Array.isArray(tabla.local) && tabla.local.length > 0) {
-          huboLecturaVaciaProtegida = true;
-          console.warn('Protección de cartera: Supabase devolvió ' + tabla.nombre + ' vacío; se conservan ' + tabla.local.length + ' registros locales hasta verificar empresa/permisos.');
-          return;
-        }
-        if (indice === 0) clientesDB = tabla.nube;
-        else if (indice === 1) prestamosDB = tabla.nube;
-        else cobrosDB = tabla.nube;
-      });
+      // Supabase es la fuente de verdad para el tenant autenticado cuando las tres lecturas
+      // terminan sin error. Un arreglo vacío también es una respuesta válida de la nube.
+      clientesDB = resultados[0].data;
+      prestamosDB = resultados[1].data;
+      cobrosDB = resultados[2].data;
     } else {
       huboLecturaVaciaProtegida = true;
-      console.warn('Lectura incompleta de cartera: se conservan clientes, préstamos y cobros cargados previamente.');
+      console.warn('Lectura incompleta de cartera: se conserva temporalmente la última cartera en memoria.');
     }
     gastosDB = asignarResultadoSeguro(3, gastosDB, 'gastos');
     zonasDB = asignarResultadoSeguro(4, zonasDB, 'rutas');
@@ -6728,7 +6717,7 @@ async function realizarLogin(e) {
   }
 }
 
-function guardarSesionLocal() {
+async function guardarSesionLocal() {
       try {
         localStorage.setItem('psc_sesion_activa', 'true');
         localStorage.setItem('psc_rol_activo', rolUsuarioActual);
@@ -6748,11 +6737,12 @@ function guardarSesionLocal() {
       } catch(e) { console.warn(e); }
 
       try {
-        if (typeof sincronizarConNube === 'function') {
-          var r = sincronizarConNube();
-          if (r && typeof r.catch === 'function') r.catch(function(){});
+        if (typeof sincronizarConNube === 'function' && navigator.onLine) {
+          await sincronizarConNube();
+        } else if (!navigator.onLine) {
+          actualizarBadgeSync('local');
         }
-      } catch(err) { console.warn(err); }
+      } catch(err) { console.warn('No se pudo completar la lectura de Supabase:',err); }
 
       try {
         if (typeof actualizarInterfazPorRol === 'function') actualizarInterfazPorRol();
@@ -7126,6 +7116,9 @@ function generarCartaSaldo() {
       if(btn) btn.classList.add('active');
 
       if (tabId === 'clientes') {
+        document.body.classList.remove('psc-client-profile-active');
+        var listaClientesTab = document.getElementById('seccionListaClientes');
+        if (listaClientesTab) { listaClientesTab.hidden = false; listaClientesTab.removeAttribute('aria-hidden'); listaClientesTab.style.removeProperty('display'); listaClientesTab.style.setProperty('display','block'); }
         document.getElementById('seccionListaClientes').style.display = 'block';
         document.getElementById('seccionFormCliente').style.display = 'none';
         document.getElementById('seccionEditarCliente').style.display = 'none';
@@ -8889,7 +8882,7 @@ window.iniciarPadFirma = iniciarPadFirma;
     var secEdit = document.getElementById('seccionEditarCliente');
     // Ocultar de forma prioritaria la lista y los formularios mientras se muestra la ficha.
     // setProperty(..., important) evita que reglas CSS antiguas vuelvan a mostrarlos.
-    if (secLista) secLista.style.setProperty('display', 'none', 'important');
+    if (secLista) { secLista.hidden = true; secLista.setAttribute('aria-hidden','true'); secLista.style.setProperty('display', 'none', 'important'); }
     if (secForm) secForm.style.setProperty('display', 'none', 'important');
     if (secEdit) secEdit.style.setProperty('display', 'none', 'important');
     if (contenedorPerfil) contenedorPerfil.style.setProperty('display', 'block', 'important');
@@ -9953,6 +9946,8 @@ document.getElementById('recMora').innerText = pscNumeroRecibo(pago.mora).toFixe
       if (perfilCerrado) perfilCerrado.style.setProperty('display', 'none', 'important');
       if (editarCerrado) editarCerrado.style.removeProperty('display');
       if (listaCerrada) {
+        listaCerrada.hidden = false;
+        listaCerrada.removeAttribute('aria-hidden');
         listaCerrada.style.removeProperty('display');
         listaCerrada.style.setProperty('display', 'block');
       }
@@ -17604,9 +17599,9 @@ function klausSubmit(e){
 }
 
 </script>
-<button id="klausFab" type="button" aria-label="Abrir Klaus" aria-controls="klausPanel" aria-expanded="false">K</button>
+<button id="klausFab" type="button" aria-label="Abrir Klaus" aria-controls="klausPanel" aria-expanded="false"><img src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cpath d='M32 5v8' stroke='%230c4a6e' stroke-width='4'/%3E%3Ccircle cx='32' cy='5' r='4' fill='%23d4af37'/%3E%3Crect x='8' y='15' width='48' height='40' rx='12' fill='%237dd3fc' stroke='%230c4a6e' stroke-width='3'/%3E%3Crect x='15' y='24' width='34' height='16' rx='7' fill='%230c4a6e'/%3E%3Ccircle cx='24' cy='32' r='3' fill='white'/%3E%3Ccircle cx='40' cy='32' r='3' fill='white'/%3E%3Cpath d='M24 47h16M4 28h4m48 0h4' stroke='%23d4af37' stroke-width='4' stroke-linecap='round'/%3E%3C/svg%3E" alt="Robot Klaus" style="width:44px;height:44px;display:block;object-fit:contain;"></button>
 <section id="klausPanel" aria-label="Klaus asistente financiero" aria-hidden="true">
- <header id="klausHead"><div><strong>♛ KLAUS</strong><small>Asistente financiero · modo gratuito</small></div><button id="klausClose" type="button" aria-label="Cerrar Klaus">×</button></header>
+ <header id="klausHead"><div style="display:flex;align-items:center;gap:10px;"><img src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cpath d='M32 5v8' stroke='%230c4a6e' stroke-width='4'/%3E%3Ccircle cx='32' cy='5' r='4' fill='%23d4af37'/%3E%3Crect x='8' y='15' width='48' height='40' rx='12' fill='%237dd3fc' stroke='%230c4a6e' stroke-width='3'/%3E%3Crect x='15' y='24' width='34' height='16' rx='7' fill='%230c4a6e'/%3E%3Ccircle cx='24' cy='32' r='3' fill='white'/%3E%3Ccircle cx='40' cy='32' r='3' fill='white'/%3E%3Cpath d='M24 47h16M4 28h4m48 0h4' stroke='%23d4af37' stroke-width='4' stroke-linecap='round'/%3E%3C/svg%3E" alt="Robot Klaus" style="width:38px;height:38px;object-fit:contain;"><div><strong>KLAUS</strong><small>Asistente financiero · datos de Supabase</small></div></div><button id="klausClose" type="button" aria-label="Cerrar Klaus">×</button></header>
  <div id="klausMessages"><div class="klaus-msg bot">Estoy aquí. Puedo consultar los datos que ya están cargados en esta empresa y que tu rol tiene permiso para ver. Prueba: «¿Cuánto tenemos en la calle?» o «¿Cuánto cobramos hoy?»</div></div>
  <div id="klausQuick"><button type="button" onclick="klausQuick('¿Cuánto tenemos en la calle?')">Cartera</button><button type="button" onclick="klausQuick('¿Cuánto cobramos hoy?')">Cobros hoy</button><button type="button" onclick="klausQuick('¿Cuánto está atrasado?')">Atrasos</button><button type="button" onclick="klausQuick('Resumen financiero')">Resumen</button></div>
  <form id="klausForm" onsubmit="klausSubmit(event)"><input id="klausInput" autocomplete="off" placeholder="Escribe tu pregunta o usa el micrófono..." maxlength="500"><input id="klausPhotoInput" type="file" accept="image/*" style="display:none" onchange="klausAttachClientPhoto(this)"><button id="klausPhotoButton" type="button" aria-label="Adjuntar fotografía del cliente" title="Adjuntar fotografía del cliente" onclick="document.getElementById('klausPhotoInput').click()" style="flex:0 0 42px;border:1px solid #d4af37;border-radius:12px;background:#24344b;color:#f5d979;font-size:20px;">📎</button><button id="klausVoiceButton" type="button" aria-label="Hablar con Klaus" title="Hablar con Klaus" onclick="klausVoiceToggle()">🎙️</button><button id="klausSend" type="submit">Enviar</button></form><div id="klausVoiceStatus" aria-live="polite">Pulsa el micrófono para hablar. Klaus responderá con voz.</div>
@@ -19895,7 +19890,7 @@ body:has(#perfilClienteDetalle[style*="display: block"]) #pscDepositosOfficeButt
 #pscXmasLights{display:none!important}
 #appContainer,#seccionModuloPrincipal,.tab-content.active{scroll-padding-bottom:32px!important}
 #perfilClienteDetalle{scroll-margin-top:12px!important}
-#klausFab,#pscDepositosOfficeButton{display:none!important;visibility:hidden!important;opacity:0!important;pointer-events:none!important}
+#klausFab{display:flex!important;visibility:visible!important;opacity:1!important;pointer-events:auto!important;align-items:center!important;justify-content:center!important;}\n#klausPanel{display:none;visibility:visible!important;opacity:1!important;pointer-events:auto!important;}\n#klausPanel.klaus-open{display:flex!important;}\n#pscDepositosOfficeButton{display:none!important;visibility:hidden!important;pointer-events:none!important;}\nbody.psc-client-profile-active #klausFab{display:flex!important;visibility:visible!important;opacity:1!important;pointer-events:auto!important;}
 
 /* Diseño adaptable: conserva el mismo orden de lectura en móvil, tableta y PC. */
 @media(max-width:767px){
@@ -20077,3 +20072,16 @@ body.psc-client-profile-active #perfilClienteDetalle .psc-client-profile-actions
 
 </body>
 </html>
+<style id="psc-klaus-deposit-menu-and-client-isolation-20261226">
+#klausFab{display:flex!important;visibility:visible!important;opacity:1!important;pointer-events:auto!important;z-index:2147483647!important}
+#klausFab img{width:44px!important;height:44px!important;object-fit:contain!important}
+#klausPanel{z-index:2147483646!important}
+#klausPanel.klaus-open{display:flex!important}
+#pscDepositosOfficeButton{display:none!important}
+body.psc-client-profile-active #klausFab{display:flex!important;visibility:visible!important;opacity:1!important}
+body.psc-client-profile-active #clientes #seccionListaClientes,
+body.psc-client-profile-active #clientes #seccionFormCliente,
+body.psc-client-profile-active #clientes #seccionEditarCliente{display:none!important}
+body.psc-client-profile-active #clientes #perfilClienteDetalle{display:block!important}
+#sidebarMenu #pscDepositosMenuButton{display:flex!important;align-items:center!important;justify-content:space-between!important}
+</style>
