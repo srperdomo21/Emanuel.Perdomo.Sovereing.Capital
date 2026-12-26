@@ -1,4 +1,9 @@
+import { registerPlugin } from '@capacitor/core';
 import { ThermalPrinter, bytesToBase64 } from '@devlas/capacitor-thermal-printer';
+
+// En Capacitor 6 los plugins personalizados deben registrarse desde JS con
+// registerPlugin(); window.Capacitor.Plugins no es el registro fiable para ellos.
+const BluetoothPermission = registerPlugin('BluetoothPermission');
 
 (function () {
   const isNative = !!(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform());
@@ -6,12 +11,10 @@ import { ThermalPrinter, bytesToBase64 } from '@devlas/capacitor-thermal-printer
 
   async function ensureBluetoothPermission() {
     if (!isNative) throw new Error('La impresión Bluetooth clásica requiere abrir Perdomo Capital desde el APK Android.');
-    const plugins = window.Capacitor && window.Capacitor.Plugins;
-    const bridge = plugins && plugins.BluetoothPermission;
-    if (!bridge || typeof bridge.requestBluetoothConnect !== 'function') {
-      throw new Error('Este APK no incluye el módulo nativo BluetoothPermission. Debes instalar el APK recién compilado.');
+    if (!BluetoothPermission || typeof BluetoothPermission.requestBluetoothConnect !== 'function') {
+      throw new Error('No se pudo inicializar el puente nativo BluetoothPermission. Verifica que instalaste el APK compilado más reciente.');
     }
-    const result = await bridge.requestBluetoothConnect();
+    const result = await BluetoothPermission.requestBluetoothConnect();
     if (!result || result.granted !== true) {
       throw new Error('Android no concedió BLUETOOTH_CONNECT. Entra en Ajustes > Aplicaciones > Perdomo Capital > Permisos > Dispositivos cercanos y permite el acceso.');
     }
@@ -28,7 +31,7 @@ import { ThermalPrinter, bytesToBase64 } from '@devlas/capacitor-thermal-printer
     if (!address) throw new Error('Selecciona una impresora Bluetooth.');
     const devices = await listPaired();
     const device = devices.find(d => String(d.address || '').toUpperCase() === String(address).toUpperCase());
-    if (!device) throw new Error('La impresora no aparece emparejada. Emparéjala primero desde Ajustes > Bluetooth del teléfono.');
+    if (!device) throw new Error('La impresora no aparece emparejada. Emparéjala primero desde Ajustes > Bluetooth del teléfono.');
     localStorage.setItem(savedKey, device.address);
     return device;
   }
