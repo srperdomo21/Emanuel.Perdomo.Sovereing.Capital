@@ -69,9 +69,75 @@ jobs:
 
           print("Permisos Bluetooth verificados en AndroidManifest.xml")
           PY
+      - name: Add native runtime Bluetooth permission bridge
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+
+          package_dir = Path("android/app/src/main/java/com/perdomo/capital")
+          package_dir.mkdir(parents=True, exist_ok=True)
+
+          (package_dir / "BluetoothPermissionPlugin.java").write_text("""package com.perdomo.capital;
+
+          import android.Manifest;
+          import android.os.Build;
+          import com.getcapacitor.JSObject;
+          import com.getcapacitor.PermissionState;
+          import com.getcapacitor.Plugin;
+          import com.getcapacitor.PluginCall;
+          import com.getcapacitor.PluginMethod;
+          import com.getcapacitor.annotation.CapacitorPlugin;
+          import com.getcapacitor.annotation.Permission;
+          import com.getcapacitor.annotation.PermissionCallback;
+
+          @CapacitorPlugin(permissions = {
+              @Permission(alias = "bluetoothConnect", strings = { Manifest.permission.BLUETOOTH_CONNECT })
+          })
+          public class BluetoothPermissionPlugin extends Plugin {
+              @PluginMethod
+              public void requestBluetoothConnect(PluginCall call) {
+                  if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) {
+                      JSObject result = new JSObject();
+                      result.put("granted", true);
+                      call.resolve(result);
+                      return;
+                  }
+                  if (getPermissionState("bluetoothConnect") == PermissionState.GRANTED) {
+                      JSObject result = new JSObject();
+                      result.put("granted", true);
+                      call.resolve(result);
+                      return;
+                  }
+                  requestPermissionForAlias("bluetoothConnect", call, "bluetoothConnectResult");
+              }
+
+              @PermissionCallback
+              private void bluetoothConnectResult(PluginCall call) {
+                  JSObject result = new JSObject();
+                  result.put("granted", getPermissionState("bluetoothConnect") == PermissionState.GRANTED);
+                  call.resolve(result);
+              }
+          }
+          """)
+
+          (package_dir / "MainActivity.java").write_text("""package com.perdomo.capital;
+
+          import android.os.Bundle;
+          import com.getcapacitor.BridgeActivity;
+
+          public class MainActivity extends BridgeActivity {
+              @Override
+              public void onCreate(Bundle savedInstanceState) {
+                  registerPlugin(BluetoothPermissionPlugin.class);
+                  super.onCreate(savedInstanceState);
+              }
+          }
+          """)
+          print("Puente BluetoothPermission generado y registrado.")
+          PY
       - name: Verify Bluetooth permission API is bundled
         run: |
-          grep -q "requestPermission" dist/native-printer.bundle.js
+          grep -q "requestBluetoothConnect" dist/native-printer.bundle.js
           echo "API de solicitud de permiso Bluetooth incluida en el bundle."
       - name: Configure Android SDK 35
         run: |
