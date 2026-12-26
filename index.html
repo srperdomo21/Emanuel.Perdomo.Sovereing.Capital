@@ -19128,5 +19128,105 @@ window.pscSaasRechazarPago=async function(id){var note=prompt('Motivo del rechaz
 </script>
 
 <script src="native-printer.bundle.js"></script>
+
+<style id="psc-perfil-cliente-premium-v2">
+/* Perfil del cliente: capa visual aislada. No modifica datos, cálculos ni acciones. */
+#perfilClienteDetalle{
+  width:min(100%,820px)!important;margin:0 auto!important;padding:0 14px 112px!important;
+  background:#f3f6fb!important;color:#10264b!important;overflow:visible!important;
+  font-family:Inter,system-ui,-apple-system,"Segoe UI",sans-serif!important;
+}
+#perfilClienteDetalle .psc-profile-brand{
+  display:grid!important;grid-template-columns:72px minmax(0,1fr) 38px!important;align-items:center!important;
+  gap:13px!important;padding:17px 16px 19px!important;margin:0 -14px 18px!important;
+  border:0!important;border-bottom:5px solid #d4af37!important;border-radius:0 0 22px 22px!important;
+  background:linear-gradient(125deg,#071a35 0%,#103d75 62%,#09254b 100%)!important;
+  box-shadow:0 8px 22px rgba(7,26,53,.16)!important;
+}
+#perfilClienteDetalle .psc-brand-mark{width:70px!important;height:70px!important;flex:none!important;border:2px solid #d4af37!important;box-shadow:0 2px 10px #0003!important}
+#perfilClienteDetalle .psc-brand-title{font-size:clamp(18px,4.8vw,25px)!important;line-height:1.05!important;letter-spacing:.6px!important}
+#perfilClienteDetalle .psc-brand-sub{font-size:clamp(12px,3.3vw,17px)!important;letter-spacing:1.1px!important}
+#perfilClienteDetalle .psc-brand-meta{font-size:11px!important;line-height:1.4!important;opacity:.9!important}
+#perfilClienteDetalle .psc-profile-section-title{
+  display:flex!important;align-items:center!important;gap:10px!important;margin:20px 0 0!important;
+  padding:13px 15px!important;border-radius:15px 15px 0 0!important;
+  background:linear-gradient(105deg,#0a2851,#164a86)!important;color:#fff!important;
+  font-size:17px!important;font-weight:850!important;letter-spacing:.15px!important;
+  box-shadow:0 4px 12px rgba(16,38,75,.08)!important;
+}
+#perfilClienteDetalle .psc-client-summary{
+  display:grid!important;grid-template-columns:104px minmax(0,1fr)!important;align-items:center!important;
+  gap:15px!important;padding:17px!important;margin:0 0 16px!important;
+  background:#fff!important;border:1px solid #dce5f0!important;border-top:0!important;
+  border-radius:0 0 18px 18px!important;box-shadow:0 7px 20px rgba(16,38,75,.07)!important;
+}
+#perfilClienteDetalle .profile-header-avatar{
+  width:104px!important;height:104px!important;max-width:100%!important;flex:none!important;
+  border:4px solid #fff!important;outline:2px solid #d4af37!important;
+  box-shadow:0 4px 13px #10264b24!important;object-fit:cover!important;
+}
+#perfilClienteDetalle .profile-header-name{font-size:clamp(18px,4.8vw,25px)!important;line-height:1.16!important;color:#09264d!important;margin:0 0 10px!important}
+#perfilClienteDetalle .profile-header-info{font-size:13px!important;line-height:1.45!important;margin:6px 0!important;color:#314966!important}
+#perfilClienteDetalle .profile-header-info span{font-weight:800;color:#102b55}
+#perfilClienteDetalle .psc-risk-pill{padding:7px 11px!important;font-size:12px!important;margin-top:9px!important}
+#perfilClienteDetalle .psc-client-profile-actions{
+  display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:9px!important;
+  padding:12px!important;margin:0 0 18px!important;background:#fff!important;
+  border:1px solid #dce5f0!important;border-radius:16px!important;box-shadow:0 5px 16px #10264b0d!important;
+}
+#perfilClienteDetalle .psc-client-profile-actions button{
+  min-width:0!important;min-height:44px!important;margin:0!important;padding:9px 10px!important;
+  border-radius:11px!important;font-size:12px!important;font-weight:750!important;white-space:normal!important;
+}
+#perfilClienteDetalle .psc-loan-feature{
+  margin:0 0 15px!important;padding:14px!important;background:#fff!important;
+  border:1px solid #dce5f0!important;border-radius:0 0 18px 18px!important;
+  box-shadow:0 7px 20px rgba(16,38,75,.07)!important;
+}
+#perfilClienteDetalle .psc-loan-feature .loan-title-bar{
+  display:flex!important;justify-content:space-between!important;align-items:center!important;gap:8px!important;
+  padding:0 0 12px!important;margin:0 0 10px!important;border-bottom:1px solid #e5ebf3!important;
+  color:#0a2b55!important;font-size:18px!important;font-weight:850!important;
+}
+#perfilClienteDetalle .psc-loan-feature .days-badge{font-size:10px!important;padding:6px 9px!important;border-radius:20px!important;white-space:nowrap!important}
+#perfilClienteDetalle .psc-loan-feature .loan-grid-table{
+  display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:0!important;
+  overflow:hidden!important;border:1px solid #e6edf5!important;border-radius:12px!important;
+}
+#perfilClienteDetalle .psc-loan-feature .loan-grid-row{
+  min-width:0!important;padding:11px 10px!important;border:0!important;border-right:1px solid #e6edf5!important;
+  border-bottom:1px solid #e6edf5!important;background:#fbfdff!important;
+}
+#perfilClienteDetalle .psc-loan-feature .loan-grid-row:nth-child(2n){border-right:0!important}
+#perfilClienteDetalle .psc-loan-feature .loan-grid-label{font-size:10px!important;line-height:1.3!important;letter-spacing:.35px!important;color:#64748b!important}
+#perfilClienteDetalle .psc-loan-feature .loan-grid-val{font-size:14px!important;line-height:1.35!important;font-weight:850!important;color:#102b55!important;overflow-wrap:anywhere!important}
+#perfilClienteDetalle .psc-paid-loan{border-radius:13px!important;padding:13px!important;margin:9px 0!important}
+#perfilClienteDetalle .psc-profile-actions{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:9px!important;padding:8px 0!important}
+#perfilClienteDetalle .psc-profile-actions button{min-width:0!important;min-height:44px!important;margin:0!important;border-radius:11px!important;white-space:normal!important}
+@media(max-width:420px){
+ #perfilClienteDetalle{padding-left:10px!important;padding-right:10px!important}
+ #perfilClienteDetalle .psc-profile-brand{margin-left:-10px!important;margin-right:-10px!important;grid-template-columns:58px minmax(0,1fr) 30px!important;gap:9px!important;padding:14px 11px 16px!important}
+ #perfilClienteDetalle .psc-brand-mark{width:56px!important;height:56px!important}
+ #perfilClienteDetalle .psc-brand-title{font-size:17px!important}
+ #perfilClienteDetalle .psc-brand-meta{font-size:10px!important}
+ #perfilClienteDetalle .psc-client-summary{grid-template-columns:78px minmax(0,1fr)!important;gap:11px!important;padding:12px!important}
+ #perfilClienteDetalle .profile-header-avatar{width:76px!important;height:76px!important}
+ #perfilClienteDetalle .profile-header-name{font-size:17px!important}
+ #perfilClienteDetalle .profile-header-info{font-size:12px!important}
+ #perfilClienteDetalle .psc-loan-feature{padding:10px!important}
+ #perfilClienteDetalle .psc-loan-feature .loan-grid-row{padding:9px 7px!important}
+ #perfilClienteDetalle .psc-loan-feature .loan-grid-val{font-size:12px!important}
+}
+@media(max-width:340px){
+ #perfilClienteDetalle .psc-client-summary{grid-template-columns:1fr!important;text-align:center!important}
+ #perfilClienteDetalle .profile-header-avatar{margin:0 auto!important}
+ #perfilClienteDetalle .psc-client-profile-actions,#perfilClienteDetalle .psc-profile-actions{grid-template-columns:1fr!important}
+}
+@media(prefers-reduced-motion:no-preference){
+ #perfilClienteDetalle .psc-loan-feature,#perfilClienteDetalle .psc-client-summary{animation:pscProfileEnter .28s ease-out both}
+ @keyframes pscProfileEnter{from{opacity:.75;transform:translateY(5px)}to{opacity:1;transform:translateY(0)}}
+}
+</style>
+
 </body>
 </html>
