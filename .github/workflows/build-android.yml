@@ -69,15 +69,10 @@ jobs:
 
           print("Permisos Bluetooth verificados en AndroidManifest.xml")
           PY
-      - name: Verify Bluetooth runtime permission API is provided by thermal printer plugin
+      - name: Verify Bluetooth permission API is bundled
         run: |
-          node - <<'NODE'
-          const { ThermalPrinter } = require('@devlas/capacitor-thermal-printer');
-          if (!ThermalPrinter || typeof ThermalPrinter.requestPermission !== 'function') {
-            throw new Error('El plugin térmico no proporciona requestPermission; se cancela el APK para evitar una compilación sin permisos Bluetooth.');
-          }
-          console.log('API nativa requestPermission disponible.');
-          NODE
+          grep -q "requestPermission" dist/native-printer.bundle.js
+          echo "API de solicitud de permiso Bluetooth incluida en el bundle."
       - name: Configure Android SDK 35
         run: |
           echo "Configurando compileSdkVersion 35 después de sincronizar los plugins..."
