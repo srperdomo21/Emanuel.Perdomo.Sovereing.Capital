@@ -20177,5 +20177,72 @@ body.psc-client-profile-active #clientes #perfilClienteDetalle{display:block!imp
  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init,{once:true});else init();
 })();
 </script>
+
+<style id="pscSantaGreetingButtonStyles">
+#pscSantaGreetingButton{
+ position:fixed!important;right:14px!important;bottom:calc(150px + env(safe-area-inset-bottom,0px))!important;
+ z-index:2147483000!important;display:flex;align-items:center;gap:9px;
+ max-width:calc(100vw - 28px);padding:9px 15px 9px 10px;border:2px solid #facc15;
+ border-radius:999px;background:linear-gradient(135deg,#b91c1c,#7f1d1d);
+ color:#fff;font:900 14px/1.15 Arial,sans-serif;letter-spacing:.2px;
+ box-shadow:0 5px 18px #0005,0 0 0 2px #166534;cursor:pointer;
+ animation:pscSantaGreetingPulse 2.2s ease-in-out infinite;
+ -webkit-tap-highlight-color:transparent;touch-action:manipulation
+}
+#pscSantaGreetingButton .psc-santa-face{font-size:34px;line-height:1;filter:drop-shadow(0 2px 2px #0005)}
+#pscSantaGreetingButton .psc-santa-copy{display:flex;flex-direction:column;align-items:flex-start;gap:3px;white-space:nowrap}
+#pscSantaGreetingButton .psc-santa-copy small{font-size:10px;color:#fef3c7;letter-spacing:1px}
+#pscSantaGreetingButton:active{transform:scale(.96)}
+@keyframes pscSantaGreetingPulse{0%,100%{box-shadow:0 5px 18px #0005,0 0 0 2px #166534}50%{box-shadow:0 5px 22px #0006,0 0 0 4px #facc1580}}
+@media(max-width:600px){#pscSantaGreetingButton{right:9px!important;bottom:calc(145px + env(safe-area-inset-bottom,0px))!important;padding:8px 12px 8px 8px;font-size:13px}}
+@media(prefers-reduced-motion:reduce){#pscSantaGreetingButton{animation:none}}
+</style>
+<script id="pscSantaGreetingButtonScript">
+(function(){
+ 'use strict';
+ function iniciarSaludoSanta(){
+  var ahora=new Date();
+  // Disponible hasta finalizar el 28 de diciembre, según la fecha local del dispositivo.
+  if(ahora.getMonth()!==11 || ahora.getDate()>28)return;
+  if(document.getElementById('pscSantaGreetingButton'))return;
+  var boton=document.createElement('button');
+  boton.type='button';boton.id='pscSantaGreetingButton';
+  boton.setAttribute('aria-label','Jojojo, Feliz Navidad. Reproducir saludo de Santa');
+  boton.innerHTML='<span class="psc-santa-face" aria-hidden="true">🎅</span><span class="psc-santa-copy"><strong>JOJOJO ¡FELIZ NAVIDAD!</strong><small>🔔 TOCA PARA ESCUCHAR</small></span>';
+  boton.addEventListener('click',function(){
+   try{
+    var AudioCtx=window.AudioContext||window.webkitAudioContext;
+    if(AudioCtx){
+     var ctx=new AudioCtx();
+     if(ctx.state==='suspended')ctx.resume();
+     var notas=[659.25,783.99,987.77,783.99,880,1046.5];
+     notas.forEach(function(freq,i){
+      var osc=ctx.createOscillator(),gain=ctx.createGain();
+      osc.type='sine';osc.frequency.value=freq;
+      gain.gain.setValueAtTime(.0001,ctx.currentTime+i*.17);
+      gain.gain.exponentialRampToValueAtTime(.12,ctx.currentTime+i*.17+.025);
+      gain.gain.exponentialRampToValueAtTime(.0001,ctx.currentTime+i*.17+.24);
+      osc.connect(gain);gain.connect(ctx.destination);
+      osc.start(ctx.currentTime+i*.17);osc.stop(ctx.currentTime+i*.17+.26);
+     });
+     setTimeout(function(){ctx.close().catch(function(){});},1600);
+    }
+   }catch(e){console.warn('No se pudo reproducir la campanita navideña:',e);}
+   if('speechSynthesis' in window){
+    try{
+     window.speechSynthesis.cancel();
+     var saludo=new SpeechSynthesisUtterance('Jo, jo, jo... ¡Feliz Navidad!');
+     saludo.lang='es-DO';saludo.rate=.82;saludo.pitch=.75;saludo.volume=1;
+     window.speechSynthesis.speak(saludo);
+    }catch(e){console.warn('No se pudo reproducir la voz navideña:',e);}
+   }
+  });
+  document.body.appendChild(boton);
+ }
+ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',iniciarSaludoSanta,{once:true});
+ else iniciarSaludoSanta();
+})();
+</script>
+
 </body>
 </html>
