@@ -5967,7 +5967,29 @@ async function eliminarRegistroNube(tabla, idRegistro) {
 async function sincronizarTablaCompleta(nombreTabla, arrayLocal) {
   if (!arrayLocal || arrayLocal.length === 0) return;
 
-  const registros = arrayLocal.map(item => {
+  // Antes de subir préstamos, validar contra los clientes reales de la misma empresa.
+  // Una fila local antigua con cliente inexistente/disociado dispara el trigger
+  // psc_validar_empresa_prestamo y rechaza el lote completo (HTTP 400 / P0001).
+  var filasParaSincronizar = arrayLocal;
+  if (nombreTabla === 'prestamos') {
+    const clientesNube = await supabase.from('clientes').select('id').eq('empresa_id', empresaIdActual);
+    if (clientesNube.error) throw new Error('No se pudieron validar los clientes de la empresa antes de sincronizar préstamos: ' + clientesNube.error.message);
+    const idsClientesNube = new Set((clientesNube.data || []).map(function(c) { return String(c.id); }));
+    const prestamosValidos = arrayLocal.filter(function(p) {
+      return p && p.clienteId != null && idsClientesNube.has(String(p.clienteId));
+    });
+    const omitidos = arrayLocal.length - prestamosValidos.length;
+    if (omitidos) {
+      console.warn('Se omitieron ' + omitidos + ' préstamo(s) local(es) con cliente inexistente o de otra empresa. No se modificaron ni borraron esos registros.');
+    }
+    filasParaSincronizar = prestamosValidos;
+    if (!filasParaSincronizar.length) {
+      console.warn('No hay préstamos con cliente válido para sincronizar; se conservan los datos de Supabase.');
+      return;
+    }
+  }
+
+  const registros = filasParaSincronizar.map(item => {
     const nuevoItem = { ...item, empresa_id: empresaIdActual };
     
     if (nombreTabla === 'cobradores' || nombreTabla === 'empleados') {
