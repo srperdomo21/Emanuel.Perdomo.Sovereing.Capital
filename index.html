@@ -6702,7 +6702,7 @@ async function realizarLogin(e) {
       empresa_nombre:profile.empresa_nombre,rol:role,username:profile.username || username
     });
     if (typeof aplicarTemaEmpresa === 'function') aplicarTemaEmpresa(normalizedCompany);
-    if (typeof guardarSesionLocal === 'function') guardarSesionLocal();
+    if (typeof guardarSesionLocal === 'function') await guardarSesionLocal();
     else {
       var login = document.getElementById('loginScreen');
       if (login) login.style.display = 'none';
