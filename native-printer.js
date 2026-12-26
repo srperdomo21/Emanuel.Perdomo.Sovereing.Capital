@@ -27,8 +27,18 @@ const BluetoothPermission = registerPlugin('BluetoothPermission');
     return (result && Array.isArray(result.devices)) ? result.devices : [];
   }
 
+  async function requestPrinterPermission(address) {
+    await ensureBluetoothPermission();
+    if (!address) return;
+    if (!ThermalPrinter || typeof ThermalPrinter.requestPermission !== 'function') {
+      throw new Error('El módulo de impresión no expone requestPermission(). Revisa la versión instalada del plugin.');
+    }
+    await ThermalPrinter.requestPermission({ transport: 'bluetooth', address: address });
+  }
+
   async function connect(address) {
     if (!address) throw new Error('Selecciona una impresora Bluetooth.');
+    await requestPrinterPermission(address);
     const devices = await listPaired();
     const device = devices.find(d => String(d.address || '').toUpperCase() === String(address).toUpperCase());
     if (!device) throw new Error('La impresora no aparece emparejada. Emparéjala primero desde Ajustes > Bluetooth del teléfono.');
@@ -39,7 +49,7 @@ const BluetoothPermission = registerPlugin('BluetoothPermission');
   async function print(address, bytes) {
     if (!address) throw new Error('Selecciona primero una impresora Bluetooth.');
     if (!(bytes instanceof Uint8Array) && !ArrayBuffer.isView(bytes)) throw new Error('El recibo no contiene datos válidos para imprimir.');
-    await ensureBluetoothPermission();
+    await requestPrinterPermission(address);
     const devices = await ThermalPrinter.list({ transport: 'bluetooth' });
     const device = (devices && Array.isArray(devices.devices) ? devices.devices : []).find(d => String(d.address || '').toUpperCase() === String(address).toUpperCase());
     if (!device) throw new Error('La impresora ya no está emparejada. Vuelve a emparejarla en Ajustes > Bluetooth.');
