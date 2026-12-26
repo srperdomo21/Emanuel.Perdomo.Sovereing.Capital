@@ -15413,21 +15413,56 @@ async function pscCargarDatosActualizados() {
 }
 window.pscCargarDatosActualizados = pscCargarDatosActualizados;
 
-// Función para abrir y cerrar el menú de ajustes
+// Menú de ajustes compartido entre la cabecera y el perfil del cliente.
+var pscSettingsOriginalParent = null;
+var pscSettingsOriginalNext = null;
+function pscRestaurarContenedorAjustes(menu) {
+  if (!menu || !pscSettingsOriginalParent) return;
+  menu.style.setProperty('position', 'absolute');
+  menu.style.removeProperty('top');
+  menu.style.removeProperty('left');
+  menu.style.removeProperty('right');
+  menu.style.removeProperty('z-index');
+  pscSettingsOriginalParent.insertBefore(menu, pscSettingsOriginalNext && pscSettingsOriginalNext.parentNode === pscSettingsOriginalParent ? pscSettingsOriginalNext : null);
+  pscSettingsOriginalParent = null;
+  pscSettingsOriginalNext = null;
+}
 function toggleSettingsMenu(event) {
   if (event) {
     if (typeof event.preventDefault === 'function') event.preventDefault();
     if (typeof event.stopPropagation === 'function') event.stopPropagation();
   }
   var menu = document.getElementById('settingsDropdown');
-  if (!menu) {
-    console.warn('No se encontró el menú de ajustes #settingsDropdown');
+  if (!menu) { console.warn('No se encontró el menú de ajustes #settingsDropdown'); return false; }
+  var estaVisible = window.getComputedStyle(menu).display !== 'none';
+  if (estaVisible) {
+    menu.style.setProperty('display', 'none', 'important');
+    menu.setAttribute('aria-hidden', 'true');
+    if (pscSettingsOriginalParent) pscRestaurarContenedorAjustes(menu);
     return false;
   }
-  var estaVisible = window.getComputedStyle(menu).display !== 'none';
-  menu.style.setProperty('display', estaVisible ? 'none' : 'flex', 'important');
-  menu.setAttribute('aria-hidden', estaVisible ? 'true' : 'false');
-  return !estaVisible;
+  if (document.body.classList.contains('psc-client-profile-active')) {
+    var boton = event && (event.currentTarget || event.target);
+    if (boton && boton.closest) boton = boton.closest('button');
+    if (!pscSettingsOriginalParent) {
+      pscSettingsOriginalParent = menu.parentNode;
+      pscSettingsOriginalNext = menu.nextSibling;
+    }
+    document.body.appendChild(menu);
+    menu.style.setProperty('position', 'fixed', 'important');
+    menu.style.setProperty('z-index', '2147483000', 'important');
+    menu.style.setProperty('top', '70px', 'important');
+    menu.style.setProperty('right', '12px', 'important');
+    menu.style.setProperty('left', 'auto', 'important');
+    if (boton && boton.getBoundingClientRect) {
+      var rect = boton.getBoundingClientRect();
+      menu.style.setProperty('top', Math.min(rect.bottom + 8, window.innerHeight - 180) + 'px', 'important');
+      menu.style.setProperty('right', Math.max(8, window.innerWidth - rect.right) + 'px', 'important');
+    }
+  }
+  menu.style.setProperty('display', 'flex', 'important');
+  menu.setAttribute('aria-hidden', 'false');
+  return true;
 }
 window.toggleSettingsMenu = toggleSettingsMenu;
 
@@ -15439,6 +15474,7 @@ document.addEventListener('click', function(event) {
   if (menu && window.getComputedStyle(menu).display !== 'none' && !btn && !menu.contains(target)) {
     menu.style.setProperty('display', 'none', 'important');
     menu.setAttribute('aria-hidden', 'true');
+    if (pscSettingsOriginalParent) pscRestaurarContenedorAjustes(menu);
   }
 });
 
