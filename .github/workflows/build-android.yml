@@ -53,12 +53,12 @@ jobs:
       - name: Publish web runtime bundle for automatic app updates
         run: |
           cp dist/native-printer.bundle.js ./native-printer.bundle.js
-          if git diff --quiet -- native-printer.bundle.js; then
+          git add native-printer.bundle.js
+          if git diff --cached --quiet -- native-printer.bundle.js; then
             echo "El bundle web no cambió."
           else
             git config user.name "github-actions[bot]"
             git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-            git add native-printer.bundle.js
             git commit -m "Publish web runtime bundle"
             git push origin HEAD:main
           fi
