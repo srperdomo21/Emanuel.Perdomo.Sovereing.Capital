@@ -10747,50 +10747,26 @@ document.getElementById('formPrestamo').reset();
         var nombreArchivo = 'Recibo_Perdomo_' + Date.now() + '.png';
         var archivo = new File([blob], nombreArchivo, { type: 'image/png' });
 
-        // Mostrar primero un panel propio para que el usuario siempre tenga salida.
-        // El botón de compartir abre el selector nativo de Android/iOS con todas las apps compatibles.
-        var panelAnterior = document.getElementById('pscReciboSharePanel');
-        if (panelAnterior) panelAnterior.remove();
-        var panel = document.createElement('div');
-        panel.id = 'pscReciboSharePanel';
-        panel.style.cssText = 'position:fixed;inset:0;z-index:2147483647;background:rgba(8,20,38,.72);display:flex;align-items:center;justify-content:center;padding:18px;box-sizing:border-box;';
-        panel.innerHTML = '<div style="width:min(100%,390px);background:#fff;border-radius:18px;padding:22px;box-shadow:0 18px 55px rgba(0,0,0,.35);font-family:Arial,sans-serif;color:#10264b;text-align:center;">' +
-          '<div style="font-size:24px;font-weight:800;margin-bottom:8px;">Recibo listo para compartir</div>' +
-          '<p style="color:#526178;font-size:14px;line-height:1.5;margin:0 0 18px;">Elige WhatsApp u otra aplicación desde el menú de compartir de tu teléfono.</p>' +
-          '<button type="button" id="pscReciboShareNative" style="width:100%;padding:14px;margin:5px 0;border:0;border-radius:10px;background:#128c7e;color:#fff;font-size:16px;font-weight:800;">📤 WhatsApp u otras aplicaciones</button>' +
-          '<button type="button" id="pscReciboShareSave" style="width:100%;padding:13px;margin:5px 0;border:1px solid #d5deea;border-radius:10px;background:#f4f7fb;color:#10264b;font-size:15px;font-weight:700;">⬇️ Guardar imagen</button>' +
-          '<button type="button" id="pscReciboShareClose" style="width:100%;padding:13px;margin:5px 0;border:0;border-radius:10px;background:#10264b;color:#fff;font-size:15px;font-weight:700;">✕ Salir y volver al sistema</button>' +
-          '<div id="pscReciboShareError" style="display:none;color:#a12b2b;font-size:12px;margin-top:8px;"></div></div>';
-        document.body.appendChild(panel);
-        function cerrarPanelRecibo(){
-          var p=document.getElementById('pscReciboSharePanel');
-          if(p)p.remove();
-        }
-        document.getElementById('pscReciboShareClose').addEventListener('click',cerrarPanelRecibo);
-        document.getElementById('pscReciboShareSave').addEventListener('click',function(){
-          var url=URL.createObjectURL(blob);
-          var a=document.createElement('a');a.href=url;a.download=nombreArchivo;
-          document.body.appendChild(a);a.click();a.remove();
-          setTimeout(function(){URL.revokeObjectURL(url);},60000);
-        });
-        document.getElementById('pscReciboShareNative').addEventListener('click',async function(){
-          var errorBox=document.getElementById('pscReciboShareError');
-          if(navigator.share && navigator.canShare && navigator.canShare({files:[archivo]})){
-            try{
-              await navigator.share({files:[archivo],title:'Recibo de Pago',text:'Recibo de pago oficial.'});
-              cerrarPanelRecibo();
-            }catch(e){
-              if(e && e.name==='AbortError') return;
-              if(errorBox){errorBox.style.display='block';errorBox.textContent='No se pudo abrir el menú de compartir. Usa Guardar imagen y compártela desde la galería.';}
+        // Método anterior: compartir directamente el PNG adjunto, sin ventana intermedia.
+        if (navigator.share && navigator.canShare && navigator.canShare({ files: [archivo] })) {
+          try {
+            await navigator.share({
+              files: [archivo],
+              title: 'Recibo de Pago',
+              text: 'Recibo de pago oficial.'
+            });
+            if (btn && btn.tagName === 'BUTTON') { btn.innerHTML = textoOriginal || '📲 Enviar recibo por WhatsApp'; btn.disabled = false; }
+            return;
+          } catch (errorCompartir) {
+            if (errorCompartir && errorCompartir.name === 'AbortError') {
+              if (btn && btn.tagName === 'BUTTON') { btn.innerHTML = textoOriginal || '📲 Enviar recibo por WhatsApp'; btn.disabled = false; }
+              return;
             }
-          }else{
-            if(errorBox){errorBox.style.display='block';errorBox.textContent='Este navegador no permite compartir archivos directamente. Guarda la imagen y compártela desde tu galería.';}
+            console.warn('Compartir archivo no disponible; se abrirá la imagen como antes:', errorCompartir);
           }
-        });
-        if (btn && btn.tagName === 'BUTTON') { btn.innerHTML = textoOriginal || '📲 Enviar recibo por WhatsApp'; btn.disabled = false; }
-        return;
+        }
 
-        // El código antiguo de pestaña externa queda inalcanzable como respaldo histórico.
+        // Respaldo anterior: abrir la imagen completa para guardarla o compartirla.
         var lector = new FileReader();
         lector.onload = function(ev) {
           var ventana = window.open('', '_blank');
