@@ -8887,9 +8887,12 @@ window.iniciarPadFirma = iniciarPadFirma;
     var secLista = document.getElementById('seccionListaClientes');
     var secForm = document.getElementById('seccionFormCliente');
     var secEdit = document.getElementById('seccionEditarCliente');
-    if (secLista) secLista.style.display = 'none';
-    if (secForm) secForm.style.display = 'none';
-    if (secEdit) secEdit.style.display = 'none';
+    // Ocultar de forma prioritaria la lista y los formularios mientras se muestra la ficha.
+    // setProperty(..., important) evita que reglas CSS antiguas vuelvan a mostrarlos.
+    if (secLista) secLista.style.setProperty('display', 'none', 'important');
+    if (secForm) secForm.style.setProperty('display', 'none', 'important');
+    if (secEdit) secEdit.style.setProperty('display', 'none', 'important');
+    if (contenedorPerfil) contenedorPerfil.style.setProperty('display', 'block', 'important');
 
     var cliente = (clientesDB || []).find(function(c) { return c.id == clienteId; });
     if (!cliente) {
@@ -9944,9 +9947,15 @@ document.getElementById('recMora').innerText = pscNumeroRecibo(pago.mora).toFixe
         menuAjustesPerfil.style.overflowY = '';
         menuAjustesPerfil.style.display = 'none';
       }
-      document.getElementById('perfilClienteDetalle').style.display = 'none';
-      document.getElementById('seccionEditarCliente').style.display = 'none';
-      document.getElementById('seccionListaClientes').style.display = 'block';
+      var perfilCerrado = document.getElementById('perfilClienteDetalle');
+      var editarCerrado = document.getElementById('seccionEditarCliente');
+      var listaCerrada = document.getElementById('seccionListaClientes');
+      if (perfilCerrado) perfilCerrado.style.setProperty('display', 'none', 'important');
+      if (editarCerrado) editarCerrado.style.removeProperty('display');
+      if (listaCerrada) {
+        listaCerrada.style.removeProperty('display');
+        listaCerrada.style.setProperty('display', 'block');
+      }
       renderClientes();
     }
 
@@ -19931,6 +19940,23 @@ body:has(#perfilClienteDetalle[style*="display: block"]) #pscDepositosOfficeButt
 }
 
 
+/* FIX FICHA CLIENTE: vista exclusiva y composición móvil en una columna. */
+@media(max-width:600px){
+ #perfilClienteDetalle .psc-client-summary{
+  display:flex!important;flex-direction:column!important;align-items:center!important;
+  gap:12px!important;padding:16px!important;
+ }
+ #perfilClienteDetalle .psc-client-summary>.profile-header-avatar{
+  display:block!important;width:104px!important;height:104px!important;
+  min-width:104px!important;margin:0 auto!important;align-self:center!important;
+ }
+ #perfilClienteDetalle .psc-client-summary>.profile-header-details{
+  display:flex!important;width:100%!important;min-width:0!important;
+  align-items:flex-start!important;text-align:left!important;
+ }
+ #perfilClienteDetalle .profile-header-name,
+ #perfilClienteDetalle .profile-header-info{width:100%!important;text-align:left!important}
+}
 /* FIX DE CAPAS: el menú de la tuerca debe quedar por encima de Acciones y del contenido del perfil. */
 #perfilClienteDetalle .psc-profile-brand{
  position:relative!important;
