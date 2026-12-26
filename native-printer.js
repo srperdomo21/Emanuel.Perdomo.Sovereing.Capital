@@ -83,34 +83,3 @@ const BluetoothPermission = registerPlugin('BluetoothPermission');
   }
 })();
 
-import { Share } from '@capacitor/share';
-import { Filesystem, Directory } from '@capacitor/filesystem';
-
-// Comparte archivos reales desde el selector nativo de Android.
-window.PSCNativeShare = {
-  isNative: !!(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform()),
-  async shareBlob(blob, fileName, title, text) {
-    if (!(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform())) {
-      throw new Error('El uso compartido nativo requiere la APK Android actualizada.');
-    }
-    const base64 = await new Promise((resolve, reject) => {
-      const reader = new FileReader();
-      reader.onload = () => resolve(String(reader.result).split(',')[1] || '');
-      reader.onerror = () => reject(new Error('No se pudo preparar la imagen del recibo.'));
-      reader.readAsDataURL(blob);
-    });
-    const saved = await Filesystem.writeFile({
-      path: fileName || ('Recibo_Perdomo_' + Date.now() + '.png'),
-      data: base64,
-      directory: Directory.Cache,
-      recursive: true
-    });
-    await Share.share({
-      title: title || 'Recibo de pago',
-      text: text || 'Recibo de pago oficial.',
-      files: [saved.uri],
-      dialogTitle: 'Compartir recibo'
-    });
-    return { shared: true };
-  }
-};
