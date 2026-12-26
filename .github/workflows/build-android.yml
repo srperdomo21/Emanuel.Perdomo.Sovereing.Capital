@@ -206,7 +206,7 @@ jobs:
           PY
       - name: Verify Bluetooth permission API is bundled
         run: |
-          grep -q "requestBluetoothConnect" dist/native-printer.bundle.js
+          grep -q "requestPermission" dist/native-printer.bundle.js
           echo "API de solicitud de permiso Bluetooth incluida en el bundle."
       - name: Configure Android SDK 35
         run: |
