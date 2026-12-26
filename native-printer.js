@@ -1,11 +1,10 @@
 import { registerPlugin } from '@capacitor/core';
 import { ThermalPrinter, bytesToBase64 } from '@devlas/capacitor-thermal-printer';
-import { Filesystem, Directory } from '@capacitor/filesystem';
-import { Share } from '@capacitor/share';
 
 // En Capacitor 6 los plugins personalizados deben registrarse desde JS con
 // registerPlugin(); window.Capacitor.Plugins no es el registro fiable para ellos.
 const BluetoothPermission = registerPlugin('BluetoothPermission');
+const ReceiptShare = registerPlugin('ReceiptShare');
 
 (function () {
   const isNative = !!(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform());
@@ -74,17 +73,10 @@ const BluetoothPermission = registerPlugin('BluetoothPermission');
       });
       const base64 = dataUrl.split(',')[1];
       if (!base64) throw new Error('No se pudo convertir el recibo a PNG.');
-      const saved = await Filesystem.writeFile({
-        path: fileName || ('Recibo_Perdomo_' + Date.now() + '.png'),
-        data: base64,
-        directory: Directory.Cache,
-        recursive: true
-      });
-      if (!saved || !saved.uri) throw new Error('Android no pudo preparar el archivo para compartir.');
-      await Share.share({
-        title: 'Recibo de pago',
+      await ReceiptShare.shareImage({
+        base64: base64,
+        fileName: fileName || ('Recibo_Perdomo_' + Date.now() + '.png'),
         text: message || 'Recibo de pago oficial.',
-        files: [saved.uri],
         dialogTitle: 'Enviar recibo'
       });
       return true;
