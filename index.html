@@ -8938,6 +8938,12 @@ window.iniciarPadFirma = iniciarPadFirma;
     
     
     function verPerfilCreditoCliente(clienteId, origen) {
+    document.body.classList.remove('psc-client-edit-active');
+    var menuConfiguracionAlAbrirFicha = document.getElementById('settingsDropdown');
+    if (menuConfiguracionAlAbrirFicha) {
+      menuConfiguracionAlAbrirFicha.style.setProperty('display', 'none', 'important');
+      menuConfiguracionAlAbrirFicha.setAttribute('aria-hidden', 'true');
+    }
   try {
     // Asegurar que la pestaña Clientes esté visible
     var tabClientes = document.getElementById('clientes');
