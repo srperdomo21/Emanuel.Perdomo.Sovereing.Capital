@@ -5,17 +5,21 @@ import { ThermalPrinter, bytesToBase64 } from '@devlas/capacitor-thermal-printer
   const savedKey = 'psc_impresora_bt_classic_address';
 
   async function ensureBluetoothPermission() {
-    if (!isNative) throw new Error('La impresión Bluetooth clásica requiere abrir Perdomo Capital desde el APK Android.');
-    const plugins = window.Capacitor && window.Capacitor.Plugins;
-    const permissionBridge = plugins && plugins.BluetoothPermission;
-    if (!permissionBridge || typeof permissionBridge.requestBluetoothConnect !== 'function') {
-      throw new Error('El APK no contiene el módulo nativo de permisos Bluetooth. Genera e instala la versión APK actualizada.');
+    if (!isNative) {
+      throw new Error('La impresión Bluetooth clásica requiere abrir Perdomo Capital desde el APK Android.');
     }
-    const result = await permissionBridge.requestBluetoothConnect();
-    if (!result || result.granted !== true) {
+
+    // El plugin térmico ya implementa el permiso Android nativo.
+    // Debe solicitarse antes de consultar dispositivos emparejados.
+    if (!ThermalPrinter || typeof ThermalPrinter.requestPermission !== 'function') {
+      throw new Error('El módulo térmico instalado no expone requestPermission. No se puede consultar Bluetooth de forma segura.');
+    }
+
+    const permission = await ThermalPrinter.requestPermission({ transport: 'bluetooth' });
+    if (permission && permission.granted === false) {
       throw new Error('Android no concedió el permiso Dispositivos cercanos (BLUETOOTH_CONNECT). Actívalo en Ajustes > Aplicaciones > Perdomo Capital > Permisos.');
     }
-    return result;
+    return permission;
   }
 
   async function listPaired() {
