@@ -10775,16 +10775,29 @@ document.getElementById('formPrestamo').reset();
         });
         document.getElementById('pscReciboShareNative').addEventListener('click',async function(){
           var errorBox=document.getElementById('pscReciboShareError');
-          if(navigator.share && navigator.canShare && navigator.canShare({files:[archivo]})){
-            try{
+          var shareBtn=this;
+          shareBtn.disabled=true;
+          shareBtn.textContent='⏳ Abriendo aplicaciones...';
+          try{
+            // En APK, guardar temporalmente el PNG y compartir su URI mediante Android Sharesheet.
+            if(window.PSCNativeShare && window.PSCNativeShare.isNative && typeof window.PSCNativeShare.shareBlob==='function'){
+              await window.PSCNativeShare.shareBlob(blob,nombreArchivo,'Recibo de Pago','Recibo de pago oficial.');
+              cerrarPanelRecibo();
+              return;
+            }
+            // En navegadores compatibles se usa Web Share API.
+            if(navigator.share && navigator.canShare && navigator.canShare({files:[archivo]})){
               await navigator.share({files:[archivo],title:'Recibo de Pago',text:'Recibo de pago oficial.'});
               cerrarPanelRecibo();
-            }catch(e){
-              if(e && e.name==='AbortError') return;
-              if(errorBox){errorBox.style.display='block';errorBox.textContent='No se pudo abrir el menú de compartir. Usa Guardar imagen y compártela desde la galería.';}
+              return;
             }
-          }else{
-            if(errorBox){errorBox.style.display='block';errorBox.textContent='Este navegador no permite compartir archivos directamente. Guarda la imagen y compártela desde tu galería.';}
+            throw new Error('Este navegador no permite compartir archivos directamente. Abre el recibo desde la APK actualizada para compartirlo con WhatsApp.');
+          }catch(e){
+            if(e && e.name==='AbortError') return;
+            if(errorBox){errorBox.style.display='block';errorBox.textContent=(e && e.message) ? e.message : 'No se pudo abrir el menú de compartir. Intenta guardar la imagen.';}
+          }finally{
+            shareBtn.disabled=false;
+            shareBtn.textContent='📤 WhatsApp u otras aplicaciones';
           }
         });
         if (btn && btn.tagName === 'BUTTON') { btn.innerHTML = textoOriginal || '📲 Enviar recibo por WhatsApp'; btn.disabled = false; }
