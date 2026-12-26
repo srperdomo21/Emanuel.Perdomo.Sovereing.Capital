@@ -2195,7 +2195,7 @@ body.psc-season-navidad #modalMiniContrato .ticket-brand-logo{border:2px solid #
 
   <!-- Lado Derecho: Botón de Ajustes (Tuerca) -->
   <div style="position: relative; flex-shrink: 0;">
-    <button onclick="toggleSettingsMenu()" style="background: rgba(255,255,255,0.2); border: none; color: white; width: 36px; height: 36px; border-radius: 8px; font-size: 1.2rem; cursor: pointer; display: flex; align-items: center; justify-content: center;">
+    <button onclick="window.toggleSettingsMenu(event)" style="background: rgba(255,255,255,0.2); border: none; color: white; width: 36px; height: 36px; border-radius: 8px; font-size: 1.2rem; cursor: pointer; display: flex; align-items: center; justify-content: center;">
       ⚙️
     </button>
 
@@ -8982,7 +8982,7 @@ window.iniciarPadFirma = iniciarPadFirma;
         '<button type="button" class="psc-brand-menu" aria-label="Abrir menú" onclick="toggleSidebar()">≡</button>' +
         '<img class="psc-brand-mark" src="' + escaparAtributoCliente(logoPerfilSrc) + '" alt="Logo de la empresa" onerror="this.onerror=null;this.src=\'Logosv.png\'">' +
         '<div class="psc-brand-copy"><div class="psc-brand-title">PERDOMO</div><div class="psc-brand-sub">SOVEREIGN CAPITAL</div><div class="psc-brand-meta">San Francisco de Macorís | Tel: 849-581-9150</div></div>' +
-        '<button type="button" class="psc-brand-icon" aria-label="Abrir configuración" title="Configuración" onclick="event.stopPropagation();toggleSettingsMenu()" style="background:transparent;border:0;cursor:pointer;padding:8px;">⚙</button></div>' +
+        '<button type="button" class="psc-brand-icon" aria-label="Abrir configuración" title="Configuración" onclick="window.toggleSettingsMenu(event)" style="background:transparent;border:0;cursor:pointer;padding:8px;">⚙</button></div>' +
       '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin:0 2px 12px;">' +
         '<div class="psc-profile-section-title" style="flex:1;margin:0;border-radius:16px;padding:12px;"><span>👤</span> Información del Cliente</div>' +
         '<button class="btn btn-secondary btn-sm" onclick="cerrarPerfilCliente()" style="border-radius:30px;">↶ Volver</button></div>' +
@@ -15427,12 +15427,19 @@ async function pscCargarDatosActualizados() {
 window.pscCargarDatosActualizados = pscCargarDatosActualizados;
 
 // Función para abrir y cerrar el menú de ajustes
-function toggleSettingsMenu() {
+function toggleSettingsMenu(event) {
+  if (event && typeof event.stopPropagation === 'function') event.stopPropagation();
   var menu = document.getElementById('settingsDropdown');
-  if (!menu) return;
-  var abierto = menu.style.display === 'flex' || (menu.style.display !== 'none' && window.getComputedStyle(menu).display !== 'none');
-  menu.style.display = abierto ? 'none' : 'flex';
+  if (!menu) {
+    console.warn('No se encontró el menú de ajustes #settingsDropdown');
+    return false;
+  }
+  var estaVisible = window.getComputedStyle(menu).display !== 'none';
+  menu.style.display = estaVisible ? 'none' : 'flex';
+  menu.setAttribute('aria-hidden', estaVisible ? 'true' : 'false');
+  return !estaVisible;
 }
+window.toggleSettingsMenu = toggleSettingsMenu;
 
 // Cerrar el menú si se hace clic afuera
 document.addEventListener('click', function(event) {
