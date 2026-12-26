@@ -7,10 +7,11 @@ on:
       - main
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   build-android:
+    if: ${{ github.event_name != 'push' || !contains(github.event.head_commit.message, 'Publish web runtime bundle') }}
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
@@ -26,8 +27,37 @@ jobs:
           java-version: '17'
       - name: Install dependencies
         run: npm install
+      - name: Patch Bluetooth SPP runtime permission requirements
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          source = Path("node_modules/@devlas/capacitor-thermal-printer/android/src/main/java/app/devlas/plugins/thermalprinter/ThermalPrinterPlugin.kt")
+          if not source.exists():
+              raise SystemExit("No se encontró el plugin térmico Android instalado.")
+          content = source.read_text()
+          old = 'Permission(alias = "bluetooth", strings = [Manifest.permission.BLUETOOTH_CONNECT]),'
+          new = 'Permission(alias = "bluetooth", strings = [Manifest.permission.BLUETOOTH_CONNECT, Manifest.permission.BLUETOOTH_SCAN]),'
+          if old in content:
+              content = content.replace(old, new, 1)
+              source.write_text(content)
+          elif new not in content:
+              raise SystemExit("No se pudo aplicar el permiso BLUETOOTH_SCAN al alias Bluetooth del plugin.")
+          print("El permiso Bluetooth SPP solicita CONNECT y SCAN.")
+          PY
       - name: Build web assets
         run: npm run build
+      - name: Publish web runtime bundle for automatic app updates
+        run: |
+          cp dist/native-printer.bundle.js ./native-printer.bundle.js
+          if git diff --quiet -- native-printer.bundle.js; then
+            echo "El bundle web no cambió."
+          else
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add native-printer.bundle.js
+            git commit -m "Publish web runtime bundle"
+            git push origin HEAD:main
+          fi
       - name: Generate Android project
         run: npx cap add android
       - name: Sync native plugins
@@ -47,6 +77,7 @@ jobs:
               '<uses-permission android:name="android.permission.BLUETOOTH" android:maxSdkVersion="30" />',
               '<uses-permission android:name="android.permission.BLUETOOTH_ADMIN" android:maxSdkVersion="30" />',
               '<uses-permission android:name="android.permission.BLUETOOTH_CONNECT" />',
+              '<uses-permission android:name="android.permission.BLUETOOTH_SCAN" android:usesPermissionFlags="neverForLocation" />',
               '<uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />',
               '<uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />',
               '<uses-permission android:name="android.permission.ACCESS_WIFI_STATE" />',
