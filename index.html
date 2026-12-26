@@ -16017,7 +16017,7 @@ function verDetallePrestamoDesdeHistorial(idPrestamo) {
 
 
 
-Created by Perdomo Sovereign Capital
+
 
 
 <!-- MODAL PARA VER PRÉSTAMOS HISTÓRICOS (SOLO LECTURA) -->
@@ -19622,21 +19622,20 @@ body:has(#perfilClienteDetalle[style*="display: block"]) #pscDepositosOfficeButt
  overflow:hidden!important;
 }
 #perfilClienteDetalle .psc-payment-main{
- display:grid!important;
- grid-template-columns:minmax(0,auto) minmax(0,1fr) auto auto!important;
- align-items:center!important;justify-content:start!important;
- column-gap:10px!important;row-gap:4px!important;
+ display:flex!important;flex-wrap:wrap!important;align-items:center!important;
+ gap:8px!important;justify-content:flex-start!important;
  width:100%!important;min-width:0!important;overflow:visible!important;
 }
-#perfilClienteDetalle .psc-payment-date{
- display:block!important;white-space:nowrap!important;
- margin-right:2px!important;font-variant-numeric:tabular-nums!important;
+#perfilClienteDetalle .psc-payment-date,
+#perfilClienteDetalle .psc-payment-main strong,
+#perfilClienteDetalle .psc-payment-badge{
+ display:inline-flex!important;align-items:center!important;
+ flex:0 0 auto!important;white-space:nowrap!important;
+ font-variant-numeric:tabular-nums!important;
 }
-#perfilClienteDetalle .psc-payment-main strong{
- display:block!important;white-space:nowrap!important;
- margin-left:2px!important;font-variant-numeric:tabular-nums!important;
-}
-#perfilClienteDetalle .psc-payment-badge{justify-self:start!important}
+#perfilClienteDetalle .psc-payment-date{margin:0!important}
+#perfilClienteDetalle .psc-payment-main strong{margin:0!important}
+#perfilClienteDetalle .psc-payment-badge{margin-left:auto!important}
 #perfilClienteDetalle .psc-payment-arrow{margin-left:0!important}
 #perfilClienteDetalle .psc-payment-meta{
  grid-column:1/-1!important;display:block!important;width:100%!important;
