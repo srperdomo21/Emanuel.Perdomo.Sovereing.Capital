@@ -32,6 +32,8 @@
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
 <!-- SUPABASE -->
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.0/dist/umd/supabase.min.js"></script>
+<!-- Cargar primero el puente nativo de Capacitor; versión nueva para evitar caché antigua en APK -->
+<script src="./native-printer.bundle.js?v=20261226-share2" defer></script>
 
 <script>
 // ==========================================
@@ -18944,7 +18946,7 @@ window.pscSaasRechazarPago=async function(id){var note=prompt('Motivo del rechaz
 })();
 </script>
 
-<script src="native-printer.bundle.js"></script>
+
 
 <style id="psc-perfil-cliente-premium-v2">
 /* Perfil del cliente: capa visual aislada. No modifica datos, cálculos ni acciones. */
