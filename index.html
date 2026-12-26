@@ -20241,5 +20241,77 @@ body.psc-client-profile-active #clientes #perfilClienteDetalle{display:block!imp
 })();
 </script>
 
+
+<style id="pscSantaDraggableStyles">
+#pscSantaGreetingButton{touch-action:none!important;user-select:none!important;-webkit-user-select:none!important;cursor:grab!important}
+#pscSantaGreetingButton.psc-santa-dragging{cursor:grabbing!important;transition:none!important}
+</style>
+<script id="pscSantaDraggableController">
+(function(){
+ 'use strict';
+ function iniciarMovimientoSanta(){
+  var boton=document.getElementById('pscSantaGreetingButton');
+  if(!boton||boton.dataset.dragReady==='1')return;
+  boton.dataset.dragReady='1';
+  var moviendo=false,seMovio=false,pointerId=null,inicioX=0,inicioY=0,baseX=0,baseY=0,suprimirClick=false;
+  var clave='psc_santa_button_position_v1';
+  function limitar(v,min,max){return Math.max(min,Math.min(max,v));}
+  function colocar(x,y,guardar){
+   var w=boton.offsetWidth||48,h=boton.offsetHeight||48;
+   x=limitar(x,4,Math.max(4,window.innerWidth-w-4));
+   y=limitar(y,4,Math.max(4,window.innerHeight-h-4));
+   boton.style.setProperty('left',x+'px','important');
+   boton.style.setProperty('top',y+'px','important');
+   boton.style.setProperty('right','auto','important');
+   boton.style.setProperty('bottom','auto','important');
+   if(guardar){try{localStorage.setItem(clave,JSON.stringify({x:x,y:y}));}catch(e){}}
+  }
+  try{
+   var guardada=JSON.parse(localStorage.getItem(clave)||'null');
+   if(guardada&&Number.isFinite(guardada.x)&&Number.isFinite(guardada.y))colocar(guardada.x,guardada.y,false);
+  }catch(e){}
+  boton.addEventListener('pointerdown',function(e){
+   if(e.button!==undefined&&e.button!==0)return;
+   moviendo=true;seMovio=false;pointerId=e.pointerId;
+   inicioX=e.clientX;inicioY=e.clientY;
+   var rect=boton.getBoundingClientRect();baseX=rect.left;baseY=rect.top;
+   boton.classList.add('psc-santa-dragging');
+   try{boton.setPointerCapture(pointerId);}catch(err){}
+   e.preventDefault();
+  });
+  boton.addEventListener('pointermove',function(e){
+   if(!moviendo||e.pointerId!==pointerId)return;
+   var dx=e.clientX-inicioX,dy=e.clientY-inicioY;
+   if(Math.abs(dx)+Math.abs(dy)>6)seMovio=true;
+   if(seMovio){colocar(baseX+dx,baseY+dy,false);e.preventDefault();}
+  });
+  function terminar(e){
+   if(!moviendo||(e&&e.pointerId!==pointerId))return;
+   moviendo=false;boton.classList.remove('psc-santa-dragging');
+   if(seMovio){
+    var rect=boton.getBoundingClientRect();colocar(rect.left,rect.top,true);
+    suprimirClick=true;
+    setTimeout(function(){suprimirClick=false;},400);
+   }
+   pointerId=null;
+  }
+  boton.addEventListener('pointerup',terminar);
+  boton.addEventListener('pointercancel',terminar);
+  boton.addEventListener('click',function(e){
+   if(suprimirClick){e.preventDefault();e.stopImmediatePropagation();suprimirClick=false;}
+  },true);
+  window.addEventListener('resize',function(){
+   if(boton.style.left){var rect=boton.getBoundingClientRect();colocar(rect.left,rect.top,true);}
+  });
+ }
+ function esperarSanta(){
+  var boton=document.getElementById('pscSantaGreetingButton');
+  if(boton){iniciarMovimientoSanta();return;}
+  setTimeout(esperarSanta,150);
+ }
+ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',esperarSanta,{once:true});
+ else esperarSanta();
+})();
+</script>
 </body>
 </html>
