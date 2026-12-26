@@ -8933,16 +8933,11 @@ window.iniciarPadFirma = iniciarPadFirma;
           })() +
         '</div>' +
       '</div>' +
-      '<div class="psc-client-profile-actions" style="margin:12px 0 18px;">' +
-        '<div class="psc-profile-section-title psc-action-heading"><span>⚡</span> Acciones del Préstamo</div>' +
-        '<div class="psc-profile-actions">' +
-        '<button type="button" class="btn btn-success btn-sm" onclick="abrirModalCobro(' + p.id + ', ' + valorCuotaReal + ', ' + moraCalculada + ', ' + numCuotaActual + ', ' + totalNumCuotas + ')">💵 Cobrar Cuota</button>' +
-        '<button type="button" class="btn btn-warning btn-sm" onclick="abrirModalNota(' + p.id + ')">📝 Crear Nota</button>' +
-        '<button type="button" class="btn btn-secondary btn-sm" onclick="abrirModalRenovacion(' + p.id + ')" style="background:#1e3a8a;color:#fff;">🔄 Renovar Préstamo</button>' +
-        '<button type="button" class="btn btn-warning btn-sm" onclick="reimprimirMiniContrato(' + p.id + ')" style="background:#b45309;color:#fff;">🧾 Reimprimir Recibo</button>' +
-        (verificarPermisoEdicion() ? '<button type="button" class="btn btn-danger btn-sm psc-action-wide" onclick="abrirModalMora(' + p.id + ')">⚖️ Editar Mora</button>' : '') +
-        (verificarPermisoEdicion() ? '<button type="button" class="btn btn-sm psc-action-wide psc-deposit-action" onclick="pscAbrirDepositosOficina()">🏦 Depósitos</button>' : '') +
-        '</div></div>' +
+      '<div class="psc-client-profile-actions" style="display:flex;flex-wrap:wrap;gap:9px;margin:12px 0 18px;padding:12px;background:#fff;border:1px solid #dbe4f0;border-radius:16px;box-shadow:0 4px 14px rgba(16,38,75,.06);">' +
+        '<button type="button" class="btn btn-primary btn-sm" style="flex:1 1 145px;min-height:42px;border-radius:10px;" onclick="editarCliente(' + cliente.id + ')">✏️ Editar cliente</button>' +
+        '<button type="button" class="btn btn-danger btn-sm" style="flex:1 1 145px;min-height:42px;border-radius:10px;" onclick="eliminarCliente(' + cliente.id + ')">🗑️ Eliminar cliente</button>' +
+        '<button type="button" class="btn btn-secondary btn-sm" style="flex:1 1 145px;min-height:42px;border-radius:10px;background:#1e3a8a;color:#fff;" onclick="verHistorialPrestamosCliente(' + cliente.id + ')">📚 Historial de préstamo</button>' +
+      '</div>' +
       '<div class="psc-profile-section-title"><span>▤</span> Historial de Préstamos</div>';
 
     if(prestamosCliente.length === 0) {
@@ -9102,7 +9097,7 @@ window.iniciarPadFirma = iniciarPadFirma;
               '<div class="loan-grid-row"><div class="loan-grid-label">MORA</div><div class="loan-grid-val">RD$ ' + moraCalculada.toFixed(2) + '</div></div>' +
               '<div class="loan-grid-row"><div class="loan-grid-label">ÚLTIMO PAGO</div><div class="loan-grid-val">' + ultimoPagoFecha + '</div></div>' +
               '<div class="loan-grid-row"><div class="loan-grid-label">FECHA TÉRMINO</div><div class="loan-grid-val">' + (p.fechaTermino || 'N/A') + '</div></div>' +
-            '</div>' + +
+            '</div>' +
 
             '<div style="margin:14px 0 8px 0;">' +
               '<div style="display:flex; justify-content:space-between; font-size:0.75rem; color:var(--text-muted); margin-bottom:4px;">' +
@@ -9112,7 +9107,16 @@ window.iniciarPadFirma = iniciarPadFirma;
                 '<div style="height:100%; width:' + pctPagado + '%; background:' + colorBarra + '; border-radius:999px; transition:width 0.3s;"></div>' +
               '</div>' +
             '</div></div>' +
-
+            '<div class="psc-profile-section-title psc-loan-section-heading"><span>▤</span> Resumen del Préstamo</div>' +
+            '<div class="psc-profile-section-title psc-action-heading"><span>⚡</span> Acciones del Préstamo</div>' +
+            '<div class="psc-profile-actions psc-loan-actions">' +
+              (p.balancePendiente > 0 ? '<button type="button" class="btn btn-success btn-sm" onclick="abrirModalCobro(' + p.id + ', ' + valorCuotaReal + ', ' + moraCalculada + ', ' + numCuotaActual + ', ' + totalNumCuotas + ')">💵 Cobrar Cuota</button>' : '<button type="button" class="btn btn-secondary btn-sm" disabled>✅ Préstamo Saldado</button>') +
+              '<button type="button" class="btn btn-warning btn-sm" onclick="abrirModalNota(' + p.id + ')">📝 Crear Nota</button>' +
+              '<button type="button" class="btn btn-secondary btn-sm" style="background:#1e3a8a;color:#fff;" onclick="abrirModalRenovacion(' + p.id + ')">🔄 Renovar Préstamo</button>' +
+              '<button type="button" class="btn btn-warning btn-sm" style="background:#b45309;color:#fff;" onclick="reimprimirMiniContrato(' + p.id + ')">🧾 Reimprimir Recibo</button>' +
+              (verificarPermisoEdicion() ? '<button type="button" class="btn btn-danger btn-sm psc-action-wide" onclick="abrirModalMora(' + p.id + ')">⚖️ Editar Mora</button>' : '') +
+              (verificarPermisoEdicion() ? '<button type="button" class="btn btn-sm psc-action-wide psc-deposit-action" onclick="pscAbrirDepositosOficina()">🏦 Depósitos</button>' : '') +
+            '</div>' +
             '<div class="card" style="margin-top: 15px;">' +
               '<h3>Historial de Abonos</h3>' +
               '<div style="margin-bottom: 12px;">' + pagosHtml + '</div>' +
