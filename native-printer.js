@@ -9,31 +9,33 @@ const BluetoothPermission = registerPlugin('BluetoothPermission');
   const isNative = !!(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform());
   const savedKey = 'psc_impresora_bt_classic_address';
 
-  async function ensureBluetoothPermission() {
+  async function ensureBluetoothPermission(address) {
     if (!isNative) throw new Error('La impresión Bluetooth clásica requiere abrir Perdomo Capital desde el APK Android.');
-    if (!BluetoothPermission || typeof BluetoothPermission.requestBluetoothConnect !== 'function') {
-      throw new Error('No se pudo inicializar el puente nativo BluetoothPermission. Verifica que instalaste el APK compilado más reciente.');
+    if (!ThermalPrinter || typeof ThermalPrinter.requestPermission !== 'function') {
+      throw new Error('No se encontró el gestor de permisos Bluetooth del módulo térmico.');
     }
-    const result = await BluetoothPermission.requestBluetoothConnect();
+    const result = await ThermalPrinter.requestPermission({ transport: 'bluetooth', address: address });
     if (!result || result.granted !== true) {
-      throw new Error('Android no concedió BLUETOOTH_CONNECT. Entra en Ajustes > Aplicaciones > Perdomo Capital > Permisos > Dispositivos cercanos y permite el acceso.');
+      throw new Error('Android no concedió los permisos Bluetooth para dispositivos cercanos. Entra en Ajustes > Aplicaciones > Perdomo Capital > Permisos y permite Dispositivos cercanos. Luego vuelve a buscar la impresora.');
     }
     return result;
   }
 
   async function listPaired() {
-    await ensureBluetoothPermission();
+    if (!isNative) throw new Error('La búsqueda Bluetooth clásica requiere el APK Android.');
     const result = await ThermalPrinter.list({ transport: 'bluetooth' });
     return (result && Array.isArray(result.devices)) ? result.devices : [];
   }
 
   async function requestPrinterPermission(address) {
-    await ensureBluetoothPermission();
-    if (!address) return;
+    if (!address) throw new Error('No se seleccionó la dirección de la impresora.');
     if (!ThermalPrinter || typeof ThermalPrinter.requestPermission !== 'function') {
       throw new Error('El módulo de impresión no expone requestPermission(). Revisa la versión instalada del plugin.');
     }
-    await ThermalPrinter.requestPermission({ transport: 'bluetooth', address: address });
+    const permission = await ThermalPrinter.requestPermission({ transport: 'bluetooth', address: address });
+    if (!permission || permission.granted !== true) {
+      throw new Error('Android no autorizó BLUETOOTH_CONNECT/BLUETOOTH_SCAN. Activa el permiso Dispositivos cercanos para Perdomo Capital.');
+    }
   }
 
   async function connect(address) {
