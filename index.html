@@ -9071,23 +9071,8 @@ window.iniciarPadFirma = iniciarPadFirma;
               '<span class="days-badge" style="background:' + estadoPrestamoColor + ';">' + estadoPrestamoTexto + '</span>' +
             '</div>' +
 
-            '<div style="display:flex; flex-wrap:wrap; gap:8px; margin-bottom:12px;">' +
-              (p.balancePendiente > 0 ? 
-  '<button class="btn btn-success btn-sm" style="flex:1; min-width:120px;" onclick="abrirModalCobro(' + p.id + ', ' + valorCuotaReal + ', ' + moraCalculada + ', ' + numCuotaActual + ', ' + totalNumCuotas + ')">💵 Cobrar Cuota</button>' 
-  : 
-  '<button class="btn btn-secondary btn-sm" disabled style="flex:1; min-width:120px; background:#cbd5e1; color:#64748b;">✅ Préstamo Saldado</button>'
-) +
-              
-              
-              
-              
-              '<button class="btn btn-warning btn-sm" style="flex:1; min-width:120px;" onclick="abrirModalNota(' + p.id + ')">📝 Crear Nota</button>' +
-              '<button class="btn btn-secondary btn-sm" style="flex:1; min-width:120px; background:#1e3a8a;" onclick="abrirModalRenovacion(' + p.id + ')">🔄 Renovar</button>' +
-              '<button class="btn btn-warning btn-sm" style="flex:1; min-width:120px;" onclick="reimprimirMiniContrato(' + p.id + ')">🧾 Reimprimir recibo</button>' +
-              (verificarPermisoEdicion() ? '<button class="btn btn-danger btn-sm" style="flex:1; min-width:120px;" onclick="abrirModalMora(' + p.id + ')">⚖️ Editar Mora</button>' : '') +
-            '</div>' +
-
             '<div style="display:inline-flex;align-items:center;gap:6px;margin:8px 0;padding:5px 10px;border-radius:20px;font-size:11px;font-weight:800;background:' + ((p.esRenovacion === true || p.prestamoAnteriorId) ? '#dbeafe' : '#fef3c7') + ';color:' + ((p.esRenovacion === true || p.prestamoAnteriorId) ? '#1d4ed8' : '#92400e') + ';">' + ((p.esRenovacion === true || p.prestamoAnteriorId) ? '🔵 RENOVACIÓN' : '🟡 PRÉSTAMO NUEVO') + '</div>' +
+            '<div class="psc-profile-section-title psc-loan-section-heading"><span>▤</span> Resumen del Préstamo</div>' +
             '<div class="loan-grid-table psc-loan-summary-grid">' +
               '<div class="loan-grid-row"><div class="loan-grid-label">ESTADO DEL PRÉSTAMO</div><div class="loan-grid-val">' + estadoPrestamoTexto + '</div></div>' +
               '<div class="loan-grid-row"><div class="loan-grid-label">MONTO DEL PRÉSTAMO</div><div class="loan-grid-val">RD$ ' + capitalPrestado.toFixed(2) + '</div></div>' +
@@ -9107,7 +9092,7 @@ window.iniciarPadFirma = iniciarPadFirma;
                 '<div style="height:100%; width:' + pctPagado + '%; background:' + colorBarra + '; border-radius:999px; transition:width 0.3s;"></div>' +
               '</div>' +
             '</div></div>' +
-            '<div class="psc-profile-section-title psc-loan-section-heading"><span>▤</span> Resumen del Préstamo</div>' +
+            
             '<div class="psc-profile-section-title psc-action-heading"><span>⚡</span> Acciones del Préstamo</div>' +
             '<div class="psc-profile-actions psc-loan-actions">' +
               (p.balancePendiente > 0 ? '<button type="button" class="btn btn-success btn-sm" onclick="abrirModalCobro(' + p.id + ', ' + valorCuotaReal + ', ' + moraCalculada + ', ' + numCuotaActual + ', ' + totalNumCuotas + ')">💵 Cobrar Cuota</button>' : '<button type="button" class="btn btn-secondary btn-sm" disabled>✅ Préstamo Saldado</button>') +
@@ -11286,8 +11271,9 @@ body.psc-client-profile-active #klausPanel{max-width:calc(100vw - 20px)!importan
  #perfilClienteDetalle .psc-client-summary{grid-template-columns:62px minmax(0,1fr)!important;padding:9px!important}
  #perfilClienteDetalle .profile-header-avatar{width:58px!important;height:58px!important}
 }
-body.psc-client-profile-active nav{position:fixed!important;bottom:0!important;left:0!important;right:0!important;z-index:40!important}
-#klausButton,#klaus-float,#klausFloatingButton,.klaus-floating-button{position:fixed!important;right:14px!important;bottom:calc(74px + env(safe-area-inset-bottom))!important;z-index:50!important}
+body.psc-client-profile-active>nav.no-print{position:fixed!important;bottom:0!important;left:0!important;right:0!important;z-index:40!important}
+body.psc-client-profile-active #klausFab{position:fixed!important;right:14px!important;bottom:calc(74px + env(safe-area-inset-bottom))!important;z-index:50!important}
+body.psc-client-profile-active #pscDepositosOfficeButton{display:none!important}
 </style>
 
 </body></html>`);
