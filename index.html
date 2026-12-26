@@ -2236,9 +2236,9 @@ body.psc-season-navidad #modalMiniContrato .ticket-brand-logo{border:2px solid #
   <!-- NAVEGACIÓN INFERIOR -->
     
     <nav class="no-print">
-  <button class="active" onclick="showTab('resumen', this)"><span>📊</span>Tablero</button>
+  <button onclick="showTab('nuevoPrestamo', this)"><span>➕</span>Préstamos</button>
   <button onclick="showTab('clientes', this)"><span>🗂️</span>Clientes</button>
-  <button onclick="showTab('nuevoPrestamo', this)"><span>➕</span>Préstamo</button>
+  <button class="active" onclick="showTab('resumen', this)"><span>📊</span>Tablero</button>
   <!-- NUEVO BOTÓN PARA EL COBRADOR -->
   <button class="solo-cobrador" style="display:none;" onclick="showTab('menuCobrador', this)"><span>🛠️</span>Menú</button>
 </nav>
@@ -9103,7 +9103,7 @@ window.iniciarPadFirma = iniciarPadFirma;
               (verificarPermisoEdicion() ? '<button type="button" class="btn btn-sm psc-action-wide psc-deposit-action" onclick="pscAbrirDepositosOficina()">🏦 Depósitos</button>' : '') +
             '</div>' +
             '<div class="card" style="margin-top: 15px;">' +
-              '<h3>Historial de Abonos</h3>' +
+              '<h3>Historial de Pagos</h3>' +
               '<div style="margin-bottom: 12px;">' + pagosHtml + '</div>' +
               '<h3 style="margin-top:14px;">Notas de Seguimiento</h3>' +
               '<div>' + notasHtml + '</div>' +
@@ -11274,6 +11274,12 @@ body.psc-client-profile-active #klausPanel{max-width:calc(100vw - 20px)!importan
 body.psc-client-profile-active>nav.no-print{position:fixed!important;bottom:0!important;left:0!important;right:0!important;z-index:40!important}
 body.psc-client-profile-active #klausFab{position:fixed!important;right:14px!important;bottom:calc(74px + env(safe-area-inset-bottom))!important;z-index:50!important}
 body.psc-client-profile-active #pscDepositosOfficeButton{display:none!important}
+
+#perfilClienteDetalle .psc-client-summary{position:relative!important}
+#perfilClienteDetalle .psc-risk-pill{position:absolute!important;top:10px!important;right:12px!important;margin:0!important;padding:5px 8px!important;max-width:45%!important}
+#perfilClienteDetalle .psc-client-summary .profile-header-details>div[style*="font-size:0.72rem"]{display:none!important}
+#perfilClienteDetalle .psc-client-summary .profile-header-name{padding-right:36%!important}
+#perfilClienteDetalle .psc-loan-feature+ .card{margin-bottom:24px!important}
 </style>
 
 </body></html>`);
