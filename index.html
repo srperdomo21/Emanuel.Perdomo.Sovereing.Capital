@@ -2693,7 +2693,10 @@ body.psc-season-navidad #modalMiniContrato .ticket-brand-logo{border:2px solid #
       <!-- ZONAS -->
       <div id="zonasTab" class="tab-content">
         <div class="card">
-          <h3 id="tituloFormZona">MAPA Gestión y Creación de Zonas</h3>
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:12px;">
+            <h3 id="tituloFormZona" style="margin:0;">MAPA Gestión y Creación de Zonas</h3>
+            <button type="button" class="btn btn-secondary" onclick="showTabFromMenu('resumen')" style="width:auto;white-space:nowrap;">← Salir</button>
+          </div>
           <p style="font-size:0.85rem; color:#475569; margin-bottom:15px;">Crea, edita o administra las zonas/rutas de cobro con su número o código correspondiente.</p>
           <form onsubmit="guardarZonaSistema(event)">
             <input type="hidden" id="zonaIdEdit" value="">
