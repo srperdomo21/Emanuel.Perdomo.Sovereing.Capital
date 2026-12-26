@@ -20212,31 +20212,28 @@ body.psc-client-profile-active #clientes #perfilClienteDetalle{display:block!imp
   boton.setAttribute('aria-label','Jojojo, Feliz Navidad. Reproducir saludo de Santa');
   boton.innerHTML='<span class="psc-santa-face" aria-hidden="true">🎅</span><span class="psc-santa-copy"><strong>JOJOJO ¡FELIZ NAVIDAD!</strong><small>🔔 TOCA PARA ESCUCHAR</small></span>';
   boton.addEventListener('click',function(){
-   try{
-    var AudioCtx=window.AudioContext||window.webkitAudioContext;
-    if(AudioCtx){
-     var ctx=new AudioCtx();
-     if(ctx.state==='suspended')ctx.resume();
-     var notas=[659.25,783.99,987.77,783.99,880,1046.5];
-     notas.forEach(function(freq,i){
-      var osc=ctx.createOscillator(),gain=ctx.createGain();
-      osc.type='sine';osc.frequency.value=freq;
-      gain.gain.setValueAtTime(.0001,ctx.currentTime+i*.17);
-      gain.gain.exponentialRampToValueAtTime(.12,ctx.currentTime+i*.17+.025);
-      gain.gain.exponentialRampToValueAtTime(.0001,ctx.currentTime+i*.17+.24);
-      osc.connect(gain);gain.connect(ctx.destination);
-      osc.start(ctx.currentTime+i*.17);osc.stop(ctx.currentTime+i*.17+.26);
-     });
-     setTimeout(function(){ctx.close().catch(function(){});},1600);
-    }
-   }catch(e){console.warn('No se pudo reproducir la campanita navideña:',e);}
-   if('speechSynthesis' in window){
+   var frase='Jo, jo, jo... ¡Feliz Navidad!';
+   // Reproducir voz hablada; no generar tonos ni campanitas.
+   function vozNativa(){
+    if(!('speechSynthesis' in window) || typeof SpeechSynthesisUtterance==='undefined')return false;
     try{
-     window.speechSynthesis.cancel();
-     var saludo=new SpeechSynthesisUtterance('Jo, jo, jo... ¡Feliz Navidad!');
-     saludo.lang='es-DO';saludo.rate=.82;saludo.pitch=.75;saludo.volume=1;
-     window.speechSynthesis.speak(saludo);
-    }catch(e){console.warn('No se pudo reproducir la voz navideña:',e);}
+     var synth=window.speechSynthesis;
+     synth.cancel();
+     var saludo=new SpeechSynthesisUtterance(frase);
+     var voces=synth.getVoices?synth.getVoices():[];
+     var voz=voces.find(function(v){return /^es(-|_)?(DO|MX|US|ES)?$/i.test(v.lang||'');}) ||
+             voces.find(function(v){return /^es/i.test(v.lang||'');});
+     if(voz)saludo.voice=voz;
+     saludo.lang=voz&&voz.lang?voz.lang:'es-ES';
+     saludo.rate=.82;saludo.pitch=.72;saludo.volume=1;
+     synth.speak(saludo);
+     return true;
+    }catch(e){console.warn('Falló la voz del dispositivo:',e);return false;}
+   }
+   if(!vozNativa()){
+    // Respaldo de voz hablada para navegadores/WebView sin motor de voz.
+    var audio=new Audio('https://translate.google.com/translate_tts?ie=UTF-8&client=tw-ob&tl=es&q='+encodeURIComponent(frase));
+    audio.play().catch(function(e){console.warn('No se pudo reproducir la voz. Verifica conexión y el motor de texto a voz de Android.',e);});
    }
   });
   document.body.appendChild(boton);
