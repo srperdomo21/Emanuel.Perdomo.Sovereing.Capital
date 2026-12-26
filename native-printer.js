@@ -6,12 +6,16 @@ import { ThermalPrinter, bytesToBase64 } from '@devlas/capacitor-thermal-printer
 
   async function ensureBluetoothPermission() {
     if (!isNative) throw new Error('La impresión Bluetooth clásica requiere abrir Perdomo Capital desde el APK Android.');
-    // Android 12+ exige BLUETOOTH_CONNECT antes de consultar dispositivos emparejados.
-    const permission = await ThermalPrinter.requestPermission({ transport: 'bluetooth' });
-    if (permission && permission.granted === false) {
-      throw new Error('Android no concedió BLUETOOTH_CONNECT (Dispositivos cercanos). Actívalo en Ajustes > Aplicaciones > Perdomo Capital > Permisos.');
+    const plugins = window.Capacitor && window.Capacitor.Plugins;
+    const permissionBridge = plugins && plugins.BluetoothPermission;
+    if (!permissionBridge || typeof permissionBridge.requestBluetoothConnect !== 'function') {
+      throw new Error('El APK no contiene el módulo nativo de permisos Bluetooth. Genera e instala la versión APK actualizada.');
     }
-    return permission;
+    const result = await permissionBridge.requestBluetoothConnect();
+    if (!result || result.granted !== true) {
+      throw new Error('Android no concedió el permiso Dispositivos cercanos (BLUETOOTH_CONNECT). Actívalo en Ajustes > Aplicaciones > Perdomo Capital > Permisos.');
+    }
+    return result;
   }
 
   async function listPaired() {
@@ -34,7 +38,6 @@ import { ThermalPrinter, bytesToBase64 } from '@devlas/capacitor-thermal-printer
     if (!(bytes instanceof Uint8Array) && !ArrayBuffer.isView(bytes)) {
       throw new Error('El recibo no contiene datos válidos para imprimir.');
     }
-    // listPaired solicita BLUETOOTH_CONNECT antes de consultar la lista.
     const devices = await listPaired();
     const device = devices.find(d => String(d.address || '').toUpperCase() === String(address).toUpperCase());
     if (!device) throw new Error('La impresora ya no está emparejada. Vuelve a emparejarla en Ajustes > Bluetooth.');
