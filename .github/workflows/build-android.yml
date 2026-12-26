@@ -47,6 +47,12 @@ jobs:
               '<uses-permission android:name="android.permission.BLUETOOTH" android:maxSdkVersion="30" />',
               '<uses-permission android:name="android.permission.BLUETOOTH_ADMIN" android:maxSdkVersion="30" />',
               '<uses-permission android:name="android.permission.BLUETOOTH_CONNECT" />',
+              '<uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />',
+              '<uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />',
+              '<uses-permission android:name="android.permission.ACCESS_WIFI_STATE" />',
+              '<uses-permission android:name="android.permission.CHANGE_WIFI_STATE" />',
+              '<uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />',
+              '<uses-permission android:name="android.permission.INTERNET" />',
           ]
 
           additions = []
@@ -90,10 +96,38 @@ jobs:
           import com.getcapacitor.annotation.Permission;
           import com.getcapacitor.annotation.PermissionCallback;
 
-          @CapacitorPlugin(permissions = {
-              @Permission(alias = "bluetoothConnect", strings = { Manifest.permission.BLUETOOTH_CONNECT })
+          @CapacitorPlugin(name = "BluetoothPermission", permissions = {
+              @Permission(alias = "bluetoothConnect", strings = { Manifest.permission.BLUETOOTH_CONNECT }),
+              @Permission(alias = "location", strings = {
+                  Manifest.permission.ACCESS_FINE_LOCATION,
+                  Manifest.permission.ACCESS_COARSE_LOCATION
+              })
           })
           public class BluetoothPermissionPlugin extends Plugin {
+              @PluginMethod
+              public void requestLocationPermission(PluginCall call) {
+                  if (Build.VERSION.SDK_INT < Build.VERSION_CODES.M) {
+                      JSObject result = new JSObject();
+                      result.put("granted", true);
+                      call.resolve(result);
+                      return;
+                  }
+                  if (getPermissionState("location") == PermissionState.GRANTED) {
+                      JSObject result = new JSObject();
+                      result.put("granted", true);
+                      call.resolve(result);
+                      return;
+                  }
+                  requestPermissionForAlias("location", call, "locationPermissionResult");
+              }
+
+              @PermissionCallback
+              private void locationPermissionResult(PluginCall call) {
+                  JSObject result = new JSObject();
+                  result.put("granted", getPermissionState("location") == PermissionState.GRANTED);
+                  call.resolve(result);
+              }
+
               @PluginMethod
               public void requestBluetoothConnect(PluginCall call) {
                   if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) {
