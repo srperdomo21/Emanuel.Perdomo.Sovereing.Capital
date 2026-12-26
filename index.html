@@ -5151,8 +5151,10 @@ if (headerSpanNombre) {
           var elegida = dispositivos[indice];
           await window.PSCNativePrinter.connect(elegida.address);
           window.pscImpresoraNativaAddress = elegida.address;
-          if (estado) { estado.innerText = 'Conectada: ' + (elegida.name || elegida.address); estado.style.color = 'var(--success)'; }
-          alert('Impresora emparejada y guardada correctamente: ' + (elegida.name || elegida.address));
+          var etiquetaImpresora = document.getElementById('nombreImpresoraLbl');
+          if (etiquetaImpresora) etiquetaImpresora.innerText = (elegida.name || 'Impresora térmica') + ' · ' + elegida.address;
+          if (estado) { estado.innerText = 'Emparejada · conexión se verifica al imprimir'; estado.style.color = 'var(--warning)'; }
+          alert('Impresora emparejada y guardada correctamente: ' + (elegida.name || elegida.address) + '. La conexión real se comprobará al enviar el primer recibo.');
           return;
         }
         if (!navigator.bluetooth) {
