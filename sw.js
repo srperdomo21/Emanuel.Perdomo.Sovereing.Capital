@@ -1,4 +1,4 @@
-const CACHE_NAME = 'perdomo-app-v29';
+const CACHE_NAME = 'perdomo-app-v30';
 const urlsToCache = [
   './',
   './index.html',
