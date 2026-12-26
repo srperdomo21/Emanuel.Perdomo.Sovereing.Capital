@@ -8897,7 +8897,7 @@ window.iniciarPadFirma = iniciarPadFirma;
     var cliente = (clientesDB || []).find(function(c) { return c.id == clienteId; });
     if (!cliente) {
       alert("No se encontró el cliente en la base de datos (ID: " + clienteId + ").");
-      if (secLista) secLista.style.display = 'block';
+      if (secLista) secLista.style.setProperty('display', 'block', 'important');
       return;
     }
 
