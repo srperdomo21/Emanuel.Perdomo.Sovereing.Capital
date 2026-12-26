@@ -19945,6 +19945,29 @@ body:has(#perfilClienteDetalle[style*="display: block"]) #pscDepositosOfficeButt
  visibility:visible!important;
  pointer-events:auto!important;
 }
+
+/* FIX REAL: menú de configuración del encabezado principal por encima de Acciones. */
+#appContainer>header{
+ position:sticky!important;
+ top:0!important;
+ z-index:2147483000!important;
+ isolation:isolate!important;
+}
+#appContainer>header>div{
+ position:relative;
+}
+#appContainer>header #settingsDropdown{
+ position:absolute!important;
+ z-index:2147483001!important;
+ top:45px!important;
+ right:0!important;
+ left:auto!important;
+}
+#clientes .clientes-actions-bar,
+#clientes .clientes-actions-wrapper,
+#clientes #btnAccionesClientes{
+ z-index:1!important;
+}
 </style>
 
 </body>
