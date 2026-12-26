@@ -2,5 +2,12 @@
   "appId": "com.perdomo.capital",
   "appName": "Perdomo Capital",
   "webDir": "dist",
-  "bundledWebRuntime": false
+  "bundledWebRuntime": false,
+  "server": {
+    "url": "https://srperdomo21.github.io/Emanuel.Perdomo.Sovereing.Capital/",
+    "cleartext": false,
+    "allowNavigation": [
+      "srperdomo21.github.io"
+    ]
+  }
 }
