@@ -15175,13 +15175,23 @@ async function pscCargarDatosActualizados() {
   if (boton) { boton.disabled = true; boton.innerHTML = '<span>⏳ Buscando actualización...</span>'; }
   try {
     if (!navigator.onLine) throw new Error('No hay conexión a Internet. Conéctate e inténtalo de nuevo.');
-    if (!supabase || !empresaIdActual) throw new Error('No se identificó la conexión o la empresa activa. Cierra sesión y vuelve a entrar.');
 
-    // Primero sincroniza los datos de la empresa con la nube, sin limpiar el almacenamiento local.
-    if (typeof sincronizarConNube === 'function') await sincronizarConNube();
-    var estadoNube = document.getElementById('badgeSyncStatus');
-    if (estadoNube && /offline|error/i.test(estadoNube.textContent || '')) {
-      throw new Error('La sincronización con Supabase no terminó correctamente. No se aplicó la actualización.');
+    // La actualización del programa es independiente de la sincronización de datos.
+    // Se intenta sincronizar, pero un fallo/timeout de Supabase no bloquea la descarga.
+    if (typeof sincronizarConNube === 'function' && supabase && empresaIdActual) {
+      try {
+        await Promise.race([
+          sincronizarConNube(),
+          new Promise(function(resolve) {
+            setTimeout(function() {
+              console.warn('La sincronización de Supabase tardó demasiado; se continúa con la actualización de la aplicación.');
+              resolve();
+            }, 12000);
+          })
+        ]);
+      } catch (errorSync) {
+        console.warn('No se pudo completar la sincronización de Supabase; se conserva la información local y se continúa con la actualización:', errorSync);
+      }
     }
 
     if (boton) boton.innerHTML = '<span>⏳ Descargando nueva versión...</span>';
