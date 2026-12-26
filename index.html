@@ -8066,8 +8066,27 @@ window.iniciarPadFirma = iniciarPadFirma;
         document.getElementById('editPrestamoFechaTermino').value = '-';
       }
 
-      document.getElementById('perfilClienteDetalle').style.display = 'none';
-      document.getElementById('seccionEditarCliente').style.display = 'block';
+      // Salir del modo ficha: sus reglas CSS ocultaban el formulario de edición.
+      document.body.classList.remove('psc-client-profile-active');
+      var perfilEditar = document.getElementById('perfilClienteDetalle');
+      var seccionEditar = document.getElementById('seccionEditarCliente');
+      var listaEditar = document.getElementById('seccionListaClientes');
+      if (perfilEditar) {
+        perfilEditar.hidden = true;
+        perfilEditar.setAttribute('aria-hidden', 'true');
+        perfilEditar.style.setProperty('display', 'none', 'important');
+      }
+      if (listaEditar) {
+        listaEditar.hidden = true;
+        listaEditar.setAttribute('aria-hidden', 'true');
+        listaEditar.style.setProperty('display', 'none', 'important');
+      }
+      if (seccionEditar) {
+        seccionEditar.hidden = false;
+        seccionEditar.removeAttribute('aria-hidden');
+        seccionEditar.style.setProperty('display', 'block', 'important');
+        seccionEditar.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }
     }
 
     function recalcularFechaTerminoEdit() {
