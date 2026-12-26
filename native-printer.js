@@ -49,6 +49,13 @@ const BluetoothPermission = registerPlugin('BluetoothPermission');
 
   window.PSCNativePrinter = {
     isNative, listPaired, connect, print,
+    requestLocationPermission: async function () {
+      if (!isNative) return { granted: false };
+      if (!BluetoothPermission || typeof BluetoothPermission.requestLocationPermission !== 'function') {
+        throw new Error('No se pudo inicializar el permiso GPS nativo.');
+      }
+      return await BluetoothPermission.requestLocationPermission();
+    },
     getSavedAddress: () => localStorage.getItem(savedKey) || '',
     clear: () => localStorage.removeItem(savedKey)
   };
