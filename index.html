@@ -3147,6 +3147,13 @@ body.psc-season-navidad #modalMiniContrato .ticket-brand-logo{border:2px solid #
                 <div id="editCliFotosPreview" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(90px,1fr));gap:8px;margin-top:10px;"></div>
               </div>
               <hr style="margin: 15px 0; border:0; border-top:1px solid var(--border);">
+              <div class="form-group" id="editPrestamoSelectorWrap" style="display:none;">
+                <label>Préstamo activo que deseas editar</label>
+                <select id="editPrestamoSelector" onchange="cargarPrestamoParaEdicion(this.value)" style="width:100%;"></select>
+              </div>
+              <input type="hidden" id="editPrestamoId">
+              <div id="editPrestamoCampos">
+              <h4 style="margin:8px 0 12px;color:var(--primary);">💳 Datos del préstamo</h4>
               <div class="form-row">
                 <div class="form-group">
                   <label>Monto Capital ($)</label>
@@ -3193,6 +3200,8 @@ body.psc-season-navidad #modalMiniContrato .ticket-brand-logo{border:2px solid #
                 <label>Fecha Estimada de Término</label>
                 <input type="text" id="editPrestamoFechaTermino" readonly style="background:#e2e8f0; font-weight:700;">
               </div>
+              </div>
+              <div id="editSinPrestamoAviso" style="display:none;padding:12px;margin:10px 0;background:#fff7ed;border:1px solid #fed7aa;border-radius:8px;color:#9a3412;">Este cliente no tiene préstamos activos para editar. Puedes modificar sus datos personales.</div>
               <button type="submit" class="btn btn-success" style="margin-top:12px;">Guardar Cambios</button>
             </form>
           </div>
@@ -8028,7 +8037,7 @@ window.iniciarPadFirma = iniciarPadFirma;
         return;
       }
       var c = clientesDB.find(function(item) { return item.id === id; });
-      var prestamosC = prestamosDB.filter(function(p) { return p.clienteId == id && p.balancePendiente > 0; });
+      var prestamosC = prestamosDB.filter(function(p) { return p.clienteId == id && Number(p.balancePendiente) > 0; });
       var p = prestamosC.length > 0 ? prestamosC[0] : null;
 
       if(!c) return;
@@ -8051,20 +8060,21 @@ window.iniciarPadFirma = iniciarPadFirma;
       document.getElementById('editCliNumCasa').value = c.numCasa || '';
       document.getElementById('editCliZona').value = c.zona || '';
       
-      if (p) {
-        document.getElementById('editPrestamoMonto').value = p.monto;
-        document.getElementById('editPrestamoGasto').value = p.gastoCierre || 0;
-        document.getElementById('editPrestamoFecha').value = p.fechaInicio;
-        document.getElementById('editPrestamoPlazo').value = p.plazo;
-        verificarModalidadEdit();
-        if(p.plazo === 'personalizado') {
-          document.getElementById('editPlazoSemanasCustom').value = p.numCuotas;
-          document.getElementById('editPlazoCuotaCustom').value = p.valorCuota;
-        }
-        recalcularFechaTerminoEdit();
-      } else {
-        document.getElementById('editPrestamoFechaTermino').value = '-';
-      }
+      var selectorPrestamo = document.getElementById('editPrestamoSelector');
+      var selectorWrap = document.getElementById('editPrestamoSelectorWrap');
+      if (selectorPrestamo) selectorPrestamo.innerHTML = prestamosC.map(function(item) {
+        return '<option value="' + String(item.id).replace(/"/g, '&quot;') + '">Préstamo #' + item.id + ' — RD$' + (Number(item.monto)||0).toLocaleString('es-DO') + ' — ' + (item.fechaInicio||'Sin fecha') + '</option>';
+      }).join('');
+      if (selectorWrap) selectorWrap.style.display = prestamosC.length > 1 ? 'block' : 'none';
+      var camposPrestamo = document.getElementById('editPrestamoCampos');
+      var avisoSinPrestamo = document.getElementById('editSinPrestamoAviso');
+      if (camposPrestamo) camposPrestamo.style.display = p ? 'block' : 'none';
+      if (avisoSinPrestamo) avisoSinPrestamo.style.display = p ? 'none' : 'block';
+      ['editPrestamoMonto','editPrestamoFecha'].forEach(function(fid) {
+        var el = document.getElementById(fid); if (el) el.required = !!p;
+      });
+      if (p) cargarPrestamoParaEdicion(p.id);
+      else { document.getElementById('editPrestamoId').value = ''; document.getElementById('editPrestamoFechaTermino').value = '-'; }
 
       // Salir del modo ficha: sus reglas CSS ocultaban el formulario de edición.
       document.body.classList.remove('psc-client-profile-active');
@@ -8136,6 +8146,22 @@ window.iniciarPadFirma = iniciarPadFirma;
       return '<div class="card" style="margin-top:12px;"><h4>📸 Fotos del cliente</h4><div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:9px;">'+fotos.map(function(src,i){return '<a href="'+src+'" target="_blank" rel="noopener"><img src="'+src+'" alt="Foto '+(i+1)+'" style="width:100%;height:115px;object-fit:cover;border-radius:8px;border:1px solid #cbd5e1;"></a>';}).join('')+'</div></div>';
     }
 
+    function cargarPrestamoParaEdicion(prestamoId) {
+      var p = prestamosDB.find(function(item) { return String(item.id) === String(prestamoId); });
+      if (!p) return;
+      document.getElementById('editPrestamoId').value = p.id;
+      document.getElementById('editPrestamoMonto').value = p.monto || 0;
+      document.getElementById('editPrestamoGasto').value = p.gastoCierre || 0;
+      document.getElementById('editPrestamoFecha').value = p.fechaInicio || '';
+      document.getElementById('editPrestamoPlazo').value = p.plazo || '13_semanas';
+      verificarModalidadEdit();
+      if (p.plazo === 'personalizado') {
+        document.getElementById('editPlazoSemanasCustom').value = p.numCuotas || 1;
+        document.getElementById('editPlazoCuotaCustom').value = p.valorCuota || 0;
+      }
+      recalcularFechaTerminoEdit();
+    }
+
     async function actualizarClienteForm(e) {
   e.preventDefault();
   var id = parseInt(document.getElementById('editCliId').value);
@@ -8156,7 +8182,8 @@ window.iniciarPadFirma = iniciarPadFirma;
     c.zona = document.getElementById('editCliZona').value;
     c.fotosPerfil = fotosPerfilEdicion.slice(0,5);
 
-    var prestamo = prestamosDB.find(function(p) { return p.clienteId == id && p.balancePendiente > 0; });
+    var prestamoIdEditado = document.getElementById('editPrestamoId').value;
+    var prestamo = prestamoIdEditado ? prestamosDB.find(function(p) { return String(p.id) === String(prestamoIdEditado) && p.clienteId == id && Number(p.balancePendiente) > 0; }) : null;
     if (prestamo) {
       prestamo.clienteNombre = c.nombre;
       prestamo.cedula = c.cedula;
