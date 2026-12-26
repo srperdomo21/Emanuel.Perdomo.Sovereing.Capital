@@ -1719,6 +1719,20 @@ body.psc-season-navidad #modalMiniContrato .ticket-brand-logo{border:2px solid #
 </style>
 </style>
 
+
+<style id="psc-fix-etiqueta-direccion-horizontal-v7">
+/* Corrige la etiqueta DIRECCIÓN en la ficha; no modifica datos ni estructura funcional. */
+#perfilClienteDetalle .profile-header-info:nth-of-type(4){
+  display:flex!important;flex-direction:row!important;flex-wrap:wrap!important;
+  align-items:baseline!important;gap:4px!important;writing-mode:horizontal-tb!important;
+  word-break:normal!important;overflow-wrap:normal!important;
+}
+#perfilClienteDetalle .profile-header-info:nth-of-type(4) span{
+  display:inline!important;flex:0 0 auto!important;width:auto!important;max-width:none!important;
+  white-space:nowrap!important;writing-mode:horizontal-tb!important;
+  word-break:keep-all!important;overflow-wrap:normal!important;letter-spacing:normal!important;
+}
+</style>
 </head>
 
 <style id="klausStylesActive">
