@@ -14916,7 +14916,8 @@ function guardarGastoCobrador(e) {
 
 
 
-// Actualización manual segura: sincroniza la empresa activa y solicita la versión web más reciente.
+// Actualización segura: sincroniza datos, actualiza el Service Worker y fuerza la descarga del HTML publicado.
+// No borra cachés de datos, localStorage, clientes, préstamos, cobros ni credenciales.
 async function pscCargarDatosActualizados() {
   var boton = document.getElementById('btnPscCargarDatos');
   if (window.pscCargandoActualizacion) return;
@@ -14925,29 +14926,71 @@ async function pscCargarDatosActualizados() {
     /^(INPUT|TEXTAREA|SELECT)$/.test(activo.tagName) && String(activo.value || '').trim() !== '';
   if (dentroDeFormulario && !confirm('Hay un campo en edición. Al continuar se recargará la aplicación y podrías perder ese dato que aún no has guardado. ¿Deseas continuar?')) return;
   window.pscCargandoActualizacion = true;
-  if (boton) { boton.disabled = true; boton.innerHTML = '<span>⏳ Actualizando...</span>'; }
+  if (boton) { boton.disabled = true; boton.innerHTML = '<span>⏳ Buscando actualización...</span>'; }
   try {
     if (!navigator.onLine) throw new Error('No hay conexión a Internet. Conéctate e inténtalo de nuevo.');
     if (!supabase || !empresaIdActual) throw new Error('No se identificó la conexión o la empresa activa. Cierra sesión y vuelve a entrar.');
+
+    // Primero sincroniza los datos de la empresa con la nube, sin limpiar el almacenamiento local.
     if (typeof sincronizarConNube === 'function') await sincronizarConNube();
     var estadoNube = document.getElementById('badgeSyncStatus');
     if (estadoNube && /offline|error/i.test(estadoNube.textContent || '')) {
-      throw new Error('La sincronización con Supabase no terminó correctamente. Verifica Internet e inténtalo otra vez.');
+      throw new Error('La sincronización con Supabase no terminó correctamente. No se aplicó la actualización.');
     }
-    if (typeof cargarSelectClientes === 'function') cargarSelectClientes();
+
+    if (boton) boton.innerHTML = '<span>⏳ Descargando nueva versión...</span>';
     var registro = null;
     if ('serviceWorker' in navigator) {
       registro = await navigator.serviceWorker.getRegistration('./');
-      if (registro) {
-        await registro.update();
-        if (registro.waiting) registro.waiting.postMessage({ type: 'SKIP_WAITING' });
+      if (!registro) registro = await navigator.serviceWorker.register('./sw.js', { updateViaCache: 'none' });
+      await registro.update();
+
+      // Si se instaló un Service Worker nuevo, darle tiempo para activarse antes de recargar.
+      var workerNuevo = registro.waiting || registro.installing;
+      if (workerNuevo) {
+        if (registro.waiting) {
+          registro.waiting.postMessage({ type: 'SKIP_WAITING' });
+        } else {
+          await new Promise(function(resolve) {
+            var terminado = false;
+            var finalizar = function() {
+              if (terminado) return;
+              terminado = true;
+              workerNuevo.removeEventListener('statechange', revisarEstado);
+              resolve();
+            };
+            var revisarEstado = function() {
+              if (workerNuevo.state === 'activated' || workerNuevo.state === 'redundant') finalizar();
+            };
+            workerNuevo.addEventListener('statechange', revisarEstado);
+            revisarEstado();
+            setTimeout(finalizar, 10000);
+          });
+        }
       }
     }
-    alert('Datos sincronizados. La aplicación se recargará para aplicar la versión web más reciente. Tus clientes, préstamos y cobros guardados no se borran.');
-    window.location.reload();
+
+    // Verifica que GitHub Pages entregue el HTML actual, evitando la respuesta HTTP cacheada.
+    var urlVerificacion = new URL('./index.html', window.location.href);
+    urlVerificacion.searchParams.set('psc_verificar_actualizacion', String(Date.now()));
+    var respuestaVersion = await fetch(urlVerificacion.toString(), {
+      method: 'GET',
+      cache: 'no-store',
+      headers: { 'Cache-Control': 'no-cache' }
+    });
+    if (!respuestaVersion.ok) throw new Error('GitHub Pages no entregó el archivo actualizado (HTTP ' + respuestaVersion.status + ').');
+    var htmlPublicado = await respuestaVersion.text();
+    if (!htmlPublicado || htmlPublicado.indexOf('</html>') === -1) {
+      throw new Error('La versión publicada no pasó la comprobación. No se recargó la aplicación.');
+    }
+
+    alert('Actualización comprobada. Se abrirá la versión más reciente. Tus datos de clientes, préstamos, cobros y usuarios se conservan.');
+    var destino = new URL(window.location.href);
+    destino.searchParams.set('psc_actualizado', String(Date.now()));
+    window.location.replace(destino.toString());
   } catch (error) {
     console.error('Error al cargar datos y actualizaciones:', error);
-    alert('No se pudo completar la actualización: ' + (error && error.message ? error.message : error) + '. Los datos guardados en este dispositivo se conservan.');
+    alert('No se pudo completar la actualización: ' + (error && error.message ? error.message : error) + '. Los datos guardados se mantienen.');
     window.pscCargandoActualizacion = false;
     if (boton) { boton.disabled = false; boton.innerHTML = '<span>🔄 Cargar datos y actualizaciones</span><span aria-hidden="true">↻</span>'; }
   }
