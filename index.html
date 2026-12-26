@@ -8085,6 +8085,7 @@ window.iniciarPadFirma = iniciarPadFirma;
 
       // Salir del modo ficha: sus reglas CSS ocultaban el formulario de edición.
       document.body.classList.remove('psc-client-profile-active');
+      document.body.classList.add('psc-client-edit-active');
       var perfilEditar = document.getElementById('perfilClienteDetalle');
       var seccionEditar = document.getElementById('seccionEditarCliente');
       var listaEditar = document.getElementById('seccionListaClientes');
@@ -9195,24 +9196,10 @@ window.iniciarPadFirma = iniciarPadFirma;
 
     contenedorPerfil.innerHTML = html;
     contenedorPerfil.style.display = 'block';
-    // Reutilizar el menú de ajustes real dentro del encabezado del perfil.
+    // El menú de configuración permanece en su contenedor original.
+    // No mover nodos compartidos dentro del HTML dinámico de la ficha del cliente.
     var menuAjustesPerfil = document.getElementById('settingsDropdown');
-    var encabezadoPerfil = contenedorPerfil.querySelector('.psc-profile-brand');
-    if (menuAjustesPerfil && encabezadoPerfil) {
-      if (!menuAjustesPerfil.__pscOriginalParent) {
-        menuAjustesPerfil.__pscOriginalParent = menuAjustesPerfil.parentNode;
-        menuAjustesPerfil.__pscPlaceholder = document.createComment('PSC settings dropdown original position');
-        menuAjustesPerfil.parentNode.insertBefore(menuAjustesPerfil.__pscPlaceholder, menuAjustesPerfil);
-      }
-      encabezadoPerfil.appendChild(menuAjustesPerfil);
-      menuAjustesPerfil.style.position = 'absolute';
-      menuAjustesPerfil.style.right = '10px';
-      menuAjustesPerfil.style.top = '58px';
-      menuAjustesPerfil.style.zIndex = '10050';
-      menuAjustesPerfil.style.width = 'min(260px, calc(100vw - 40px))';
-      menuAjustesPerfil.style.maxHeight = '70vh';
-      menuAjustesPerfil.style.overflowY = 'auto';
-    }
+    if (menuAjustesPerfil) menuAjustesPerfil.style.display = 'none';
     try { contenedorPerfil.scrollIntoView({ behavior: 'smooth', block: 'start' }); } catch(eScroll) {}
   } catch (errPerfil) {
     console.error('Error abriendo perfil del cliente:', errPerfil);
@@ -10002,21 +9989,9 @@ document.getElementById('recMora').innerText = pscNumeroRecibo(pago.mora).toFixe
   }
 }
     function cerrarPerfilCliente() {
-      document.body.classList.remove('psc-client-profile-active');
+      document.body.classList.remove('psc-client-profile-active', 'psc-client-edit-active');
       var menuAjustesPerfil = document.getElementById('settingsDropdown');
-      if (menuAjustesPerfil && menuAjustesPerfil.__pscPlaceholder && menuAjustesPerfil.__pscPlaceholder.parentNode) {
-        menuAjustesPerfil.__pscPlaceholder.parentNode.insertBefore(menuAjustesPerfil, menuAjustesPerfil.__pscPlaceholder);
-        menuAjustesPerfil.__pscPlaceholder.parentNode.removeChild(menuAjustesPerfil.__pscPlaceholder);
-        menuAjustesPerfil.__pscPlaceholder = null;
-        menuAjustesPerfil.__pscOriginalParent = null;
-        menuAjustesPerfil.style.position = 'absolute';
-        menuAjustesPerfil.style.right = '0';
-        menuAjustesPerfil.style.top = '45px';
-        menuAjustesPerfil.style.width = '240px';
-        menuAjustesPerfil.style.maxHeight = '';
-        menuAjustesPerfil.style.overflowY = '';
-        menuAjustesPerfil.style.display = 'none';
-      }
+      if (menuAjustesPerfil) menuAjustesPerfil.style.display = 'none';
       var perfilCerrado = document.getElementById('perfilClienteDetalle');
       var editarCerrado = document.getElementById('seccionEditarCliente');
       var listaCerrada = document.getElementById('seccionListaClientes');
@@ -15431,25 +15406,30 @@ window.pscCargarDatosActualizados = pscCargarDatosActualizados;
 
 // Función para abrir y cerrar el menú de ajustes
 function toggleSettingsMenu(event) {
-  if (event && typeof event.stopPropagation === 'function') event.stopPropagation();
+  if (event) {
+    if (typeof event.preventDefault === 'function') event.preventDefault();
+    if (typeof event.stopPropagation === 'function') event.stopPropagation();
+  }
   var menu = document.getElementById('settingsDropdown');
   if (!menu) {
     console.warn('No se encontró el menú de ajustes #settingsDropdown');
     return false;
   }
   var estaVisible = window.getComputedStyle(menu).display !== 'none';
-  menu.style.display = estaVisible ? 'none' : 'flex';
+  menu.style.setProperty('display', estaVisible ? 'none' : 'flex', 'important');
   menu.setAttribute('aria-hidden', estaVisible ? 'true' : 'false');
   return !estaVisible;
 }
 window.toggleSettingsMenu = toggleSettingsMenu;
 
-// Cerrar el menú si se hace clic afuera
+// Cerrar el menú al tocar fuera; reconoce todos los botones que llaman al controlador.
 document.addEventListener('click', function(event) {
   var menu = document.getElementById('settingsDropdown');
-  var btn = event.target.closest('button[onclick="toggleSettingsMenu()"]');
-  if (menu && menu.style.display === 'flex' && !btn && !menu.contains(event.target)) {
-    menu.style.display = 'none';
+  var target = event.target && event.target.nodeType === 1 ? event.target : event.target.parentElement;
+  var btn = target && target.closest ? target.closest('button[onclick*="toggleSettingsMenu"]') : null;
+  if (menu && window.getComputedStyle(menu).display !== 'none' && !btn && !menu.contains(target)) {
+    menu.style.setProperty('display', 'none', 'important');
+    menu.setAttribute('aria-hidden', 'true');
   }
 });
 
@@ -20243,3 +20223,38 @@ body.psc-client-profile-active #clientes #perfilClienteDetalle{display:block!imp
 
 </body>
 </html>
+
+<style id="psc-client-view-state-and-settings-fix-20261226">
+/* Estado exclusivo de la ficha y del formulario: evita que CSS antiguo los mezcle. */
+body.psc-client-profile-active #clientes #seccionListaClientes,
+body.psc-client-profile-active #clientes #seccionFormCliente,
+body.psc-client-profile-active #clientes #seccionEditarCliente,
+body.psc-client-edit-active #clientes #seccionListaClientes,
+body.psc-client-edit-active #clientes #seccionFormCliente,
+body.psc-client-edit-active #clientes #perfilClienteDetalle{
+  display:none!important;
+}
+body.psc-client-edit-active #clientes #seccionEditarCliente{
+  display:block!important;
+  visibility:visible!important;
+  opacity:1!important;
+  position:relative!important;
+  height:auto!important;
+  overflow:visible!important;
+}
+body.psc-client-edit-active #clientes #seccionEditarCliente[hidden]{
+  display:block!important;
+}
+body.psc-client-profile-active #settingsDropdown{
+  position:fixed!important;
+  top:78px!important;
+  right:12px!important;
+  left:auto!important;
+  z-index:2147483646!important;
+  width:min(280px,calc(100vw - 24px))!important;
+  max-height:75vh!important;
+  overflow-y:auto!important;
+}
+#settingsDropdown[aria-hidden="true"]{pointer-events:none!important}
+#settingsDropdown[aria-hidden="false"]{pointer-events:auto!important}
+</style>
