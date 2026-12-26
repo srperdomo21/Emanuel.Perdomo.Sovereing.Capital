@@ -20212,27 +20212,25 @@ body.psc-client-profile-active #clientes #perfilClienteDetalle{display:block!imp
   boton.addEventListener('click',function(){
    var frase='¡Feliz Navidad!';
    // Reproducir voz hablada; no generar tonos ni campanitas.
-   function vozNativa(){
-    if(!('speechSynthesis' in window) || typeof SpeechSynthesisUtterance==='undefined')return false;
+   var respaldoUsado=false;
+   function respaldoVoz(){
+    if(respaldoUsado)return;respaldoUsado=true;
+    try{var audio=new Audio('https://translate.google.com/translate_tts?ie=UTF-8&client=tw-ob&tl=es&q='+encodeURIComponent(frase));audio.play().catch(function(e){console.warn('No se pudo reproducir el saludo:',e);});}
+    catch(e){console.warn('No se pudo iniciar el audio:',e);}
+   }
+   if('speechSynthesis' in window && typeof SpeechSynthesisUtterance!=='undefined'){
     try{
-     var synth=window.speechSynthesis;
-     synth.cancel();
+     var synth=window.speechSynthesis;synth.cancel();
      var saludo=new SpeechSynthesisUtterance(frase);
      var voces=synth.getVoices?synth.getVoices():[];
-     var voz=voces.find(function(v){return /^es(-|_)?(DO|MX|US|ES)?$/i.test(v.lang||'');}) ||
-             voces.find(function(v){return /^es/i.test(v.lang||'');});
+     var voz=voces.find(function(v){return /^es/i.test(v.lang||'');});
      if(voz)saludo.voice=voz;
-     saludo.lang=voz&&voz.lang?voz.lang:'es-ES';
-     saludo.rate=.82;saludo.pitch=.72;saludo.volume=1;
+     saludo.lang=voz&&voz.lang?voz.lang:'es-ES';saludo.rate=.9;saludo.pitch=1;saludo.volume=1;
+     saludo.onerror=function(){respaldoVoz();};
      synth.speak(saludo);
-     return true;
-    }catch(e){console.warn('Falló la voz del dispositivo:',e);return false;}
-   }
-   if(!vozNativa()){
-    // Respaldo de voz hablada para navegadores/WebView sin motor de voz.
-    var audio=new Audio('https://translate.google.com/translate_tts?ie=UTF-8&client=tw-ob&tl=es&q='+encodeURIComponent(frase));
-    audio.play().catch(function(e){console.warn('No se pudo reproducir la voz. Verifica conexión y el motor de texto a voz de Android.',e);});
-   }
+     setTimeout(function(){if(!synth.speaking&&!synth.pending)respaldoVoz();},1400);
+    }catch(e){respaldoVoz();}
+   }else{respaldoVoz();}
   });
   document.body.appendChild(boton);
  }
@@ -20249,68 +20247,38 @@ body.psc-client-profile-active #clientes #perfilClienteDetalle{display:block!imp
 <script id="pscSantaDraggableController">
 (function(){
  'use strict';
- function iniciarMovimientoSanta(){
+ function iniciar(){
   var boton=document.getElementById('pscSantaGreetingButton');
   if(!boton||boton.dataset.dragReady==='1')return;
   boton.dataset.dragReady='1';
-  var moviendo=false,seMovio=false,pointerId=null,inicioX=0,inicioY=0,baseX=0,baseY=0,suprimirClick=false;
+  var activo=false,movido=false,suprimir=false,inicioX=0,inicioY=0,baseX=0,baseY=0;
   var clave='psc_santa_button_position_v1';
   function limitar(v,min,max){return Math.max(min,Math.min(max,v));}
   function colocar(x,y,guardar){
    var w=boton.offsetWidth||48,h=boton.offsetHeight||48;
    x=limitar(x,4,Math.max(4,window.innerWidth-w-4));
    y=limitar(y,4,Math.max(4,window.innerHeight-h-4));
-   boton.style.setProperty('left',x+'px','important');
-   boton.style.setProperty('top',y+'px','important');
-   boton.style.setProperty('right','auto','important');
-   boton.style.setProperty('bottom','auto','important');
+   boton.style.setProperty('left',x+'px','important');boton.style.setProperty('top',y+'px','important');
+   boton.style.setProperty('right','auto','important');boton.style.setProperty('bottom','auto','important');
    if(guardar){try{localStorage.setItem(clave,JSON.stringify({x:x,y:y}));}catch(e){}}
   }
-  try{
-   var guardada=JSON.parse(localStorage.getItem(clave)||'null');
-   if(guardada&&Number.isFinite(guardada.x)&&Number.isFinite(guardada.y))colocar(guardada.x,guardada.y,false);
-  }catch(e){}
-  boton.addEventListener('pointerdown',function(e){
-   if(e.button!==undefined&&e.button!==0)return;
-   moviendo=true;seMovio=false;pointerId=e.pointerId;
-   inicioX=e.clientX;inicioY=e.clientY;
-   var rect=boton.getBoundingClientRect();baseX=rect.left;baseY=rect.top;
-   boton.classList.add('psc-santa-dragging');
-   try{boton.setPointerCapture(pointerId);}catch(err){}
-   e.preventDefault();
-  });
-  boton.addEventListener('pointermove',function(e){
-   if(!moviendo||e.pointerId!==pointerId)return;
-   var dx=e.clientX-inicioX,dy=e.clientY-inicioY;
-   if(Math.abs(dx)+Math.abs(dy)>6)seMovio=true;
-   if(seMovio){colocar(baseX+dx,baseY+dy,false);e.preventDefault();}
-  });
-  function terminar(e){
-   if(!moviendo||(e&&e.pointerId!==pointerId))return;
-   moviendo=false;boton.classList.remove('psc-santa-dragging');
-   if(seMovio){
-    var rect=boton.getBoundingClientRect();colocar(rect.left,rect.top,true);
-    suprimirClick=true;
-    setTimeout(function(){suprimirClick=false;},400);
-   }
-   pointerId=null;
+  try{var p=JSON.parse(localStorage.getItem(clave)||'null');if(p&&Number.isFinite(p.x)&&Number.isFinite(p.y))colocar(p.x,p.y,false);}catch(e){}
+  function comenzar(x,y){activo=true;movido=false;inicioX=x;inicioY=y;var r=boton.getBoundingClientRect();baseX=r.left;baseY=r.top;boton.classList.add('psc-santa-dragging');}
+  function mover(x,y,e){if(!activo)return;var dx=x-inicioX,dy=y-inicioY;if(Math.abs(dx)+Math.abs(dy)>5)movido=true;if(movido){colocar(baseX+dx,baseY+dy,false);if(e&&e.cancelable)e.preventDefault();}}
+  function terminar(){if(!activo)return;activo=false;boton.classList.remove('psc-santa-dragging');if(movido){var r=boton.getBoundingClientRect();colocar(r.left,r.top,true);suprimir=true;setTimeout(function(){suprimir=false;},450);}}
+  if('ontouchstart' in window){
+   boton.addEventListener('touchstart',function(e){if(e.touches&&e.touches.length){var t=e.touches[0];comenzar(t.clientX,t.clientY);}},{passive:true});
+   boton.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length){var t=e.touches[0];mover(t.clientX,t.clientY,e);}},{passive:false});
+   boton.addEventListener('touchend',terminar,{passive:true});boton.addEventListener('touchcancel',terminar,{passive:true});
+  }else{
+   boton.addEventListener('pointerdown',function(e){if(e.button!==undefined&&e.button!==0)return;comenzar(e.clientX,e.clientY);try{boton.setPointerCapture(e.pointerId);}catch(err){}});
+   boton.addEventListener('pointermove',function(e){mover(e.clientX,e.clientY,e);});boton.addEventListener('pointerup',terminar);boton.addEventListener('pointercancel',terminar);
   }
-  boton.addEventListener('pointerup',terminar);
-  boton.addEventListener('pointercancel',terminar);
-  boton.addEventListener('click',function(e){
-   if(suprimirClick){e.preventDefault();e.stopImmediatePropagation();suprimirClick=false;}
-  },true);
-  window.addEventListener('resize',function(){
-   if(boton.style.left){var rect=boton.getBoundingClientRect();colocar(rect.left,rect.top,true);}
-  });
+  boton.addEventListener('click',function(e){if(suprimir){e.preventDefault();e.stopImmediatePropagation();suprimir=false;}},true);
+  window.addEventListener('resize',function(){if(boton.style.left){var r=boton.getBoundingClientRect();colocar(r.left,r.top,true);}});
  }
- function esperarSanta(){
-  var boton=document.getElementById('pscSantaGreetingButton');
-  if(boton){iniciarMovimientoSanta();return;}
-  setTimeout(esperarSanta,150);
- }
- if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',esperarSanta,{once:true});
- else esperarSanta();
+ function esperar(){if(document.getElementById('pscSantaGreetingButton')){iniciar();return;}setTimeout(esperar,150);}
+ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',esperar,{once:true});else esperar();
 })();
 </script>
 </body>
