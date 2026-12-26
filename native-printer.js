@@ -59,4 +59,14 @@ const BluetoothPermission = registerPlugin('BluetoothPermission');
     getSavedAddress: () => localStorage.getItem(savedKey) || '',
     clear: () => localStorage.removeItem(savedKey)
   };
+
+  // Solicita el permiso GPS en Android para que las funciones existentes
+  // navigator.geolocation del sistema puedan trabajar dentro del WebView.
+  if (isNative && BluetoothPermission && typeof BluetoothPermission.requestLocationPermission === 'function') {
+    BluetoothPermission.requestLocationPermission().then(function (r) {
+      if (!r || r.granted !== true) console.warn('Permiso de ubicación no concedido.');
+    }).catch(function (e) {
+      console.warn('No se pudo solicitar el permiso de ubicación:', e);
+    });
+  }
 })();
