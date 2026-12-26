@@ -1,5 +1,7 @@
 import { registerPlugin } from '@capacitor/core';
 import { ThermalPrinter, bytesToBase64 } from '@devlas/capacitor-thermal-printer';
+import { Filesystem, Directory } from '@capacitor/filesystem';
+import { Share } from '@capacitor/share';
 
 // En Capacitor 6 los plugins personalizados deben registrarse desde JS con
 // registerPlugin(); window.Capacitor.Plugins no es el registro fiable para ellos.
@@ -58,6 +60,36 @@ const BluetoothPermission = registerPlugin('BluetoothPermission');
     const payload = bytes instanceof Uint8Array ? bytes : new Uint8Array(bytes.buffer, bytes.byteOffset, bytes.byteLength);
     await ThermalPrinter.print({ transport: 'bluetooth', address: device.address, data: bytesToBase64(payload) });
   }
+
+  window.PSCNativeShare = {
+    isNative,
+    shareBlob: async function(blob, fileName, message) {
+      if (!isNative) throw new Error('El envío nativo solo está disponible dentro de la APK.');
+      if (!blob) throw new Error('No se recibió la imagen del recibo.');
+      const dataUrl = await new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => resolve(String(reader.result || ''));
+        reader.onerror = () => reject(new Error('No se pudo preparar la imagen del recibo.'));
+        reader.readAsDataURL(blob);
+      });
+      const base64 = dataUrl.split(',')[1];
+      if (!base64) throw new Error('No se pudo convertir el recibo a PNG.');
+      const saved = await Filesystem.writeFile({
+        path: fileName || ('Recibo_Perdomo_' + Date.now() + '.png'),
+        data: base64,
+        directory: Directory.Cache,
+        recursive: true
+      });
+      if (!saved || !saved.uri) throw new Error('Android no pudo preparar el archivo para compartir.');
+      await Share.share({
+        title: 'Recibo de pago',
+        text: message || 'Recibo de pago oficial.',
+        files: [saved.uri],
+        dialogTitle: 'Enviar recibo'
+      });
+      return true;
+    }
+  };
 
   window.PSCNativePrinter = {
     isNative, listPaired, connect, print,
