@@ -19929,6 +19929,22 @@ body:has(#perfilClienteDetalle[style*="display: block"]) #pscDepositosOfficeButt
  #perfilClienteDetalle .psc-client-summary,#perfilClienteDetalle .psc-loan-feature{animation:pscProfileEnter .2s ease-out both}
  @keyframes pscProfileEnter{from{opacity:.8;transform:translateY(3px)}to{opacity:1;transform:translateY(0)}}
 }
+
+
+/* FIX DE CAPAS: el menú de la tuerca debe quedar por encima de Acciones y del contenido del perfil. */
+#perfilClienteDetalle .psc-profile-brand{
+ position:relative!important;
+ z-index:2147483000!important;
+}
+#perfilClienteDetalle #settingsDropdown{
+ position:absolute!important;
+ z-index:2147483001!important;
+ isolation:auto!important;
+}
+#perfilClienteDetalle #settingsDropdown[style*="display: flex"]{
+ visibility:visible!important;
+ pointer-events:auto!important;
+}
 </style>
 
 </body>
