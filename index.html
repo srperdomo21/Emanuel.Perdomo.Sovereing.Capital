@@ -15122,43 +15122,55 @@ async function pscCargarDatosActualizados() {
       if (!registro) registro = await navigator.serviceWorker.register('./sw.js', { updateViaCache: 'none' });
       await registro.update();
 
-      // Si se instaló un Service Worker nuevo, darle tiempo para activarse antes de recargar.
+      // Espera de verdad a que el nuevo Service Worker tome el control.
       var workerNuevo = registro.waiting || registro.installing;
       if (workerNuevo) {
-        if (registro.waiting) {
-          registro.waiting.postMessage({ type: 'SKIP_WAITING' });
-        } else {
-          await new Promise(function(resolve) {
-            var terminado = false;
-            var finalizar = function() {
-              if (terminado) return;
-              terminado = true;
-              workerNuevo.removeEventListener('statechange', revisarEstado);
-              resolve();
-            };
-            var revisarEstado = function() {
-              if (workerNuevo.state === 'activated' || workerNuevo.state === 'redundant') finalizar();
-            };
-            workerNuevo.addEventListener('statechange', revisarEstado);
-            revisarEstado();
-            setTimeout(finalizar, 10000);
+        if (registro.waiting) registro.waiting.postMessage({ type: 'SKIP_WAITING' });
+        await new Promise(function(resolve, reject) {
+          var terminado = false;
+          var limite = setTimeout(function() {
+            if (terminado) return;
+            terminado = true;
+            reject(new Error('La nueva versión del actualizador no terminó de activarse. Inténtalo de nuevo.'));
+          }, 15000);
+          function finalizar() {
+            if (terminado) return;
+            terminado = true;
+            clearTimeout(limite);
+            navigator.serviceWorker.removeEventListener('controllerchange', alCambiarControlador);
+            resolve();
+          }
+          function alCambiarControlador() {
+            if (registro.active && registro.active.state === 'activated') finalizar();
+          }
+          navigator.serviceWorker.addEventListener('controllerchange', alCambiarControlador);
+          workerNuevo.addEventListener('statechange', function() {
+            if (workerNuevo.state === 'activated' && registro.active === workerNuevo) finalizar();
+            if (workerNuevo.state === 'redundant' && !registro.active) {
+              if (!terminado) { terminado = true; clearTimeout(limite); reject(new Error('El actualizador nuevo fue descartado.')); }
+            }
           });
-        }
+          if (registro.active && registro.active.state === 'activated' && !registro.waiting && !registro.installing) finalizar();
+        });
       }
     }
 
-    // Verifica que GitHub Pages entregue el HTML actual, evitando la respuesta HTTP cacheada.
+    // Exige que el HTML publicado contenga el arreglo de perfil esperado.
+    // Una respuesta HTML vieja ya no se considera una actualización válida.
     var urlVerificacion = new URL('./index.html', window.location.href);
     urlVerificacion.searchParams.set('psc_verificar_actualizacion', String(Date.now()));
     var respuestaVersion = await fetch(urlVerificacion.toString(), {
       method: 'GET',
       cache: 'no-store',
-      headers: { 'Cache-Control': 'no-cache' }
+      headers: { 'Cache-Control': 'no-cache, no-store, max-age=0', 'Pragma': 'no-cache' }
     });
-    if (!respuestaVersion.ok) throw new Error('GitHub Pages no entregó el archivo actualizado (HTTP ' + respuestaVersion.status + ').');
+    if (!respuestaVersion.ok) throw new Error('GitHub Pages no entregó el HTML actualizado (HTTP ' + respuestaVersion.status + ').');
     var htmlPublicado = await respuestaVersion.text();
     if (!htmlPublicado || htmlPublicado.indexOf('</html>') === -1) {
-      throw new Error('La versión publicada no pasó la comprobación. No se recargó la aplicación.');
+      throw new Error('La respuesta del servidor no contiene un HTML válido.');
+    }
+    if (htmlPublicado.indexOf('psc-perfil-cliente-layout-final-v6') === -1) {
+      throw new Error('GitHub Pages todavía no está entregando la versión nueva del perfil. No se reinició la aplicación.');
     }
 
     alert('Actualización comprobada. Se abrirá la versión más reciente. Tus datos de clientes, préstamos, cobros y usuarios se conservan.');
