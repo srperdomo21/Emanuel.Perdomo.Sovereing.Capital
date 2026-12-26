@@ -19526,5 +19526,137 @@ window.pscSaasRechazarPago=async function(id){var note=prompt('Motivo del rechaz
 }
 </style>
 
+
+<style id="psc-layout-overlap-hotfix-20261226">
+/* Encabezado institucional: cuatro columnas reales, sin letras verticales ni recortes. */
+#perfilClienteDetalle .psc-profile-brand{
+ display:grid!important;
+ grid-template-columns:30px 54px minmax(0,1fr) 36px!important;
+ align-items:center!important;justify-content:space-between!important;
+ gap:8px!important;width:100%!important;min-width:0!important;
+ overflow:hidden!important;writing-mode:horizontal-tb!important;
+ padding:12px 10px!important;min-height:0!important;
+}
+#perfilClienteDetalle .psc-brand-menu{
+ display:grid!important;place-items:center!important;
+ width:30px!important;height:38px!important;min-width:30px!important;
+ padding:0!important;flex:none!important;writing-mode:horizontal-tb!important;
+}
+#perfilClienteDetalle .psc-brand-mark{
+ display:block!important;width:54px!important;height:54px!important;
+ min-width:54px!important;max-width:54px!important;flex:none!important;
+ object-fit:contain!important;
+}
+#perfilClienteDetalle .psc-brand-copy{
+ display:block!important;min-width:0!important;width:100%!important;
+ overflow:hidden!important;writing-mode:horizontal-tb!important;
+}
+#perfilClienteDetalle .psc-brand-title,
+#perfilClienteDetalle .psc-brand-sub,
+#perfilClienteDetalle .psc-brand-meta{
+ display:block!important;width:100%!important;max-width:100%!important;
+ writing-mode:horizontal-tb!important;text-orientation:mixed!important;
+ word-break:normal!important;overflow-wrap:normal!important;
+}
+#perfilClienteDetalle .psc-brand-title{
+ font-size:clamp(15px,4.6vw,22px)!important;line-height:1.12!important;
+ white-space:nowrap!important;letter-spacing:0!important;
+}
+#perfilClienteDetalle .psc-brand-sub{
+ font-size:clamp(10px,3vw,13px)!important;line-height:1.2!important;
+ white-space:normal!important;
+}
+#perfilClienteDetalle .psc-brand-meta{
+ font-size:clamp(8px,2.4vw,10px)!important;line-height:1.25!important;
+ white-space:normal!important;overflow-wrap:anywhere!important;
+}
+#perfilClienteDetalle .psc-brand-icon{
+ display:grid!important;place-items:center!important;
+ width:36px!important;height:36px!important;min-width:36px!important;
+ padding:0!important;flex:none!important;
+}
+@media(max-width:360px){
+ #perfilClienteDetalle .psc-profile-brand{grid-template-columns:26px 44px minmax(0,1fr) 30px!important;gap:6px!important;padding:10px 7px!important}
+ #perfilClienteDetalle .psc-brand-menu{width:26px!important;min-width:26px!important}
+ #perfilClienteDetalle .psc-brand-mark{width:44px!important;height:44px!important;min-width:44px!important}
+ #perfilClienteDetalle .psc-brand-icon{width:30px!important;height:30px!important;min-width:30px!important}
+ #perfilClienteDetalle .psc-brand-title{font-size:15px!important}
+ #perfilClienteDetalle .psc-brand-meta{font-size:8px!important}
+}
+/* Navidad en flujo normal: no se monta sobre la cabecera superior. */
+#pscXmasGarland,#pscSeasonalBanner{
+ position:relative!important;top:auto!important;left:auto!important;right:auto!important;
+ transform:none!important;z-index:2!important;clear:both!important;
+}
+#pscXmasLights{display:none!important}
+body.psc-season-navidad header.no-print{position:relative!important;z-index:5!important}
+/* Reservar espacio de scroll para que los FAB no tapen la última fila/acción. */
+#appContainer,#seccionModuloPrincipal,.tab-content.active{
+ scroll-padding-bottom:130px!important;
+}
+#appContainer{padding-bottom:calc(116px + env(safe-area-inset-bottom,0px))!important}
+#perfilClienteDetalle{padding-bottom:calc(116px + env(safe-area-inset-bottom,0px))!important}
+#perfilClienteDetalle .psc-profile-actions,
+#perfilClienteDetalle .psc-client-profile-actions,
+#perfilClienteDetalle .psc-loan-feature{scroll-margin-bottom:125px!important}
+#klausFab{
+ right:12px!important;bottom:calc(14px + env(safe-area-inset-bottom,0px))!important;
+ width:52px!important;height:52px!important;z-index:900!important;
+}
+#pscDepositosOfficeButton{
+ bottom:calc(76px + env(safe-area-inset-bottom,0px))!important;
+ right:14px!important;z-index:899!important;
+}
+/* Si se abre la ficha, los flotantes globales desaparecen: Depósitos ya está
+   dentro de Acciones del Préstamo y Klaus no debe cubrir la ficha. */
+body.psc-client-profile-active #klausFab,
+body.psc-client-profile-active #pscDepositosOfficeButton,
+body:has(#perfilClienteDetalle[style*="display: block"]) #klausFab,
+body:has(#perfilClienteDetalle[style*="display: block"]) #pscDepositosOfficeButton{
+ display:none!important;visibility:hidden!important;pointer-events:none!important;
+}
+/* Historial: fecha y monto en columnas separadas, con margen derecho útil. */
+#perfilClienteDetalle .psc-payment-row{
+ grid-template-columns:minmax(0,1fr)!important;
+ gap:6px!important;padding:10px 12px!important;
+ overflow:hidden!important;
+}
+#perfilClienteDetalle .psc-payment-main{
+ display:grid!important;
+ grid-template-columns:minmax(0,auto) minmax(0,1fr) auto auto!important;
+ align-items:center!important;justify-content:start!important;
+ column-gap:10px!important;row-gap:4px!important;
+ width:100%!important;min-width:0!important;overflow:visible!important;
+}
+#perfilClienteDetalle .psc-payment-date{
+ display:block!important;white-space:nowrap!important;
+ margin-right:2px!important;font-variant-numeric:tabular-nums!important;
+}
+#perfilClienteDetalle .psc-payment-main strong{
+ display:block!important;white-space:nowrap!important;
+ margin-left:2px!important;font-variant-numeric:tabular-nums!important;
+}
+#perfilClienteDetalle .psc-payment-badge{justify-self:start!important}
+#perfilClienteDetalle .psc-payment-arrow{margin-left:0!important}
+#perfilClienteDetalle .psc-payment-meta{
+ grid-column:1/-1!important;display:block!important;width:100%!important;
+ min-width:0!important;padding-right:8px!important;
+ white-space:normal!important;overflow-wrap:anywhere!important;line-height:1.4!important;
+}
+#perfilClienteDetalle .psc-payment-actions{
+ display:flex!important;justify-content:flex-start!important;
+ gap:6px!important;flex-wrap:wrap!important;width:100%!important;
+ padding-right:8px!important;box-sizing:border-box!important;
+}
+#perfilClienteDetalle .psc-payment-actions .btn{flex:0 1 auto!important;min-width:0!important}
+@media(max-width:380px){
+ #perfilClienteDetalle .psc-payment-main{
+  grid-template-columns:minmax(0,1fr) minmax(0,1fr)!important;
+ }
+ #perfilClienteDetalle .psc-payment-badge{grid-column:1!important}
+ #perfilClienteDetalle .psc-payment-arrow{display:none!important}
+}
+</style>
+
 </body>
 </html>
