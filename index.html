@@ -1719,6 +1719,45 @@ body.psc-season-navidad #modalMiniContrato .ticket-brand-logo{border:2px solid #
 </style>
 </style>
 
+<style id="psc-client-profile-layout-fix">
+/* Ajuste visual aislado del perfil; no modifica datos ni lógica de préstamos. */
+#perfilClienteDetalle{box-sizing:border-box!important;width:100%;max-width:100%;overflow-x:hidden!important;overflow-y:visible!important;padding:0 10px calc(150px + env(safe-area-inset-bottom,0px))!important}
+#perfilClienteDetalle *,#perfilClienteDetalle *:before,#perfilClienteDetalle *:after{box-sizing:border-box}
+#perfilClienteDetalle .psc-profile-brand{display:grid!important;grid-template-columns:64px minmax(0,1fr) 40px!important;align-items:center!important;gap:10px!important;width:100%;min-width:0;padding:12px 12px 15px!important;margin:0 -10px 12px!important;border-radius:0 0 18px 18px!important}
+#perfilClienteDetalle .psc-brand-mark{width:60px!important;height:60px!important;min-width:60px;flex:none!important;border:2px solid #d4af37!important}
+#perfilClienteDetalle .psc-brand-copy,#perfilClienteDetalle .profile-header-details{min-width:0!important}
+#perfilClienteDetalle .psc-brand-title{font:800 clamp(15px,4.2vw,22px)/1.08 Georgia,serif!important;letter-spacing:.15px!important;white-space:normal!important;overflow-wrap:normal!important}
+#perfilClienteDetalle .psc-brand-sub{color:#e6c66d!important;font:800 clamp(14px,3.8vw,20px)/1.12 Georgia,serif!important;margin-top:2px!important}
+#perfilClienteDetalle .psc-brand-meta{font-size:clamp(9px,2.55vw,12px)!important;line-height:1.35!important;overflow-wrap:anywhere}
+#perfilClienteDetalle .psc-brand-icon{justify-self:end;font-size:23px!important;min-width:38px;min-height:38px}
+#perfilClienteDetalle .psc-client-summary{align-items:flex-start!important;gap:12px!important;padding:14px 12px!important}
+#perfilClienteDetalle .profile-header-avatar{width:82px!important;height:82px!important;min-width:82px;flex:0 0 82px!important;border:3px solid #d4af37!important}
+#perfilClienteDetalle .profile-header-name{font-size:clamp(16px,4.2vw,22px)!important;line-height:1.2!important;overflow-wrap:anywhere}
+#perfilClienteDetalle .profile-header-info{display:grid!important;grid-template-columns:22px 82px minmax(0,1fr);align-items:start;gap:3px;margin:7px 0!important;font-size:clamp(12px,3.2vw,15px)!important;line-height:1.4!important;overflow-wrap:anywhere!important;word-break:normal!important}
+#perfilClienteDetalle .profile-header-info>span{min-width:0;white-space:nowrap;font-weight:750}
+#perfilClienteDetalle .psc-risk-pill{max-width:100%;flex-wrap:wrap;white-space:normal;padding:6px 9px!important}
+#perfilClienteDetalle .psc-loan-feature{padding:12px!important;border-radius:0 0 16px 16px!important}
+#perfilClienteDetalle .psc-loan-feature .loan-title-bar{display:flex!important;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;background:#092957!important;color:#fff!important;margin:-12px -12px 12px!important;padding:12px!important;border-radius:15px 15px 0 0;font-size:clamp(16px,4vw,21px)!important}
+#perfilClienteDetalle .psc-loan-feature .loan-grid-table{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:0!important;border:1px solid #d9e2ee!important;border-radius:12px;overflow:hidden}
+#perfilClienteDetalle .psc-loan-feature .loan-grid-row{min-width:0;padding:10px 8px!important;border-right:1px solid #d9e2ee!important;border-bottom:1px solid #edf1f6!important}
+#perfilClienteDetalle .psc-loan-feature .loan-grid-row:nth-child(2n){border-right:0!important}
+#perfilClienteDetalle .psc-loan-feature .loan-grid-label{font-size:10px!important;line-height:1.25;overflow-wrap:anywhere}
+#perfilClienteDetalle .psc-loan-feature .loan-grid-val{font-size:clamp(12px,3.3vw,16px)!important;line-height:1.35!important;overflow-wrap:anywhere;word-break:normal!important}
+#perfilClienteDetalle .psc-loan-feature>div[style*="display:flex"][style*="flex-wrap:wrap"]{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:8px!important}
+#perfilClienteDetalle .psc-loan-feature>div[style*="display:flex"][style*="flex-wrap:wrap"] .btn{min-width:0!important;width:100%;min-height:42px;margin:0!important;white-space:normal}
+#perfilClienteDetalle .psc-profile-section-title{font-size:clamp(15px,4vw,19px)!important;padding:11px 12px!important}
+#perfilClienteDetalle .psc-paid-loan{min-width:0}
+#perfilClienteDetalle .psc-paid-info{overflow-wrap:anywhere}
+#perfilClienteDetalle .card[style*="margin-top: 15px"]{padding:12px!important}
+#perfilClienteDetalle .card[style*="margin-top: 15px"]>div>div[style*="border-left"]{display:grid!important;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:8px!important;padding:9px!important;overflow-wrap:anywhere}
+#perfilClienteDetalle .card[style*="margin-top: 15px"]>div>div[style*="border-left"]>div:last-child{display:flex!important;flex-wrap:wrap;justify-content:flex-end;gap:5px!important}
+#perfilClienteDetalle .card[style*="margin-top: 15px"] .btn{min-height:34px;white-space:nowrap}
+#perfilClienteDetalle .psc-client-profile-actions,#perfilClienteDetalle .psc-profile-actions{position:relative!important;z-index:1!important;display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:8px!important;margin:12px 0 18px!important;padding:10px!important}
+#perfilClienteDetalle .psc-client-profile-actions .btn,#perfilClienteDetalle .psc-profile-actions .btn{min-width:0!important;width:100%;min-height:42px;white-space:normal;margin:0!important}
+#klausFab{bottom:calc(env(safe-area-inset-bottom,0px) + 92px)!important;right:12px!important}
+#klausPanel{bottom:calc(env(safe-area-inset-bottom,0px) + 164px)!important}
+@media(max-width:380px){#perfilClienteDetalle{padding-left:7px!important;padding-right:7px!important}#perfilClienteDetalle .psc-profile-brand{margin-left:-7px!important;margin-right:-7px!important;grid-template-columns:54px minmax(0,1fr) 34px!important;gap:7px!important}#perfilClienteDetalle .psc-brand-mark{width:52px!important;height:52px!important;min-width:52px}#perfilClienteDetalle .profile-header-avatar{width:68px!important;height:68px!important;min-width:68px;flex-basis:68px!important}#perfilClienteDetalle .profile-header-info{grid-template-columns:18px 72px minmax(0,1fr);font-size:11px!important}#perfilClienteDetalle .psc-loan-feature>div[style*="display:flex"][style*="flex-wrap:wrap"]{grid-template-columns:minmax(0,1fr)!important}}
+</style>
 </head>
 
 <style id="klausStylesActive">
