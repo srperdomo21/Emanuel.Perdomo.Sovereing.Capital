@@ -3088,7 +3088,10 @@ body.psc-season-navidad #modalMiniContrato .ticket-brand-logo{border:2px solid #
               <div class="form-group">
                 <div style="display:flex; justify-content:space-between; align-items:center;">
                   <label>✍️ Firma del Cliente (Digital Unificada)</label>
-                  <button type="button" class="btn btn-secondary btn-sm" onclick="limpiarFirma()">Limpiar Firma</button>
+                  <div style="display:flex;gap:6px;flex-wrap:wrap;">
+                    <button type="button" class="btn btn-secondary btn-sm" onclick="deshacerFirma()" title="Quitar el último trazo">↶ Deshacer</button>
+                    <button type="button" class="btn btn-secondary btn-sm" onclick="limpiarFirma()">⌫ Borrar todo</button>
+                  </div>
                 </div>
                 <div class="signature-pad-container">
                   <canvas id="canvasFirma" width="400" height="140"></canvas>
@@ -8019,6 +8022,12 @@ function iniciarPadFirma() {
 
   function startDraw(e) {
     if (e.cancelable) e.preventDefault();
+    // Guarda el estado anterior para poder deshacer este trazo.
+    try {
+      canvasFirma._pscFirmaUndo = canvasFirma._pscFirmaUndo || [];
+      canvasFirma._pscFirmaUndo.push(ctxFirma.getImageData(0, 0, canvasFirma.width, canvasFirma.height));
+      if (canvasFirma._pscFirmaUndo.length > 50) canvasFirma._pscFirmaUndo.shift();
+    } catch (err) { console.warn('No se pudo guardar el historial de firma:', err); }
     firmando = true;
     var pos = getPos(e);
     ctxFirma.beginPath();
@@ -8055,7 +8064,34 @@ function iniciarPadFirma() {
   canvasFirma._pscInit = true;
   _firmaPadIniciado = true;
 }
+
 window.iniciarPadFirma = iniciarPadFirma;
+
+// Deshace únicamente el último trazo, conservando los anteriores.
+function deshacerFirma() {
+  var canvas = document.getElementById('canvasFirma');
+  if (!canvas) return;
+  var ctx = canvas.getContext('2d');
+  var historial = canvas._pscFirmaUndo || [];
+  firmando = false;
+  if (!historial.length) return;
+  var estadoAnterior = historial.pop();
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+  ctx.putImageData(estadoAnterior, 0, 0);
+  canvas._pscFirmaUndo = historial;
+}
+window.deshacerFirma = deshacerFirma;
+
+// Limpia por completo el área y reinicia el historial de deshacer.
+function limpiarFirma() {
+  var canvas = document.getElementById('canvasFirma');
+  if (!canvas) return;
+  var ctx = canvas.getContext('2d');
+  firmando = false;
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+  canvas._pscFirmaUndo = [];
+}
+window.limpiarFirma = limpiarFirma;
     
     
     
