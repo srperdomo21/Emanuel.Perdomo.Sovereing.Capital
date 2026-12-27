@@ -15273,8 +15273,10 @@ async function reimprimirMiniContrato(prestamoId) {
   contenedor.innerHTML = htmlReimpresion;
   textoTicketBluetooth = comprobanteReimpresion.textoBluetooth || p.miniContratoTextoBluetooth || '';
   textoContratoWhatsApp = comprobanteReimpresion.textoWhatsApp || p.miniContratoWhatsApp || '';
+  // Reimprimir contrato: preparar el archivo y abrir directamente el selector
+  // nativo para compartirlo por WhatsApp, igual que los recibos de cobro.
   var modalContrato = document.getElementById('modalMiniContrato');
-  if (modalContrato) modalContrato.style.display = 'flex';
+  if (modalContrato) modalContrato.style.display = 'none';
   guardarEnLocalStorageLocal();
 
 
@@ -15303,6 +15305,10 @@ async function reimprimirMiniContrato(prestamoId) {
       console.error('No se pudo cargar ningún archivo de logo para el contrato.');
     }
   }
+
+  // El envío se inicia desde el botón Reimprimir; no deja al usuario
+  // atrapado en una vista previa ni exige descargar manualmente la imagen.
+  await compartirPorWhatsApp();
 }
 async function imprimirMiniContratoBluetooth() {
   if (!textoTicketBluetooth) { alert("Primero genera el contrato."); return; }
