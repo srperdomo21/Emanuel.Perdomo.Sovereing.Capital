@@ -9772,12 +9772,16 @@ window.limpiarFirma = limpiarFirma;
   var totalPlanCalculo = Math.max(0, parseFloat(prestamo.totalPagar) || 0);
   var cuotaInfoTexto = '';
   var totalPagadoDespues = totalPagadoPrevio + monto;
+  var cuotasPagadasAntes = valorCuotaCalculo > 0
+    ? Math.floor((totalPagadoPrevio + 0.000001) / valorCuotaCalculo) : 0;
   var cuotasCubiertasAcumuladas = valorCuotaCalculo > 0
     ? Math.floor((totalPagadoDespues + 0.000001) / valorCuotaCalculo) : 0;
-  var cuotasCubiertasPago = valorCuotaCalculo > 0
-    ? Math.floor((monto + 0.000001) / valorCuotaCalculo) : 0;
+  var cuotasCubiertasPago = Math.max(0, cuotasCubiertasAcumuladas - cuotasPagadasAntes);
+  // Completa primero la cuota que ya tuviera un abono parcial y conserva el excedente
+  // como abono para la cuota siguiente.
   var aplicadoCuotas = valorCuotaCalculo > 0
-    ? Math.min(monto, cuotasCubiertasPago * valorCuotaCalculo) : monto;
+    ? Math.min(monto, Math.max(0, (cuotasCubiertasPago * valorCuotaCalculo) -
+        (totalPagadoPrevio - cuotasPagadasAntes * valorCuotaCalculo))) : monto;
   var abonoProximaCuota = valorCuotaCalculo > 0
     ? Math.round((monto - aplicadoCuotas) * 100) / 100 : 0;
   var numeroProximaCuotaAbono = valorCuotaCalculo > 0
