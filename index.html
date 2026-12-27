@@ -7003,7 +7003,8 @@ botonesSalidaGeneral.forEach(function(el) { el.style.display = (rolUsuarioActual
 }
 
 function verificarPermisoEdicion() {
-  return (rolUsuarioActual === 'admin' || rolUsuarioActual === 'empleado' || rolUsuarioActual === 'SuperAdmin');
+  var rol = String(rolUsuarioActual || '').toLowerCase().replace(/[ _-]+/g, '');
+  return rol === 'admin' || rol === 'administrador' || rol === 'empleado' || rol === 'superadmin';
 }
 
 
@@ -8330,7 +8331,7 @@ window.limpiarFirma = limpiarFirma;
     async function actualizarClienteForm(e) {
   e.preventDefault();
   var id = parseInt(document.getElementById('editCliId').value);
-  var c = clientesDB.find(function(item) { return item.id === id; });
+  var c = (Array.isArray(clientesDB) ? clientesDB : []).find(function(item) { return item && String(item.id) === String(id); });
   
   if(c) {
     c.nombre = document.getElementById('editCliNombre').value;
@@ -8816,8 +8817,15 @@ window.limpiarFirma = limpiarFirma;
         alert('Solo Administrador o Empleado de Oficina pueden editar la ficha del cliente.');
         return;
       }
+      var clienteExiste = (Array.isArray(clientesDB) ? clientesDB : []).some(function(item) {
+        return item && String(item.id) === String(id);
+      });
+      if (!clienteExiste) {
+        alert('No se encontró este cliente en los datos cargados. Actualiza los datos e inténtalo otra vez.');
+        return;
+      }
       window.pscEdicionDesdeClientesAfuera = true;
-      editarCliente(isNaN(Number(id)) ? id : Number(id));
+      editarCliente(id);
     }
 
     window.editarClienteDesdeAfuera = editarClienteDesdeAfuera;
