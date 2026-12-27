@@ -15326,79 +15326,83 @@ async function imprimirMiniContratoBluetooth() {
 
 async function compartirPorWhatsApp() {
   var contenedor = document.getElementById('ticketContenido');
-  if (!contenedor) { alert('No se encontró el contrato para convertirlo en imagen.'); return; }
+  if (!contenedor) {
+    alert('No se encontró el contrato para compartir.');
+    return;
+  }
   if (typeof html2canvas !== 'function') {
     alert('No se cargó el generador de imágenes. Recarga el sistema e inténtalo de nuevo.');
     return;
   }
 
-  var logo = contenedor.querySelector('.ticket-brand-logo');
-  var estiloLogo = logo ? logo.style.display : '';
   var blob = null;
-
-  // Primero intenta generar el contrato completo. Si el logo externo o su
-  // formato bloquea html2canvas, repite la captura sin ese elemento.
   try {
-    if (logo && (!logo.complete || !logo.naturalWidth)) {
-      var logoCabecera = document.getElementById('headerLogoImg');
-      var fuentes = [logoCabecera && (logoCabecera.currentSrc || logoCabecera.src), './Logosv.png'].filter(Boolean);
-      for (var i = 0; i < fuentes.length && (!logo.complete || !logo.naturalWidth); i++) {
-        try {
-          logo.src = fuentes[i];
-          if (logo.decode) await logo.decode();
-          else await new Promise(function(resolve){ logo.onload=resolve; logo.onerror=resolve; });
-        } catch(e) { console.warn('No se pudo cargar una fuente alternativa del logo:', e); }
+    // No depender del logo: html2canvas puede fallar con imágenes externas,
+    // logos SVG o recursos con restricciones CORS. El contrato conserva todo
+    // su texto y formato; únicamente se omite el logo en el archivo compartido.
+    var canvas = await html2canvas(contenedor, {
+      backgroundColor: '#ffffff',
+      scale: 2,
+      useCORS: false,
+      allowTaint: false,
+      logging: false,
+      imageTimeout: 0,
+      onclone: function(documentoClonado) {
+        var copia = documentoClonado.getElementById('ticketContenido');
+        if (copia) {
+          copia.querySelectorAll('img, picture, svg image').forEach(function(nodo) {
+            nodo.remove();
+          });
+          copia.style.backgroundColor = '#ffffff';
+          copia.style.color = '#111827';
+          copia.style.width = '100%';
+        }
       }
-    }
-    try {
-      var canvas = await html2canvas(contenedor, {
-        backgroundColor:'#ffffff', scale:2, useCORS:true, allowTaint:false,
-        logging:false, imageTimeout:10000
-      });
-      blob = await new Promise(function(resolve){ canvas.toBlob(resolve,'image/png'); });
-    } catch(capturaConLogoError) {
-      console.warn('Falló la captura con logo; se intentará sin el logo:', capturaConLogoError);
-    }
-
-    if (!blob) {
-      if (logo) logo.style.display = 'none';
-      var canvasRespaldo = await html2canvas(contenedor, {
-        backgroundColor:'#ffffff', scale:1.5, useCORS:true, allowTaint:false,
-        logging:false, imageTimeout:5000
-      });
-      blob = await new Promise(function(resolve){ canvasRespaldo.toBlob(resolve,'image/png'); });
-    }
-    if (!blob) throw new Error('html2canvas no produjo un archivo PNG.');
-  } catch(errorCaptura) {
-    console.error('Error de captura del contrato:', errorCaptura);
-    if (logo) logo.style.display = estiloLogo;
-    alert('No se pudo convertir el contrato en imagen. El problema está en la generación del archivo, no en WhatsApp. Revisa la conexión y vuelve a intentarlo.');
+    });
+    blob = await new Promise(function(resolve) {
+      canvas.toBlob(resolve, 'image/png');
+    });
+    if (!blob || !blob.size) throw new Error('No se pudo crear el archivo PNG del contrato.');
+  } catch (errorCaptura) {
+    console.error('Error creando imagen del contrato:', errorCaptura);
+    alert('No se pudo generar la imagen del contrato. No se ha enviado nada. Intenta nuevamente.');
     return;
-  } finally {
-    if (logo) logo.style.display = estiloLogo;
   }
 
-  var nombreArchivo = 'Contrato-Perdomo-Capital.png';
+  var nombreArchivo = 'Contrato-Perdomo-Capital-' + Date.now() + '.png';
   try {
-    var archivo = new File([blob], nombreArchivo, {type:'image/png'});
+    var archivo = new File([blob], nombreArchivo, { type: 'image/png' });
+
+    // Mismo puente nativo que utiliza el envío de recibos en la APK.
     if (window.PSCNativeShare && window.PSCNativeShare.isNative &&
         typeof window.PSCNativeShare.shareBlob === 'function') {
-      await window.PSCNativeShare.shareBlob(blob,nombreArchivo,'Contrato de préstamo PERDOMO SOVEREIGN CAPITAL.');
+      await window.PSCNativeShare.shareBlob(blob, nombreArchivo, 'Contrato de préstamo PERDOMO SOVEREIGN CAPITAL.');
       return;
     }
-    if (navigator.share && navigator.canShare && navigator.canShare({files:[archivo]})) {
-      await navigator.share({files:[archivo],title:'Contrato de préstamo PERDOMO SOVEREIGN CAPITAL',text:'Contrato oficial de préstamo.'});
+
+    // En Safari/Chrome, abrir el selector nativo de compartir archivos.
+    if (navigator.share && navigator.canShare && navigator.canShare({ files: [archivo] })) {
+      await navigator.share({
+        files: [archivo],
+        title: 'Contrato de préstamo PERDOMO SOVEREIGN CAPITAL',
+        text: 'Contrato oficial de préstamo.'
+      });
       return;
     }
+
+    // Respaldo web: descarga el archivo si el navegador no admite compartir.
     var url = URL.createObjectURL(blob);
     var enlace = document.createElement('a');
-    enlace.href=url; enlace.download=nombreArchivo;
-    document.body.appendChild(enlace); enlace.click(); enlace.remove();
-    setTimeout(function(){URL.revokeObjectURL(url);},60000);
-    alert('El contrato se descargó. Desde WhatsApp, adjunta la imagen para enviarla.');
-  } catch(errorCompartir) {
-    console.error('La imagen se creó, pero falló el envío/compartir:',errorCompartir);
-    alert('El contrato se convirtió en imagen, pero el teléfono no abrió el menú para compartir. Intenta desde el menú Compartir del teléfono.');
+    enlace.href = url;
+    enlace.download = nombreArchivo;
+    document.body.appendChild(enlace);
+    enlace.click();
+    enlace.remove();
+    setTimeout(function() { URL.revokeObjectURL(url); }, 60000);
+    alert('El navegador no permite compartir archivos directamente. El contrato se descargó; adjúntalo desde WhatsApp.');
+  } catch (errorCompartir) {
+    console.error('La imagen se creó, pero falló el envío:', errorCompartir);
+    alert('El contrato se generó, pero el teléfono no abrió el menú para compartir. Intenta nuevamente.');
   }
 }
 
