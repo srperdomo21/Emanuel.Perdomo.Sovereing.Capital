@@ -11726,7 +11726,13 @@ function limpiarFiltroTablero() {
         }
       });
 
-      var totalCobrado = cobrosDB.reduce(function(acc, c) { return acc + c.monto; }, 0);
+      // En el tablero del cobrador, el total cobrado se limita a su ruta activa.
+      var totalCobrado = cobrosDB.filter(function(c) {
+        if (rolUsuarioActual !== 'cobrador') return true;
+        var prestamoCobrado = prestamosDB.find(function(p) { return String(p.id) === String(c.prestamoId); });
+        var clienteCobrado = prestamoCobrado && clientesDB.find(function(cli) { return String(cli.id) === String(prestamoCobrado.clienteId); });
+        return !!clienteCobrado && String(clienteCobrado.zona || '').trim() === String(zonaUsuarioActual || '').trim();
+      }).reduce(function(acc, c) { return acc + (Number(c.monto) || 0); }, 0);
       
       var cuotaSemanalEsperada = prestamosDB.filter(function(p) {
         var clienteObj = clientesDB.find(function(c) { return c.id == p.clienteId; });
@@ -11761,16 +11767,24 @@ function limpiarFiltroTablero() {
       var sieteDiasMs = 7 * 24 * 60 * 60 * 1000;
       var catorceDiasMs = 14 * 24 * 60 * 60 * 1000;
 
+      function cobroPerteneceRutaActiva(c) {
+        if (rolUsuarioActual !== 'cobrador') return true;
+        var prestamoRuta = prestamosDB.find(function(p) { return String(p.id) === String(c.prestamoId); });
+        var clienteRuta = prestamoRuta && clientesDB.find(function(cli) { return String(cli.id) === String(prestamoRuta.clienteId); });
+        return !!clienteRuta && String(clienteRuta.zona || '').trim() === String(zonaUsuarioActual || '').trim();
+      }
       var cobrosEstaSemana = cobrosDB.filter(function(c) {
-        var t = c.timestamp || c.id;
+        if (!cobroPerteneceRutaActiva(c)) return false;
+        var t = Number(c.timestamp || c.id) || 0;
         return (ahora - t) <= sieteDiasMs;
-      }).reduce(function(acc, c) { return acc + c.monto; }, 0);
+      }).reduce(function(acc, c) { return acc + (Number(c.monto) || 0); }, 0);
 
       var cobrosSemanaAnterior = cobrosDB.filter(function(c) {
-        var t = c.timestamp || c.id;
+        if (!cobroPerteneceRutaActiva(c)) return false;
+        var t = Number(c.timestamp || c.id) || 0;
         var diff = ahora - t;
         return diff > sieteDiasMs && diff <= catorceDiasMs;
-      }).reduce(function(acc, c) { return acc + c.monto; }, 0);
+      }).reduce(function(acc, c) { return acc + (Number(c.monto) || 0); }, 0);
 
       document.getElementById('mPrestado').innerText = '$' + totalActivoCalle.toFixed(2);
       document.getElementById('mCapitalVencido').innerText = '$' + totalVencidoCalle.toFixed(2);
