@@ -6909,7 +6909,8 @@ async function guardarSesionLocal() {
   
   // 🆕 MOSTRAR MENÚ EXCLUSIVO DE COBRADOR
 var elementosSoloCobrador = document.querySelectorAll('.solo-cobrador');
-if (rolUsuarioActual === 'cobrador') {
+var rolNormalizadoMenu = String(rolUsuarioActual || localStorage.getItem('psc_rol_activo') || '').toLowerCase();
+if (rolNormalizadoMenu.includes('cobrador')) {
   elementosSoloCobrador.forEach(function(el) { el.style.display = 'flex'; });
 } else {
   elementosSoloCobrador.forEach(function(el) { el.style.display = 'none'; });
@@ -15001,6 +15002,16 @@ function toggleSettingsMenu(event) {
   }
   var menu = document.getElementById('settingsDropdown');
   if (!menu) { console.warn('No se encontró el menú de ajustes #settingsDropdown'); return false; }
+
+  // Revalidar el rol al abrir la tuerca: el menú puede abrirse antes de que
+  // termine la actualización visual del perfil del cobrador.
+  var btnSalidaCobrador = document.getElementById('btnCerrarSesionCobradorAjustes');
+  var rolAjustes = String((typeof rolUsuarioActual !== 'undefined' && rolUsuarioActual) || localStorage.getItem('psc_rol_activo') || '').toLowerCase();
+  var esCobradorAjustes = rolAjustes.includes('cobrador');
+  if (btnSalidaCobrador) {
+    btnSalidaCobrador.style.setProperty('display', esCobradorAjustes ? 'flex' : 'none', 'important');
+  }
+
   var estaVisible = window.getComputedStyle(menu).display !== 'none';
   if (estaVisible) {
     menu.style.setProperty('display', 'none', 'important');
