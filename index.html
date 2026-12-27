@@ -7156,13 +7156,35 @@ function generarCartaSaldo() {
       if(btn) btn.classList.add('active');
 
       if (tabId === 'clientes') {
-        document.body.classList.remove('psc-client-profile-active');
+        // Reiniciar SIEMPRE el estado visual de Clientes al entrar desde cualquier módulo.
+        // Evita que quede visible el formulario de la última persona editada (p. ej. un cliente anterior).
+        document.body.classList.remove('psc-client-profile-active', 'psc-client-edit-active');
         var listaClientesTab = document.getElementById('seccionListaClientes');
-        if (listaClientesTab) { listaClientesTab.hidden = false; listaClientesTab.removeAttribute('aria-hidden'); listaClientesTab.style.removeProperty('display'); listaClientesTab.style.setProperty('display','block'); }
-        document.getElementById('seccionListaClientes').style.display = 'block';
-        document.getElementById('seccionFormCliente').style.display = 'none';
-        document.getElementById('seccionEditarCliente').style.display = 'none';
-        document.getElementById('perfilClienteDetalle').style.display = 'none';
+        var formularioNuevoTab = document.getElementById('seccionFormCliente');
+        var formularioEditarTab = document.getElementById('seccionEditarCliente');
+        var perfilClienteTab = document.getElementById('perfilClienteDetalle');
+
+        if (listaClientesTab) {
+          listaClientesTab.hidden = false;
+          listaClientesTab.removeAttribute('aria-hidden');
+          listaClientesTab.style.removeProperty('display');
+          listaClientesTab.style.setProperty('display', 'block', 'important');
+        }
+        if (formularioNuevoTab) {
+          formularioNuevoTab.hidden = true;
+          formularioNuevoTab.setAttribute('aria-hidden', 'true');
+          formularioNuevoTab.style.setProperty('display', 'none', 'important');
+        }
+        if (formularioEditarTab) {
+          formularioEditarTab.hidden = true;
+          formularioEditarTab.setAttribute('aria-hidden', 'true');
+          formularioEditarTab.style.setProperty('display', 'none', 'important');
+        }
+        if (perfilClienteTab) {
+          perfilClienteTab.hidden = true;
+          perfilClienteTab.setAttribute('aria-hidden', 'true');
+          perfilClienteTab.style.setProperty('display', 'none', 'important');
+        }
         cargarFiltroZonasClientes();
         renderClientes();
       }
