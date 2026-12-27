@@ -2224,6 +2224,11 @@ body.psc-season-navidad #modalMiniContrato .ticket-brand-logo{border:2px solid #
         <span class="psc-sync-update-icon" aria-hidden="true">↻</span>
       </button>
 
+      <button id="btnCobrosExtraordinarios" class="solo-cobrador" onclick="abrirCobrosExtraordinarios()" type="button" style="display:none;width:100%;background:#eff6ff;color:#1e3a8a;border:1px solid #93c5fd;border-radius:8px;padding:10px;font-weight:800;text-align:left;">
+        🧾 Cobros extraordinarios
+        <small style="display:block;font-weight:600;margin-top:3px;">Buscar clientes de otras rutas y registrar pagos</small>
+      </button>
+
       <hr style="border: 0; border-top: 1px solid var(--border); margin: 0;">
 
       <!-- Cerrar sesión del cobrador sin finalizar el día ni la jornada laboral -->
@@ -4145,6 +4150,19 @@ body.psc-season-navidad #modalMiniContrato .ticket-brand-logo{border:2px solid #
           <button type="submit" class="btn btn-danger">Enviar Solicitud al Admin</button>
         </div>
       </form>
+    </div>
+  </div>
+
+  <!-- MODAL COBROS EXTRAORDINARIOS PARA COBRADORES -->
+  <div id="modalCobrosExtraordinarios" class="modal-overlay" style="display:none;z-index:10050;">
+    <div class="modal-box" style="width:min(680px,96vw);max-height:88vh;overflow:auto;">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;">
+        <h3 style="color:var(--primary);margin:0;">🧾 Cobros extraordinarios</h3>
+        <button type="button" class="btn btn-secondary btn-sm" onclick="cerrarCobrosExtraordinarios()">✕</button>
+      </div>
+      <p style="font-size:.86rem;color:#64748b;margin:10px 0;">Busca un cliente aunque pertenezca a otra ruta. El pago se registrará con su fecha real y se acreditará al día de ruta que le corresponde.</p>
+      <input id="busquedaCobroExtraordinario" type="search" placeholder="Buscar por nombre, cédula o teléfono..." oninput="buscarClientesCobroExtraordinario()" style="width:100%;padding:12px;border:1px solid var(--border);border-radius:9px;margin-bottom:12px;">
+      <div id="resultadosCobroExtraordinario" style="display:grid;gap:9px;"></div>
     </div>
   </div>
 
@@ -9696,6 +9714,87 @@ window.limpiarFirma = limpiarFirma;
   }
 }
 
+    function pscDiaSemanaNumeroPSC(nombreDia) {
+  var mapa = {domingo:0,lunes:1,martes:2,miercoles:3,jueves:4,viernes:5,sabado:6};
+  var normal = String(nombreDia || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').trim();
+  return Object.prototype.hasOwnProperty.call(mapa, normal) ? mapa[normal] : null;
+}
+function pscDiaRutaCliente(cliente, prestamo) {
+  var zona = String(cliente && cliente.zona || '').trim();
+  var ruta = (zonasDB || []).find(function(z) {
+    return String(z.nombre || '').trim().toLowerCase() === zona.toLowerCase();
+  });
+  var dia = ruta && ruta.dia ? pscDiaSemanaNumeroPSC(ruta.dia) : null;
+  if (dia === null) {
+    var match = zona.match(/\((domingo|lunes|martes|miércoles|miercoles|jueves|viernes|sábado|sabado)\)/i);
+    if (match) dia = pscDiaSemanaNumeroPSC(match[1]);
+  }
+  // Respaldo coherente con el tablero actual: el día semanal se obtiene del inicio del préstamo.
+  if (dia === null && prestamo && prestamo.fechaInicio) {
+    var inicio = convertirFechaPrestamo(prestamo.fechaInicio);
+    if (inicio && !isNaN(inicio.getTime())) dia = inicio.getDay();
+  }
+  return dia;
+}
+function pscFechaRutaAnterior(fechaReal, diaRuta) {
+  var f = new Date(fechaReal.getFullYear(), fechaReal.getMonth(), fechaReal.getDate(), 12, 0, 0);
+  var diferencia = (f.getDay() - diaRuta + 7) % 7;
+  f.setDate(f.getDate() - diferencia);
+  return f.getFullYear() + '-' + String(f.getMonth()+1).padStart(2,'0') + '-' + String(f.getDate()).padStart(2,'0');
+}
+function abrirCobrosExtraordinarios() {
+  if (String(rolUsuarioActual || '').toLowerCase() !== 'cobrador') return alert('Esta función está disponible únicamente para cobradores.');
+  var modal = document.getElementById('modalCobrosExtraordinarios');
+  if (!modal) return alert('No se encontró el módulo de cobros extraordinarios. Actualiza la aplicación.');
+  modal.style.display = 'flex';
+  var input = document.getElementById('busquedaCobroExtraordinario');
+  if (input) { input.value = ''; setTimeout(function(){input.focus();},80); }
+  buscarClientesCobroExtraordinario();
+}
+function cerrarCobrosExtraordinarios() {
+  var modal = document.getElementById('modalCobrosExtraordinarios');
+  if (modal) modal.style.display = 'none';
+}
+function buscarClientesCobroExtraordinario() {
+  var input = document.getElementById('busquedaCobroExtraordinario');
+  var cont = document.getElementById('resultadosCobroExtraordinario');
+  if (!cont) return;
+  var q = String(input && input.value || '').trim().toLowerCase();
+  var lista = (clientesDB || []).filter(function(c) {
+    if (!c) return false;
+    var prestamos = (prestamosDB || []).filter(function(p) {
+      return String(p.clienteId) === String(c.id) && Number(p.balancePendiente) > 0;
+    });
+    if (!prestamos.length) return false;
+    if (!q) return true;
+    return [c.nombre,c.apodo,c.cedula,c.telefono].some(function(v){return String(v || '').toLowerCase().indexOf(q) !== -1;});
+  }).sort(function(a,b){return String(a.nombre||'').localeCompare(String(b.nombre||''),'es');});
+  if (!lista.length) {
+    cont.innerHTML = '<p style="text-align:center;color:#64748b;padding:18px;">No se encontraron clientes con préstamos pendientes.</p>';
+    return;
+  }
+  cont.innerHTML = lista.slice(0,80).map(function(c) {
+    var ps = (prestamosDB || []).filter(function(p){return String(p.clienteId)===String(c.id) && Number(p.balancePendiente)>0;});
+    var saldo = ps.reduce(function(a,p){return a+(Number(p.balancePendiente)||0);},0);
+    var zona = escaparTextoCliente(c.zona || 'Sin ruta');
+    var nombre = escaparTextoCliente(c.nombre || 'Cliente');
+    var id = escaparAtributoCliente(String(c.id));
+    return '<div style="border:1px solid var(--border);border-radius:10px;padding:11px;background:var(--bg);display:flex;justify-content:space-between;align-items:center;gap:10px;">' +
+      '<div style="min-width:0;flex:1;"><strong style="display:block;overflow-wrap:anywhere;">'+nombre+'</strong>' +
+      '<small style="color:#64748b;">Ruta: '+zona+' · '+ps.length+' préstamo(s) activo(s)</small><br>' +
+      '<small style="font-weight:800;color:var(--success);">Balance: RD$ '+saldo.toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2})+'</small></div>' +
+      '<button type="button" class="btn btn-primary btn-sm" onclick="seleccionarClienteCobroExtraordinario(\''+id+'\')">Ver perfil</button></div>';
+  }).join('');
+}
+function seleccionarClienteCobroExtraordinario(clienteId) {
+  var cliente = (clientesDB || []).find(function(c){return String(c.id)===String(clienteId);});
+  if (!cliente) return alert('No se encontró el cliente.');
+  window.pscCobroExtraordinarioClienteId = String(cliente.id);
+  window.pscCobroExtraordinarioZona = String(cliente.zona || '');
+  cerrarCobrosExtraordinarios();
+  verPerfilCreditoCliente(cliente.id, 'clientes');
+}
+
     function abrirModalCobro(prestamoId, sugeridoMonto, sugeridoMora, cuotaActual, cuotasTotales) {
   // 1. VERIFICACIÓN NUEVA: Evitar cobros a préstamos saldados
   var prestamoCheck = prestamosDB.find(function(p) { return p.id == prestamoId; });
@@ -9707,6 +9806,9 @@ window.limpiarFirma = limpiarFirma;
 
   // 2. RESTO DEL CÓDIGO ORIGINAL (Si pasa la verificación, abre el modal)
   prestamoActualId = prestamoId;
+  var clienteDelCobro = (clientesDB || []).find(function(c){return String(c.id)===String(prestamoCheck ? prestamoCheck.clienteId : '');});
+  window.pscCobroExtraordinarioEnCobro = !!(window.pscCobroExtraordinarioClienteId && prestamoCheck &&
+    String(window.pscCobroExtraordinarioClienteId) === String(prestamoCheck.clienteId));
   document.getElementById('cobroMonto').value = sugeridoMonto.toFixed(2);
   document.getElementById('cobroMora').value = sugeridoMora.toFixed(2);
   document.getElementById('cobroCuotaNum').innerText = cuotaActual + " de " + cuotasTotales;
@@ -9741,6 +9843,9 @@ window.limpiarFirma = limpiarFirma;
 
     function cerrarModalCobro() {
       document.getElementById('modalCobroBox').style.display = 'none';
+      window.pscCobroExtraordinarioEnCobro = false;
+      window.pscCobroExtraordinarioClienteId = null;
+      window.pscCobroExtraordinarioZona = null;
     }
 
     // Guarda un cobro con columnas compatibles y confirma también el balance del préstamo.
@@ -9752,7 +9857,8 @@ window.limpiarFirma = limpiarFirma;
       var columnasCobro = [
         'id','empresa_id','prestamoId','clienteNombre','telefonoCliente','monto','mora',
         'balanceRestante','cuotaInfo','montoAtraso','fecha','timestamp','nota','tipoPago',
-        'gps','lat','lng','precision','cobrador','bancoDeposito','numeroDeposito','nombreDepositante'
+        'gps','lat','lng','precision','cobrador','bancoDeposito','numeroDeposito','nombreDepositante',
+        'fechaRuta','zonaRuta','esCobroExtraordinario'
       ];
       var filaCobro = { empresa_id: empresaIdActual };
       columnasCobro.forEach(function(k) {
@@ -9920,8 +10026,24 @@ window.limpiarFirma = limpiarFirma;
     numeroDeposito: tipo === 'Depósito' ? document.getElementById('depNumero').value.trim() : null,
     nombreDepositante: tipo === 'Depósito' ? document.getElementById('depNombre').value.trim() : null,
     gps: gpsStr,
-    cobrador: nombreUsuarioActual // <-- AGREGA ESTA LÍNEA AQUÍ (Junto a las demás propiedades)
+    cobrador: nombreUsuarioActual,
+    fechaRuta: null,
+    zonaRuta: null,
+    esCobroExtraordinario: !!window.pscCobroExtraordinarioEnCobro
   };
+  if (pago.esCobroExtraordinario) {
+    var clienteRutaExtra = (clientesDB || []).find(function(c){return String(c.id)===String(prestamo.clienteId);});
+    var diaRutaExtra = pscDiaRutaCliente(clienteRutaExtra, prestamo);
+    if (diaRutaExtra === null) {
+      cobrosDB.pop();
+      prestamo.balancePendiente = balanceAntesDelPago;
+      alert('No se pudo determinar el día de ruta de este cliente. Verifica la configuración de rutas antes de registrar el cobro.');
+      return;
+    }
+    pago.zonaRuta = String(clienteRutaExtra && clienteRutaExtra.zona || '');
+    pago.fechaRuta = pscFechaRutaAnterior(fechaPagoObj, diaRutaExtra);
+    pago.nota = 'COBRO EXTRAORDINARIO · Ruta asignada: ' + pago.zonaRuta + ' · Fecha contable de ruta: ' + pago.fechaRuta + (pago.nota ? ' · ' + pago.nota : '');
+  }
 
   // 🛰️ Capturar GPS exacto del cobro
   try {
@@ -11753,8 +11875,9 @@ function limpiarFiltroTablero() {
         return diaSemanaInicio === diaSemanaHoy;
       }).reduce(function(acc, p) { return acc + (p.valorCuota || 0); }, 0);
 
+      var hoyISOContableRuta = hoyObj.getFullYear() + '-' + String(hoyObj.getMonth()+1).padStart(2,'0') + '-' + String(hoyObj.getDate()).padStart(2,'0');
       var cobradoHoyRuta = cobrosDB.filter(function(c) {
-        if (c.fecha !== hoyStr) return false;
+        if ((c.fechaRuta && c.fechaRuta !== hoyISOContableRuta) || (!c.fechaRuta && c.fecha !== hoyStr)) return false;
         if (rolUsuarioActual === 'cobrador') {
           var p = prestamosDB.find(function(item) { return item.id == c.prestamoId; });
           var cli = clientesDB.find(function(item) { return item.id == (p ? p.clienteId : 0); });
@@ -14816,6 +14939,7 @@ function renderRecibosCobrador() {
   
   // Filtrar los cobros de hoy que pertenezcan a este cobrador
   var cobrosHoy = cobrosDB.filter(function(c) {
+    // El historial del cobrador muestra dinero recibido hoy, no la fecha contable de ruta.
     return c.fecha === hoyStr && (!c.cobrador || c.cobrador === nombreUsuarioActual);
   }).filter(function(c) {
     return c.clienteNombre.toLowerCase().includes(busqueda);
