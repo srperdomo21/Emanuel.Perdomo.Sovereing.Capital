@@ -8199,7 +8199,7 @@ window.limpiarFirma = limpiarFirma;
         alert("Solo el Administrador o el Empleado Asistente de Oficina pueden editar estos datos.");
         return;
       }
-      var c = clientesDB.find(function(item) { return item.id === id; });
+      var c = (Array.isArray(clientesDB) ? clientesDB : []).find(function(item) { return item && String(item.id) === String(id); });
       var prestamosC = prestamosDB.filter(function(p) { return p.clienteId == id && Number(p.balancePendiente) > 0; });
       var p = prestamosC.length > 0 ? prestamosC[0] : null;
 
@@ -8819,6 +8819,8 @@ window.limpiarFirma = limpiarFirma;
       window.pscEdicionDesdeClientesAfuera = true;
       editarCliente(isNaN(Number(id)) ? id : Number(id));
     }
+
+    window.editarClienteDesdeAfuera = editarClienteDesdeAfuera;
 
     function renderClientesAfuera() {
   var cont = document.getElementById('listaClientesAfuera');
