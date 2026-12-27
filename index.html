@@ -9806,7 +9806,6 @@ function seleccionarClienteCobroExtraordinario(clienteId) {
 
   // 2. RESTO DEL CÓDIGO ORIGINAL (Si pasa la verificación, abre el modal)
   prestamoActualId = prestamoId;
-  var clienteDelCobro = (clientesDB || []).find(function(c){return String(c.id)===String(prestamoCheck ? prestamoCheck.clienteId : '');});
   window.pscCobroExtraordinarioEnCobro = !!(window.pscCobroExtraordinarioClienteId && prestamoCheck &&
     String(window.pscCobroExtraordinarioClienteId) === String(prestamoCheck.clienteId));
   document.getElementById('cobroMonto').value = sugeridoMonto.toFixed(2);
@@ -10035,8 +10034,8 @@ function seleccionarClienteCobroExtraordinario(clienteId) {
     var clienteRutaExtra = (clientesDB || []).find(function(c){return String(c.id)===String(prestamo.clienteId);});
     var diaRutaExtra = pscDiaRutaCliente(clienteRutaExtra, prestamo);
     if (diaRutaExtra === null) {
-      cobrosDB.pop();
       prestamo.balancePendiente = balanceAntesDelPago;
+      prestamo.estado = balanceAntesDelPago > 0 ? 'Activo' : 'Finalizado';
       alert('No se pudo determinar el día de ruta de este cliente. Verifica la configuración de rutas antes de registrar el cobro.');
       return;
     }
@@ -11879,6 +11878,7 @@ function limpiarFiltroTablero() {
       var cobradoHoyRuta = cobrosDB.filter(function(c) {
         if ((c.fechaRuta && c.fechaRuta !== hoyISOContableRuta) || (!c.fechaRuta && c.fecha !== hoyStr)) return false;
         if (rolUsuarioActual === 'cobrador') {
+          if (c.esCobroExtraordinario) return true;
           var p = prestamosDB.find(function(item) { return item.id == c.prestamoId; });
           var cli = clientesDB.find(function(item) { return item.id == (p ? p.clienteId : 0); });
           return cli && cli.zona === zonaUsuarioActual;
