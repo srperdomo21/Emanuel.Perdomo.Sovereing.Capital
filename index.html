@@ -15275,8 +15275,8 @@ async function reimprimirMiniContrato(prestamoId) {
   textoContratoWhatsApp = comprobanteReimpresion.textoWhatsApp || p.miniContratoWhatsApp || '';
   // Reimprimir contrato: preparar el archivo y abrir directamente el selector
   // nativo para compartirlo por WhatsApp, igual que los recibos de cobro.
-  var modalContrato = document.getElementById('modalMiniContrato');
-  if (modalContrato) modalContrato.style.display = 'none';
+  // Mantener visible el modal durante la captura: html2canvas no puede
+  // renderizar #ticketContenido cuando un contenedor padre tiene display:none.
   guardarEnLocalStorageLocal();
 
 
@@ -15363,6 +15363,9 @@ async function compartirPorWhatsApp() {
       canvas.toBlob(resolve, 'image/png');
     });
     if (!blob || !blob.size) throw new Error('No se pudo crear el archivo PNG del contrato.');
+    // La captura ya está lista; ocultar la vista previa antes de abrir compartir.
+    var modalContratoCaptura = document.getElementById('modalMiniContrato');
+    if (modalContratoCaptura) modalContratoCaptura.style.display = 'none';
   } catch (errorCaptura) {
     console.error('Error creando imagen del contrato:', errorCaptura);
     alert('No se pudo generar la imagen del contrato. No se ha enviado nada. Intenta nuevamente.');
