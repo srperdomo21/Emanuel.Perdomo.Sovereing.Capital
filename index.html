@@ -83,10 +83,13 @@ function inicializarGraficoFinanciero() {
       if (rolUsuarioActual === 'cobrador') {
         const p = prestamosDB.find(function(item){ return item.id == c.prestamoId; });
         const cli = clientesDB.find(function(item){ return item.id == (p ? p.clienteId : 0); });
-        if (!cli || cli.zona !== zonaUsuarioActual) return;
+        if ((!cli || cli.zona !== zonaUsuarioActual) && !c.esCobroExtraordinario) return;
       }
       let fechaC = null;
-      if (c.timestamp) fechaC = new Date(c.timestamp);
+      if (rolUsuarioActual === 'cobrador' && c.fechaRuta && /^\d{4}-\d{2}-\d{2}$/.test(String(c.fechaRuta))) {
+        const partesRuta = String(c.fechaRuta).split('-');
+        fechaC = new Date(Number(partesRuta[0]), Number(partesRuta[1])-1, Number(partesRuta[2]));
+      } else if (c.timestamp) fechaC = new Date(c.timestamp);
       else if (c.fecha) {
         const partes = String(c.fecha).split('/');
         if (partes.length === 3) fechaC = new Date(partes[2], partes[1]-1, partes[0]);
@@ -11852,7 +11855,7 @@ function limpiarFiltroTablero() {
         if (rolUsuarioActual !== 'cobrador') return true;
         var prestamoCobrado = prestamosDB.find(function(p) { return String(p.id) === String(c.prestamoId); });
         var clienteCobrado = prestamoCobrado && clientesDB.find(function(cli) { return String(cli.id) === String(prestamoCobrado.clienteId); });
-        return !!clienteCobrado && String(clienteCobrado.zona || '').trim() === String(zonaUsuarioActual || '').trim();
+        return !!clienteCobrado && (String(clienteCobrado.zona || '').trim() === String(zonaUsuarioActual || '').trim() || !!c.esCobroExtraordinario);
       }).reduce(function(acc, c) { return acc + (Number(c.monto) || 0); }, 0);
       
       var cuotaSemanalEsperada = prestamosDB.filter(function(p) {
@@ -11894,17 +11897,24 @@ function limpiarFiltroTablero() {
         if (rolUsuarioActual !== 'cobrador') return true;
         var prestamoRuta = prestamosDB.find(function(p) { return String(p.id) === String(c.prestamoId); });
         var clienteRuta = prestamoRuta && clientesDB.find(function(cli) { return String(cli.id) === String(prestamoRuta.clienteId); });
-        return !!clienteRuta && String(clienteRuta.zona || '').trim() === String(zonaUsuarioActual || '').trim();
+        return !!clienteRuta && (String(clienteRuta.zona || '').trim() === String(zonaUsuarioActual || '').trim() || !!c.esCobroExtraordinario);
+      }
+      function pscFechaContableCobroMs(c) {
+        if (c && c.fechaRuta && /^\d{4}-\d{2}-\d{2}$/.test(String(c.fechaRuta))) {
+          var partes = String(c.fechaRuta).split('-');
+          return new Date(Number(partes[0]), Number(partes[1])-1, Number(partes[2]), 12, 0, 0).getTime();
+        }
+        return Number(c && (c.timestamp || c.id)) || 0;
       }
       var cobrosEstaSemana = cobrosDB.filter(function(c) {
         if (!cobroPerteneceRutaActiva(c)) return false;
-        var t = Number(c.timestamp || c.id) || 0;
+        var t = pscFechaContableCobroMs(c);
         return (ahora - t) <= sieteDiasMs;
       }).reduce(function(acc, c) { return acc + (Number(c.monto) || 0); }, 0);
 
       var cobrosSemanaAnterior = cobrosDB.filter(function(c) {
         if (!cobroPerteneceRutaActiva(c)) return false;
-        var t = Number(c.timestamp || c.id) || 0;
+        var t = pscFechaContableCobroMs(c);
         var diff = ahora - t;
         return diff > sieteDiasMs && diff <= catorceDiasMs;
       }).reduce(function(acc, c) { return acc + (Number(c.monto) || 0); }, 0);
