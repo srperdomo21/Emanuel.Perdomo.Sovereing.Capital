@@ -2170,7 +2170,10 @@ body.psc-season-navidad #modalMiniContrato .ticket-brand-logo{border:2px solid #
 
 
 
-<button class="sidebar-btn" onclick="cerrarSesion()" style="background:#dc2626; color:white; font-weight:700;">
+<button class="sidebar-btn solo-cobrador" onclick="cerrarSesionSinCerrarJornada()" style="display:none;background:#dcfce7;color:#14532d;border:1px solid #86efac;font-weight:800;">
+  🚪 Salir sin cerrar el día ni la jornada
+</button>
+<button id="btnCerrarSesionGeneral" class="sidebar-btn solo-no-cobrador" onclick="cerrarSesion()" style="background:#dc2626; color:white; font-weight:700;">
   🚪 Cerrar Sesión (Salir)
 </button>
       
@@ -6856,6 +6859,20 @@ async function guardarSesionLocal() {
     
     
     
+    function cerrarSesionSinCerrarJornada() {
+  if (!confirm("¿Deseas salir de tu cuenta sin cerrar el día ni finalizar la jornada de trabajo?\n\nTu jornada quedará abierta para continuar después.")) return;
+  // Solo termina la sesión local del cobrador. No modifica controlDiaDB,
+  // no registra cierre de caja y no finaliza la jornada en la nube.
+  if (typeof detenerSeguimientoGPS === 'function') detenerSeguimientoGPS();
+  localStorage.removeItem('psc_sesion_activa');
+  localStorage.removeItem('psc_rol_activo');
+  localStorage.removeItem('psc_nombre_usuario');
+  localStorage.removeItem('psc_zona_usuario');
+  localStorage.removeItem('psc_sesion');
+  localStorage.removeItem('psc_ultima_pestana');
+  window.location.reload();
+}
+
     function cerrarSesion() {
   if (confirm("¿Estás seguro que deseas cerrar sesión en el sistema?")) {
     // 1. Detener el GPS si un cobrador estaba en ruta
@@ -6894,6 +6911,8 @@ if (rolUsuarioActual === 'cobrador') {
 } else {
   elementosSoloCobrador.forEach(function(el) { el.style.display = 'none'; });
 }
+var botonesSalidaGeneral = document.querySelectorAll('.solo-no-cobrador');
+botonesSalidaGeneral.forEach(function(el) { el.style.display = (rolUsuarioActual === 'cobrador') ? 'none' : 'flex'; });
   
   
   
