@@ -15351,9 +15351,24 @@ async function compartirPorWhatsApp() {
     });
     var blob = await new Promise(function(resolve){canvas.toBlob(resolve, 'image/png');});
     if (!blob) throw new Error('No se pudo convertir el contrato a PNG.');
-    var archivo = new File([blob], 'Contrato-Perdomo-Capital.png', {type:'image/png'});
+    var nombreArchivo = 'Contrato-Perdomo-Capital.png';
+    var archivo = new File([blob], nombreArchivo, {type:'image/png'});
+
+    // En la APK Android, usar el puente nativo para abrir el selector de compartir
+    // con el archivo PNG adjunto, igual que los recibos de cobro.
+    if (window.PSCNativeShare && window.PSCNativeShare.isNative &&
+        typeof window.PSCNativeShare.shareBlob === 'function') {
+      await window.PSCNativeShare.shareBlob(blob, nombreArchivo, 'Comprobante de préstamo PERDOMO SOVEREIGN CAPITAL.');
+      return;
+    }
+
+    // En Safari/Chrome y navegadores compatibles, compartir el archivo directamente.
     if (navigator.share && navigator.canShare && navigator.canShare({files:[archivo]})) {
-      await navigator.share({files:[archivo], title:'Contrato PERDOMO SOVEREIGN CAPITAL'});
+      await navigator.share({
+        files:[archivo],
+        title:'Comprobante de préstamo PERDOMO SOVEREIGN CAPITAL',
+        text:'Comprobante oficial de préstamo.'
+      });
       return;
     }
     var url = URL.createObjectURL(blob);
