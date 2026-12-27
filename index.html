@@ -8411,11 +8411,23 @@ window.limpiarFirma = limpiarFirma;
       if (respuestaFotos.error) { console.error('Error guardando galería:',respuestaFotos.error); alert('Los datos se actualizaron, pero falló el guardado de fotos. Intenta guardar nuevamente.'); return; }
     }
     alert('✅ Información y fotos del cliente actualizadas correctamente.');
-    
-    // Volver a cargar el perfil del cliente para ver los cambios
+
+    // Si la edición comenzó en Clientes Afuera, regresar a ese módulo.
+    // La ficha clientesDB ya contiene los nuevos datos y la ruta; el préstamo
+    // posterior toma esos valores actualizados al seleccionarlo.
+    if (window.pscEdicionDesdeClientesAfuera) {
+      window.pscEdicionDesdeClientesAfuera = false;
+      cerrarEditorClienteVisualPSC();
+      if (typeof showTabFromMenu === 'function') showTabFromMenu('clientesAfuera');
+      else if (typeof showTab === 'function') showTab('clientesAfuera', null);
+      if (typeof renderClientesAfuera === 'function') renderClientesAfuera();
+      if (typeof actualizarMetricas === 'function') actualizarMetricas();
+      return;
+    }
+
+    // Edición iniciada desde Clientes: volver a cargar el perfil.
     document.getElementById('seccionEditarCliente').style.display = 'none';
     verPerfilCreditoCliente(id, 'clientes');
-    
     if (typeof renderClientes === 'function') renderClientes();
     if (typeof actualizarMetricas === 'function') actualizarMetricas();
   }
@@ -8796,6 +8808,18 @@ window.limpiarFirma = limpiarFirma;
   }).join('');
 }
     
+    // Edición directa desde Clientes Afuera: no exige que exista un préstamo activo.
+    window.pscEdicionDesdeClientesAfuera = false;
+    function editarClienteDesdeAfuera(id) {
+      var rol = String(rolUsuarioActual || '').toLowerCase().replace(/[ _-]+/g, '');
+      if (rol !== 'admin' && rol !== 'administrador' && rol !== 'superadmin' && rol !== 'empleado') {
+        alert('Solo Administrador o Empleado de Oficina pueden editar la ficha del cliente.');
+        return;
+      }
+      window.pscEdicionDesdeClientesAfuera = true;
+      editarCliente(isNaN(Number(id)) ? id : Number(id));
+    }
+
     function renderClientesAfuera() {
   var cont = document.getElementById('listaClientesAfuera');
   if (!cont) return;
@@ -8831,7 +8855,8 @@ window.limpiarFirma = limpiarFirma;
     var avatarClienteAfuera = fotoClienteAfuera
       ? '<img src="' + escaparAtributoCliente(fotoClienteAfuera) + '" alt="Foto de ' + nombre + '" style="width:58px;height:58px;min-width:58px;object-fit:cover;border-radius:50%;border:2px solid #dbeafe;" onerror="this.outerHTML=\'<div style=&quot;width:58px;height:58px;min-width:58px;border-radius:50%;background:#e2e8f0;display:grid;place-items:center;font-size:25px;&quot;>👤</div>\'">'
       : '<div style="width:58px;height:58px;min-width:58px;border-radius:50%;background:#e2e8f0;display:grid;place-items:center;font-size:25px;">👤</div>';
-    var botonNuevo = '<button class="btn btn-success btn-sm" style="width:100%;margin-bottom:8px;" onclick="showTab(\'nuevoPrestamo\', null); setTimeout(function(){ var s=document.getElementById(\'pClienteSelect\'); if(s){s.value=' + JSON.stringify(String(cliente.id)) + '; mostrarScoreEnPrestamo();} },200);">➕ Hacer Nuevo Préstamo</button>';
+    var botonEditar = '<button class="btn btn-primary btn-sm" style="width:100%;margin-bottom:8px;" onclick="editarClienteDesdeAfuera(\'' + idSeguro + '\')">✏️ Editar datos / Cambiar ruta</button>';
+    var botonNuevo = '<button class="btn btn-success btn-sm" style="width:100%;margin-bottom:8px;" onclick="showTab(\'nuevoPrestamo\', null); setTimeout(function(){ var s=document.getElementById(\'pClienteSelect\'); if(s){s.value=' + JSON.stringify(String(cliente.id)) + '; mostrarScoreEnPrestamo(); pscMostrarDireccionClientePrestamo();} },200);">➕ Hacer Nuevo Préstamo</button>';
     var botonEliminar = puedeEliminar
       ? '<button class="btn btn-danger btn-sm" style="width:100%;" onclick="eliminarClienteSaldado(\'' + idSeguro + '\')">🗑️ Eliminar definitivamente</button>'
       : '';
@@ -8843,7 +8868,7 @@ window.limpiarFirma = limpiarFirma;
       '</div>' +
       '<div style="font-size:.8rem;color:#475569;margin-bottom:10px;">📞 ' + escaparTextoCliente(cliente.telefono || 'Sin teléfono') +
         '<br>📍 ' + escaparTextoCliente(cliente.zona || 'General') + '</div>' +
-      botonNuevo + botonEliminar +
+      botonEditar + botonNuevo + botonEliminar +
     '</div>';
   }).join('');
 }
@@ -10818,6 +10843,8 @@ window.ocultarFormularioCliente = ocultarFormularioCliente;
         id: Date.now(),
         clienteId: cliente.id,
         clienteNombre: cliente.nombre,
+        zona: cliente.zona || '',
+        clienteZona: cliente.zona || '',
         cedula: cliente.cedula,
         telefono: cliente.telefono,
         direccion: cliente.direccion,
