@@ -2973,7 +2973,7 @@ body.psc-season-navidad #modalMiniContrato .ticket-brand-logo{border:2px solid #
         <div id="seccionListaClientes">
           
           <div class="filter-zone-bar">
-            <select id="selectFiltroZonaCliente" onchange="renderClientes()">
+            <select id="selectFiltroZonaCliente" onchange="cambiarRutaFiltroClientes()">
               <option value="TODAS">📍 Cargando zonas asignadas...</option>
             </select>
           </div>
@@ -8423,8 +8423,39 @@ window.limpiarFirma = limpiarFirma;
     
     
     
+    function cerrarEditorClienteVisualPSC() {
+      document.body.classList.remove('psc-client-edit-active');
+      var editor = document.getElementById('seccionEditarCliente');
+      if (editor) {
+        editor.hidden = true;
+        editor.setAttribute('aria-hidden', 'true');
+        editor.style.setProperty('display', 'none', 'important');
+      }
+    }
+
+    function cambiarRutaFiltroClientes() {
+      // Cambiar de ruta vuelve siempre al listado: no debe quedar abierta la edición
+      // de un cliente perteneciente a la ruta anterior.
+      cerrarEditorClienteVisualPSC();
+      var perfil = document.getElementById('perfilClienteDetalle');
+      if (perfil) {
+        perfil.hidden = true;
+        perfil.setAttribute('aria-hidden', 'true');
+        perfil.style.setProperty('display', 'none', 'important');
+      }
+      document.body.classList.remove('psc-client-profile-active');
+      var lista = document.getElementById('seccionListaClientes');
+      if (lista) {
+        lista.hidden = false;
+        lista.removeAttribute('aria-hidden');
+        lista.style.setProperty('display', 'block', 'important');
+      }
+      renderClientes();
+    }
+
     function filtrarClientesPorEstado(estado, btn) {
       filtroClientesActual = estado;
+      cerrarEditorClienteVisualPSC();
       document.querySelectorAll('#clientes .client-subtab-btn').forEach(function(b) { b.classList.remove('active'); });
       if(btn) btn.classList.add('active');
       renderClientes();
@@ -10333,8 +10364,16 @@ document.getElementById('recMora').innerText = pscNumeroRecibo(pago.mora).toFixe
       var perfilCerrado = document.getElementById('perfilClienteDetalle');
       var editarCerrado = document.getElementById('seccionEditarCliente');
       var listaCerrada = document.getElementById('seccionListaClientes');
-      if (perfilCerrado) perfilCerrado.style.setProperty('display', 'none', 'important');
-      if (editarCerrado) editarCerrado.style.removeProperty('display');
+      if (perfilCerrado) {
+        perfilCerrado.hidden = true;
+        perfilCerrado.setAttribute('aria-hidden', 'true');
+        perfilCerrado.style.setProperty('display', 'none', 'important');
+      }
+      if (editarCerrado) {
+        editarCerrado.hidden = true;
+        editarCerrado.setAttribute('aria-hidden', 'true');
+        editarCerrado.style.setProperty('display', 'none', 'important');
+      }
       if (listaCerrada) {
         listaCerrada.hidden = false;
         listaCerrada.removeAttribute('aria-hidden');
