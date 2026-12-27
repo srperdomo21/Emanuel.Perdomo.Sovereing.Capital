@@ -9657,21 +9657,41 @@ window.iniciarPadFirma = iniciarPadFirma;
         }
       }
 
+      // No usar .single() en UPDATE: si PostgREST/RLS no devuelve una fila
+      // representativa, .single() lanza PGRST116 aunque la actualización pueda haberse aplicado.
+      // Ejecutar el UPDATE y verificar el saldo con una lectura independiente.
       var actualizacion = await supabase.from('prestamos')
         .update({
           balancePendiente: Number(prestamo.balancePendiente) || 0,
           estado: prestamo.estado
         })
         .eq('id', prestamo.id)
-        .eq('empresa_id', empresaIdActual)
-        .select('id,balancePendiente,estado')
-        .single();
+        .eq('empresa_id', empresaIdActual);
 
-      if (actualizacion.error || !actualizacion.data) {
-        throw new Error('El cobro quedó guardado, pero no se pudo confirmar el nuevo balance del préstamo. NO vuelvas a registrar este pago. ' +
-          (actualizacion.error ? actualizacion.error.message : 'No se encontró el préstamo para actualizar.'));
+      if (actualizacion.error) {
+        throw new Error('El cobro quedó guardado, pero Supabase rechazó la actualización del balance. NO vuelvas a registrar este pago. ' +
+          actualizacion.error.message);
       }
-      return { cobro: insercion.data || { id: pago.id }, prestamo: actualizacion.data };
+
+      var verificacion = await supabase.from('prestamos')
+        .select('id,balancePendiente,estado')
+        .eq('id', prestamo.id)
+        .eq('empresa_id', empresaIdActual)
+        .maybeSingle();
+
+      if (verificacion.error || !verificacion.data) {
+        throw new Error('El cobro quedó guardado, pero no fue posible verificar el balance del préstamo. NO vuelvas a registrar este pago. ' +
+          (verificacion.error ? verificacion.error.message : 'La fila no está visible para esta sesión; revisa permisos RLS.'));
+      }
+
+      var saldoNube = Number(verificacion.data.balancePendiente);
+      var saldoEsperado = Number(prestamo.balancePendiente) || 0;
+      if (!Number.isFinite(saldoNube) || Math.abs(saldoNube - saldoEsperado) > 0.009 ||
+          String(verificacion.data.estado || '') !== String(prestamo.estado || '')) {
+        throw new Error('El cobro quedó guardado, pero el balance confirmado en la nube no coincide con el saldo calculado. NO vuelvas a registrar este pago. Saldo nube: RD$ ' +
+          (Number.isFinite(saldoNube) ? saldoNube.toFixed(2) : 'no disponible') + ' · Saldo esperado: RD$ ' + saldoEsperado.toFixed(2));
+      }
+      return { cobro: insercion.data || { id: pago.id }, prestamo: verificacion.data };
     }
 
     async function procesarCobroForm(e) {
