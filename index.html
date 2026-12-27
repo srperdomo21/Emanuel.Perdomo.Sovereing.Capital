@@ -10576,14 +10576,74 @@ if (typeof pscAudit === 'function') pscAudit('PRÉSTAMO CREADO', 'Cliente: '+(nu
  // 1. Se abre el NUEVO contrato térmico y se archiva para reimpresión.
 generarMiniContrato(nuevoPrestamo.id, false);
 guardarEnLocalStorageLocal();
-try { await guardarDatosEnNube(); } catch (eSyncNuevo) { console.error('Sincronización del préstamo nuevo:', eSyncNuevo); actualizarBadgeSync('error'); }
+// Guardar este préstamo individualmente y exigir confirmación real de Supabase.
+// No depender del guardado masivo: este puede omitir préstamos cuyo cliente aún no exista en la nube.
+var prestamoConfirmadoEnNube = false;
+var errorGuardadoPrestamo = null;
+try {
+  if (!supabase) throw new Error('No hay conexión con el servicio de base de datos.');
+  if (!navigator.onLine) throw new Error('El teléfono está sin internet.');
+  if (!empresaIdActual) throw new Error('No se pudo identificar la empresa activa.');
+
+  var clienteNubePrestamo = await supabase.from('clientes')
+    .select('id')
+    .eq('id', cliente.id)
+    .eq('empresa_id', empresaIdActual)
+    .maybeSingle();
+
+  if (clienteNubePrestamo.error) throw clienteNubePrestamo.error;
+
+  // Si el cliente todavía no está sincronizado, intentar guardar su ficha antes del préstamo.
+  if (!clienteNubePrestamo.data) {
+    await sincronizarTablaCompleta('clientes', [cliente]);
+    clienteNubePrestamo = await supabase.from('clientes')
+      .select('id')
+      .eq('id', cliente.id)
+      .eq('empresa_id', empresaIdActual)
+      .maybeSingle();
+    if (clienteNubePrestamo.error) throw clienteNubePrestamo.error;
+    if (!clienteNubePrestamo.data) {
+      throw new Error('El cliente no está confirmado en la nube. El préstamo se conserva en este teléfono y queda pendiente; no lo registres otra vez.');
+    }
+  }
+
+  // El helper valida empresa/cliente, hace upsert y comprueba el número de filas confirmadas.
+  await sincronizarTablaCompleta('prestamos', [nuevoPrestamo]);
+
+  // Segunda comprobación de lectura: el ID debe existir bajo la empresa activa.
+  var verificacionPrestamoNube = await supabase.from('prestamos')
+    .select('id, clienteId, empresa_id')
+    .eq('id', nuevoPrestamo.id)
+    .eq('empresa_id', empresaIdActual)
+    .maybeSingle();
+
+  if (verificacionPrestamoNube.error) throw verificacionPrestamoNube.error;
+  if (!verificacionPrestamoNube.data ||
+      String(verificacionPrestamoNube.data.id) !== String(nuevoPrestamo.id) ||
+      String(verificacionPrestamoNube.data.clienteId) !== String(cliente.id)) {
+    throw new Error('Supabase no confirmó el préstamo nuevo. El registro permanece guardado localmente y pendiente de sincronización.');
+  }
+
+  prestamoConfirmadoEnNube = true;
+  actualizarBadgeSync('ok');
+} catch (eSyncNuevo) {
+  errorGuardadoPrestamo = eSyncNuevo;
+  console.error('No se confirmó el préstamo nuevo en Supabase:', eSyncNuevo);
+  try { pscMarcarTablaPendiente('prestamos'); } catch (eColaPrestamo) {}
+  actualizarBadgeSync('local');
+}
+
+// Actualizar la lista inmediatamente, sin esperar a una recarga o al Realtime.
+if (typeof renderListadoGeneral === 'function') renderListadoGeneral();
 
 // 2. Se actualiza la lista de contratos legales en la pestaña
 if (typeof renderContratos === 'function') renderContratos();
 
 // 3. Se pregunta si desea ver el contrato legal en PDF
 setTimeout(function() {
-    var quierePDF = confirm("✅ Préstamo guardado. ¿Deseas abrir también el Contrato Legal en formato PDF (Hoja completa)?");
+    var quierePDF = confirm(prestamoConfirmadoEnNube
+      ? "✅ Préstamo guardado y confirmado en la base de datos. ¿Deseas abrir también el Contrato Legal en formato PDF (Hoja completa)?"
+      : "⚠️ El préstamo quedó guardado en este teléfono, pero NO se confirmó en la base de datos. No lo registres otra vez. Revisa la conexión y la sincronización. ¿Deseas abrir el Contrato Legal en PDF?");
     if (quierePDF) {
         showTab('contratosTab', document.querySelector('button[onclick*="contratosTab"]'));
         verContratoLegal(nuevoPrestamo.id);
