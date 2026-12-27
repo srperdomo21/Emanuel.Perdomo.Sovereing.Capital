@@ -6782,8 +6782,29 @@ async function realizarLogin(e) {
       empresa_nombre:profile.empresa_nombre,rol:role,username:profile.username || username
     });
     if (typeof aplicarTemaEmpresa === 'function') aplicarTemaEmpresa(normalizedCompany);
-    if (typeof guardarSesionLocal === 'function') await guardarSesionLocal();
-    else {
+
+    // El cobrador no entra al tablero hasta elegir su ruta y validar el token de jornada.
+    if (role === 'cobrador') {
+      try {
+        if (typeof cargarDatosLocalEmpresaActual === 'function') cargarDatosLocalEmpresaActual();
+        if (typeof sincronizarConNube === 'function') await sincronizarConNube();
+        var loginCobrador = document.getElementById('loginScreen');
+        if (loginCobrador) loginCobrador.style.display = 'none';
+        if (typeof actualizarInterfazPorRol === 'function') actualizarInterfazPorRol();
+        if (typeof verificarPermisoBloqueoRuta === 'function') verificarPermisoBloqueoRuta();
+        var bloqueoRuta = document.getElementById('bloqueoRutaPantalla');
+        if (bloqueoRuta) bloqueoRuta.style.display = 'block';
+        var moduloPrincipal = document.getElementById('seccionModuloPrincipal');
+        if (moduloPrincipal) moduloPrincipal.style.display = 'none';
+        alert('Credenciales verificadas. Selecciona la ruta que trabajarás hoy y solicita el token de autorización. El tablero permanecerá bloqueado hasta validar el código.');
+      } catch (errorRuta) {
+        console.error('Preparación de ruta del cobrador:', errorRuta);
+        throw new Error('No se pudo preparar la ruta del cobrador: ' + (errorRuta.message || errorRuta));
+      }
+    } else if (typeof guardarSesionLocal === 'function') {
+      await guardarSesionLocal();
+      if (typeof verificarPermisoBloqueoRuta === 'function') verificarPermisoBloqueoRuta();
+    } else {
       var login = document.getElementById('loginScreen');
       if (login) login.style.display = 'none';
       if (typeof actualizarInterfazPorRol === 'function') actualizarInterfazPorRol();
@@ -12538,9 +12559,20 @@ async function confirmar2FAJornada() {
     localStorage.setItem('psc_sesion_activa', 'true');
     loginPendiente2FA = null;
     document.getElementById('modal2FAJornada').style.display = 'none';
-    alert('Jornada autorizada. Cargando los datos de tu ruta.');
+    // La sesión efectiva del cobrador y la apertura del tablero ocurren solo tras validar el token.
+    if (typeof guardarSesionLocal === 'function') {
+      await guardarSesionLocal();
+    } else if (typeof sincronizarConNube === 'function') {
+      await sincronizarConNube();
+    }
     if (typeof actualizarInterfazPorRol === 'function') actualizarInterfazPorRol();
-    if (typeof sincronizarConNube === 'function') await sincronizarConNube();
+    if (typeof verificarPermisoBloqueoRuta === 'function') verificarPermisoBloqueoRuta();
+    var bloqueoRutaValidada = document.getElementById('bloqueoRutaPantalla');
+    if (bloqueoRutaValidada) bloqueoRutaValidada.style.display = 'none';
+    var moduloPrincipalValidado = document.getElementById('seccionModuloPrincipal');
+    if (moduloPrincipalValidado) moduloPrincipalValidado.style.display = 'block';
+    if (typeof showTab === 'function') showTab('resumen', null);
+    alert('Token validado. La ruta está autorizada y el tablero está cargado.');
   } catch(err) {
     console.error('Validación 2FA jornada:',err);
     alert('No se pudo validar el código: ' + (err.message || err));
