@@ -2226,9 +2226,10 @@ body.psc-season-navidad #modalMiniContrato .ticket-brand-logo{border:2px solid #
 
       <hr style="border: 0; border-top: 1px solid var(--border); margin: 0;">
 
-      <!-- Salida del cobrador: cierra sesión sin cerrar caja ni jornada -->
-      <button class="solo-cobrador" onclick="cerrarSesionSinCerrarJornada()" type="button" style="display:none;width:100%;background:#dcfce7;color:#14532d;border:1px solid #86efac;border-radius:8px;padding:10px;font-weight:800;text-align:left;">
-        🚪 Salir sin cerrar el día ni la jornada
+      <!-- Cerrar sesión del cobrador sin finalizar el día ni la jornada laboral -->
+      <button id="btnCerrarSesionCobradorAjustes" class="solo-cobrador" onclick="cerrarSesionSinCerrarJornada()" type="button" style="display:none;width:100%;background:#dcfce7;color:#14532d;border:1px solid #86efac;border-radius:8px;padding:10px;font-weight:800;text-align:left;">
+        🚪 Cerrar sesión
+        <small style="display:block;font-weight:600;margin-top:3px;">Sin cerrar el día ni la jornada laboral</small>
       </button>
 
       <!-- Modo Oscuro -->
