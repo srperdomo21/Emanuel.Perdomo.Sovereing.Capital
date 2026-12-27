@@ -2170,9 +2170,6 @@ body.psc-season-navidad #modalMiniContrato .ticket-brand-logo{border:2px solid #
 
 
 
-<button class="sidebar-btn solo-cobrador" onclick="cerrarSesionSinCerrarJornada()" style="display:none;background:#dcfce7;color:#14532d;border:1px solid #86efac;font-weight:800;">
-  🚪 Salir sin cerrar el día ni la jornada
-</button>
 <button id="btnCerrarSesionGeneral" class="sidebar-btn solo-no-cobrador" onclick="cerrarSesion()" style="background:#dc2626; color:white; font-weight:700;">
   🚪 Cerrar Sesión (Salir)
 </button>
@@ -2228,6 +2225,11 @@ body.psc-season-navidad #modalMiniContrato .ticket-brand-logo{border:2px solid #
       </button>
 
       <hr style="border: 0; border-top: 1px solid var(--border); margin: 0;">
+
+      <!-- Salida del cobrador: cierra sesión sin cerrar caja ni jornada -->
+      <button class="solo-cobrador" onclick="cerrarSesionSinCerrarJornada()" type="button" style="display:none;width:100%;background:#dcfce7;color:#14532d;border:1px solid #86efac;border-radius:8px;padding:10px;font-weight:800;text-align:left;">
+        🚪 Salir sin cerrar el día ni la jornada
+      </button>
 
       <!-- Modo Oscuro -->
       <button onclick="toggleDarkMode()" style="display: flex; justify-content: space-between; align-items: center; background: #f8fafc; border: 1px solid var(--border); padding: 8px 10px; border-radius: 8px; cursor: pointer; width: 100%;">
