@@ -4556,6 +4556,7 @@ var nombreUsuarioActual = '';
 var zonaUsuarioActual = '';
 
 var loginPendiente2FA = null;
+var zonasAsignadasCobrador = [];
 var clientesDB = [];
 var prestamosDB = [];
 var cobrosDB = [];
@@ -6211,21 +6212,32 @@ function refrescarUIRealtime() {
     function verificarPermisoBloqueoRuta() {
       var bloqueoDiv = document.getElementById('bloqueoRutaPantalla');
       var principalDiv = document.getElementById('seccionModuloPrincipal');
+      if (!bloqueoDiv || !principalDiv) return;
 
       if (rolUsuarioActual === 'cobrador' && !zonaUsuarioActual) {
         bloqueoDiv.style.display = 'block';
         principalDiv.style.display = 'none';
-        
-        document.getElementById('lblCobradorNombreImport').innerText = nombreUsuarioActual;
-        var cobObj = cobradoresDB.find(function(c) { return c.nombre === nombreUsuarioActual; });
+        var lblNombre = document.getElementById('lblCobradorNombreImport');
+        if (lblNombre) lblNombre.innerText = nombreUsuarioActual;
+        var cobObj = (cobradoresDB || []).find(function(c) {
+          return String(c.nombre || '').trim().toLowerCase() === String(nombreUsuarioActual || '').trim().toLowerCase()
+            || String(c.usuario || '').trim().toLowerCase() === String(nombreUsuarioActual || '').trim().toLowerCase();
+        });
+        var asignadas = zonasAsignadasCobrador.length ? zonasAsignadasCobrador :
+          (cobObj && Array.isArray(cobObj.zonas) ? cobObj.zonas : []);
+        asignadas = asignadas.map(function(z){return String(z).trim();}).filter(Boolean);
         var selZonMovil = document.getElementById('selectZonaCobradorMovil');
-        selZonMovil.innerHTML = '';
-        if (cobObj && cobObj.zonas) {
-          cobObj.zonas.forEach(function(z) {
-            selZonMovil.innerHTML += '<option value="' + z + '">' + z + '</option>';
+        if (selZonMovil) {
+          selZonMovil.innerHTML = '<option value="">-- Selecciona tu ruta asignada --</option>';
+          asignadas.forEach(function(z) {
+            var op = document.createElement('option'); op.value = z; op.textContent = z; selZonMovil.appendChild(op);
           });
-          document.getElementById('lblCobradorZonaImport').innerText = cobObj.zonas[0] || 'Sin zona';
+          selZonMovil.disabled = asignadas.length === 0;
         }
+        var lblZona = document.getElementById('lblCobradorZonaImport');
+        if (lblZona) lblZona.innerText = asignadas.length ? 'Selecciona una ruta asignada' : 'No tienes rutas asignadas. Solicita a la oficina que te asigne una.';
+        var btnImportar = bloqueoDiv.querySelector('button[onclick*="importarRutaCobradorMovil"]');
+        if (btnImportar) btnImportar.disabled = asignadas.length === 0;
       } else {
         bloqueoDiv.style.display = 'none';
         principalDiv.style.display = 'block';
@@ -6234,22 +6246,19 @@ function refrescarUIRealtime() {
       var infoApertura = document.getElementById('infoAperturaEstado');
       var formApertura = document.getElementById('formAperturaDia');
       var btnCerrarManual = document.getElementById('btnCerrarRutaManual');
-
       var elNombre = document.getElementById('infoNombreEmpleado');
       var elRuta = document.getElementById('infoRutaEmpleado');
       if(elNombre) elNombre.innerText = controlDiaDB.empleado || nombreUsuarioActual;
       if(elRuta) elRuta.innerText = controlDiaDB.zona || zonaUsuarioActual;
-
       var hoyStr = new Date().toLocaleDateString();
       var estaDiaAbiertoHoy = (controlDiaDB.abierto && controlDiaDB.fecha === hoyStr);
-
       if(infoApertura) {
         if(estaDiaAbiertoHoy || rolUsuarioActual !== 'cobrador') {
           infoApertura.innerHTML = '🟢 <strong>Jornada Activa (' + (controlDiaDB.fecha || hoyStr) + ')</strong>';
           if(formApertura) formApertura.style.display = 'none';
           if(btnCerrarManual) btnCerrarManual.style.display = 'inline-block';
         } else {
-          infoApertura.innerHTML = '🔴 <strong>Ruta Cerrada</strong>. Configura los parametros del dia.';
+          infoApertura.innerHTML = '🔴 <strong>Ruta Cerrada</strong>. Esperando autorización de jornada.';
           if(formApertura && (rolUsuarioActual === 'admin' || rolUsuarioActual === 'empleado' || rolUsuarioActual === 'SuperAdmin')) {
             formApertura.style.display = 'block';
             cargarSelectAperturaDia();
@@ -6258,17 +6267,36 @@ function refrescarUIRealtime() {
       }
     }
 
-    function importarRutaCobradorMovil() {
+    async function importarRutaCobradorMovil() {
       var zonaSel = document.getElementById('selectZonaCobradorMovil').value;
-      if (!zonaSel) {
-        alert("Por favor selecciona una zona valida para importar.");
-        return;
+      if (!zonaSel) return alert('Selecciona una ruta asignada.');
+      var cobObj = (cobradoresDB || []).find(function(c) {
+        return String(c.nombre || '').trim().toLowerCase() === String(nombreUsuarioActual || '').trim().toLowerCase()
+          || String(c.usuario || '').trim().toLowerCase() === String(nombreUsuarioActual || '').trim().toLowerCase();
+      });
+      var asignadas = zonasAsignadasCobrador.length ? zonasAsignadasCobrador :
+        (cobObj && Array.isArray(cobObj.zonas) ? cobObj.zonas.map(String) : []);
+      if (!asignadas.some(function(z){return String(z).trim() === zonaSel;})) {
+        return alert('La ruta seleccionada no está asignada a esta cuenta. Solicita autorización a la oficina.');
       }
-      zonaUsuarioActual = zonaSel;
-      localStorage.setItem('psc_zona_usuario', zonaUsuarioActual);
-      alert("Ruta importada correctamente con geolocalizacion GPS activa!");
-      verificarPermisoBloqueoRuta();
-      actualizarInterfazPorRol();
+      if (!navigator.onLine || !supabase) return alert('Necesitas conexión a internet para solicitar el token de autorización.');
+      try {
+        loginPendiente2FA = { empresa: {nombre:empresaActual}, rol:'cobrador', nombre:nombreUsuarioActual, zona:zonaSel };
+        var ok = await solicitarCodigoJornada(nombreUsuarioActual, zonaSel);
+        if (!ok) { loginPendiente2FA = null; return; }
+        var lblC = document.getElementById('lbl2FACobrador');
+        var lblZ = document.getElementById('lbl2FAZona');
+        if (lblC) lblC.textContent = nombreUsuarioActual;
+        if (lblZ) lblZ.textContent = zonaSel;
+        var modal = document.getElementById('modal2FAJornada');
+        if (modal) modal.style.display = 'flex';
+        var input = document.getElementById('input2FAJornada');
+        if (input) { input.value=''; input.focus(); }
+        alert('Solicitud enviada. La oficina debe consultar y facilitarte el código de 6 dígitos.');
+      } catch(err) {
+        console.error('Solicitud de token de jornada:',err);
+        alert('No se pudo solicitar el token: ' + (err.message || err));
+      }
     }
 
     function cargarSelectAperturaDia() {
@@ -6726,8 +6754,8 @@ async function realizarLogin(e) {
     empresaIdActual = profile.empresa_id;
     rolUsuarioActual = role;
     nombreUsuarioActual = profile.nombre || profile.username || username;
-    zonaUsuarioActual = Array.isArray(profile.zonas) && profile.zonas.length ? profile.zonas[0] :
-      (role === 'SuperAdmin' ? 'Todas las Zonas (Global)' : 'Todas las Zonas (Oficina)');
+    zonasAsignadasCobrador = Array.isArray(profile.zonas) ? profile.zonas.map(function(z){return String(z).trim();}).filter(Boolean) : [];
+    zonaUsuarioActual = role === 'cobrador' ? '' : (role === 'SuperAdmin' ? 'Todas las Zonas (Global)' : 'Todas las Zonas (Oficina)');
     var company = await window.supabase.from('empresas').select('id,nombre,rnc,cedula,fechaPago,estado,requierePago,colorPrimario,logo,plan,limiteCobradores,telefono,color_primario,activa,sin_pago,direccion,email_contacto,moneda').eq('id',profile.empresa_id).maybeSingle();
     if (company.error) throw company.error;
     if (!company.data) throw new Error('No se pudo cargar la empresa autorizada para esta cuenta.');
@@ -12442,57 +12470,68 @@ async function guardarConfig2FA(e) {
 }
 
 async function solicitarCodigoJornada(nombre, zona) {
-  if (!supabase || !empresaIdActual) return; // Si no hay base de datos, no hace nada
-  const { data: cfg } = await supabase.from('config_2fa_empresa').select('*').eq('empresa_id', empresaIdActual).maybeSingle();
-  if (!cfg || !cfg.whatsapp_oficina) return alert('La oficina no ha configurado el WhatsApp para 2FA en el menú.');
-
+  if (!supabase || !empresaIdActual) throw new Error('No existe una sesión segura de empresa.');
+  const { data: cfg, error: cfgError } = await supabase.from('config_2fa_empresa').select('*').eq('empresa_id', empresaIdActual).maybeSingle();
+  if (cfgError) throw cfgError;
+  if (!cfg || !cfg.whatsapp_oficina) throw new Error('La oficina no ha configurado el número de contacto para la autorización 2FA.');
   const codigo = Math.floor(100000 + Math.random() * 900000).toString();
   const expira = new Date(Date.now() + 5 * 60 * 1000).toISOString();
-
-  await supabase.from('codigos_jornada').insert([{
+  const { error: insertError } = await supabase.from('codigos_jornada').insert([{
     empresa_id: empresaIdActual, usuario_nombre: nombre, zona: zona, codigo_hash: codigo, usado: false, expira_en: expira
   }]);
-
+  if (insertError) throw insertError;
   if (cfg.notificar_tablero) {
     notificacionesDB.push({
-      id: Date.now(), texto: `🔐 SOLICITUD DE JORNADA: ${nombre} (Zona: ${zona}). CÓDIGO: ${codigo}`, fecha: new Date().toLocaleString(), tipo: 'CodigoJornada'
+      id: Date.now(), texto: '🔐 SOLICITUD DE JORNADA: ' + nombre + ' (Zona: ' + zona + '). Código: ' + codigo,
+      fecha: new Date().toLocaleString(), tipo: 'CodigoJornada'
     });
     if (typeof renderNotificacionesAdmin === 'function') renderNotificacionesAdmin();
   }
+  return true;
 }
 
 async function confirmar2FAJornada() {
-  const cod = document.getElementById('input2FAJornada').value;
-  if (cod.length !== 6) return alert('Ingresa los 6 dígitos.');
-  if (!supabase || !empresaIdActual) return;
+  const cod = String(document.getElementById('input2FAJornada').value || '').trim();
+  if (!/^\\d{6}$/.test(cod)) return alert('Ingresa los 6 dígitos.');
+  if (!supabase || !empresaIdActual || !loginPendiente2FA) return alert('La solicitud de jornada expiró. Vuelve a seleccionar tu ruta.');
+  try {
+    const { data: registro, error } = await supabase.from('codigos_jornada')
+      .select('*').eq('empresa_id', empresaIdActual).eq('usuario_nombre', loginPendiente2FA.nombre)
+      .eq('zona', loginPendiente2FA.zona).eq('codigo_hash', cod).eq('usado', false)
+      .gt('expira_en', new Date().toISOString()).maybeSingle();
+    if (error) throw error;
+    if (!registro) return alert('Código incorrecto, vencido o correspondiente a otra ruta.');
+    const { error: updateError } = await supabase.from('codigos_jornada').update({ usado: true }).eq('id', registro.id).eq('usado', false);
+    if (updateError) throw updateError;
 
-  const { data: registro } = await supabase.from('codigos_jornada')
-    .select('*').eq('empresa_id', empresaIdActual).eq('codigo_hash', cod).eq('usado', false).gt('expira_en', new Date().toISOString()).maybeSingle();
-
-  if (!registro) return alert('❌ Código incorrecto o expirado.');
-
-  await supabase.from('codigos_jornada').update({ usado: true }).eq('id', registro.id);
-
-  empresaActual = loginPendiente2FA.empresa.nombre;
-  rolUsuarioActual = loginPendiente2FA.rol;
-  nombreUsuarioActual = loginPendiente2FA.nombre;
-  zonaUsuarioActual = loginPendiente2FA.zona;
-
-  localStorage.setItem('psc_empresa_activa', empresaActual);
-  localStorage.setItem('psc_rol_activo', rolUsuarioActual);
-  localStorage.setItem('psc_nombre_usuario', nombreUsuarioActual);
-  localStorage.setItem('psc_zona_usuario', zonaUsuarioActual);
-  localStorage.setItem('psc_sesion_activa', 'true');
-
-  document.getElementById('modal2FAJornada').style.display = 'none';
-  document.getElementById('loginScreen').style.display = 'none';
-  
-  alert('✅ Jornada autorizada. ¡Buen día de cobros!');
-  if (typeof actualizarInterfazPorRol === 'function') actualizarInterfazPorRol();
-  if (typeof sincronizarConNube === 'function') sincronizarConNube();
+    empresaActual = loginPendiente2FA.empresa.nombre;
+    rolUsuarioActual = 'cobrador';
+    nombreUsuarioActual = loginPendiente2FA.nombre;
+    zonaUsuarioActual = loginPendiente2FA.zona;
+    localStorage.setItem('psc_empresa_activa', empresaActual);
+    localStorage.setItem('psc_rol_activo', rolUsuarioActual);
+    localStorage.setItem('psc_nombre_usuario', nombreUsuarioActual);
+    localStorage.setItem('psc_zona_usuario', zonaUsuarioActual);
+    localStorage.setItem('psc_sesion_activa', 'true');
+    loginPendiente2FA = null;
+    document.getElementById('modal2FAJornada').style.display = 'none';
+    alert('Jornada autorizada. Cargando los datos de tu ruta.');
+    if (typeof actualizarInterfazPorRol === 'function') actualizarInterfazPorRol();
+    if (typeof sincronizarConNube === 'function') await sincronizarConNube();
+  } catch(err) {
+    console.error('Validación 2FA jornada:',err);
+    alert('No se pudo validar el código: ' + (err.message || err));
+  }
 }
 
 function cancelar2FAJornada() {
+  document.getElementById('modal2FAJornada').style.display = 'none';
+  document.getElementById('input2FAJornada').value = '';
+  loginPendiente2FA = null;
+  zonaUsuarioActual = '';
+  localStorage.removeItem('psc_zona_usuario');
+  verificarPermisoBloqueoRuta();
+} {
   document.getElementById('modal2FAJornada').style.display = 'none';
   document.getElementById('input2FAJornada').value = '';
   document.getElementById('loginScreen').style.display = 'flex';
