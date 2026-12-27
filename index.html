@@ -12549,8 +12549,10 @@ async function solicitarCodigoJornada(nombre, zona) {
 }
 
 async function confirmar2FAJornada() {
-  const cod = String(document.getElementById('input2FAJornada').value || '').trim();
-  if (!/^\\d{6}$/.test(cod)) return alert('Ingresa los 6 dígitos.');
+  const inputCodigo = document.getElementById('input2FAJornada');
+  const cod = String(inputCodigo ? inputCodigo.value : '').replace(/[^0-9]/g, '').slice(0, 6);
+  if (inputCodigo) inputCodigo.value = cod;
+  if (!/^\d{6}$/.test(cod)) return alert('Ingresa los 6 dígitos.');
   if (!supabase || !empresaIdActual || !loginPendiente2FA) return alert('La solicitud de jornada expiró. Vuelve a seleccionar tu ruta.');
   try {
     const { data: registro, error } = await supabase.from('codigos_jornada')
