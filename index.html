@@ -20177,6 +20177,44 @@ body.psc-client-profile-active #clientes #perfilClienteDetalle{display:block!imp
 
 
 <script src="./psc-apk-distribucion.js?v=20261227-apkdist1" defer></script>
+<style id="psc-hide-assistants-on-login">
+body.psc-login-active #klausFab,
+body.psc-login-active #klausPanel,
+body.psc-login-active #pscApkDistributionFab {
+  display:none!important;
+  visibility:hidden!important;
+  pointer-events:none!important;
+}
+</style>
+<script id="psc-login-visibility-guard">
+(function(){
+  function syncLoginVisibility(){
+    var login=document.getElementById('loginScreen');
+    if(!login)return;
+    var visible=getComputedStyle(login).display!=='none' &&
+      getComputedStyle(login).visibility!=='hidden' &&
+      login.getAttribute('aria-hidden')!=='true';
+    document.body.classList.toggle('psc-login-active',visible);
+    if(visible){
+      var panel=document.getElementById('klausPanel');
+      var fab=document.getElementById('klausFab');
+      if(panel){panel.classList.remove('klaus-open');panel.setAttribute('aria-hidden','true');}
+      if(fab)fab.setAttribute('aria-expanded','false');
+    }
+  }
+  function init(){
+    syncLoginVisibility();
+    var login=document.getElementById('loginScreen');
+    if(login&&window.MutationObserver){
+      new MutationObserver(syncLoginVisibility).observe(login,{attributes:true,attributeFilter:['style','class','aria-hidden']});
+    }
+    window.addEventListener('pageshow',syncLoginVisibility);
+    document.addEventListener('visibilitychange',syncLoginVisibility);
+    setInterval(syncLoginVisibility,800);
+  }
+  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init,{once:true});else init();
+})();
+</script>
 </body>
 </html>
 
