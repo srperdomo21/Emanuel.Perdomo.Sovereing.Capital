@@ -17075,10 +17075,12 @@ window.klausToggle=function(forceOpen){
  if(open){var i=document.getElementById('klausInput');if(i)setTimeout(function(){try{i.focus({preventScroll:true});}catch(e){i.focus();}},50);}
  return open;
 };
-function klausQuick(t){var i=document.getElementById('klausInput');if(i)i.value=t;klausProcess(t);}
+function klausEnsurePanelOpen(){var p=document.getElementById('klausPanel'),f=document.getElementById('klausFab');if(p){p.classList.add('klaus-open');p.setAttribute('aria-hidden','false');}if(f)f.setAttribute('aria-expanded','true');return !!p;}
+function klausQuick(t){klausEnsurePanelOpen();var i=document.getElementById('klausInput');if(i)i.value=t;klausProcess(t);}
 function klausMoney(n){return 'RD$ '+(Number(n)||0).toLocaleString('es-DO',{minimumFractionDigits:2,maximumFractionDigits:2});}
 var klausEditingMessageNode=null;
 function klausAddMessage(txt,who){
+ klausEnsurePanelOpen();
  var box=document.getElementById('klausMessages');if(!box)return;
  if(who==='user'){
   var row=document.createElement('div');row.className='klaus-user-row';
@@ -17590,8 +17592,9 @@ function klausAttachClientPhoto(input){
  reader.onerror=function(){klausAddMessage('No pude leer esa fotografía. Intenta adjuntarla otra vez.');};
  reader.readAsDataURL(file);
 }
-function klausSubmit(e){
- if(e)e.preventDefault();
+async function klausSubmit(e){
+ if(e){e.preventDefault();e.stopPropagation();}
+ klausEnsurePanelOpen();
  var i=document.getElementById('klausInput');if(!i)return;
  var t=i.value.trim();if(!t)return;
  if(klausEditingMessageNode){
@@ -17600,7 +17603,10 @@ function klausSubmit(e){
   klausEditingMessageNode=null;
   var send=document.getElementById('klausSend');if(send)send.textContent='Enviar';
  }
- i.value='';klausProcess(t);
+ i.value='';
+ try{await klausProcess(t);}
+ catch(err){console.error('Klaus submit:',err);klausAddMessage('No pude procesar la pregunta: '+(err&&err.message?err.message:'error inesperado')+'. Klaus permanece abierto.');}
+ finally{klausEnsurePanelOpen();}
 }
 
 </script>
