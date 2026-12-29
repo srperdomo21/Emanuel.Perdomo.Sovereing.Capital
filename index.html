@@ -17135,7 +17135,7 @@ async function klausObtenerDireccionGPS(){
   });
 }
 
-async function klausProcess(raw){
+async function klausProcessCore(raw){
  var q=String(raw||'').trim();if(!q)return;
  klausAddMessage(q,'user');
  var api=window.pscSupabaseClient;
@@ -17507,6 +17507,24 @@ async function klausProcess(raw){
    if(loading&&loading.parentNode)loading.parentNode.removeChild(loading);
    console.error('Klaus backend:',err);
    klausAddMessage((err&&err.message)?String(err.message):'No pude conectar con el servicio seguro de Klaus. Verifica tu sesión e inténtalo de nuevo.');
+ }
+}
+
+
+/* Protección general: un error inesperado no debe cerrar ni bloquear el panel de Klaus. */
+async function klausProcess(raw){
+ try{
+  return await klausProcessCore(raw);
+ }catch(err){
+  console.error('Klaus: error no controlado al procesar la pregunta:',err);
+  var box=document.getElementById('klausMessages');
+  if(box){
+   var pending=box.querySelector('.klaus-msg.klaus-loading');
+   if(pending&&pending.parentNode)pending.parentNode.removeChild(pending);
+  }
+  try{
+   klausAddMessage('No pude completar esa consulta, pero Klaus sigue abierto. '+((err&&err.message)?String(err.message):'Ocurrió un error inesperado.')+' Puedes intentarlo nuevamente.');
+  }catch(displayError){console.error('Klaus: no se pudo mostrar el error:',displayError);}
  }
 }
 
