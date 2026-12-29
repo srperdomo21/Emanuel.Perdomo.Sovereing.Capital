@@ -17405,7 +17405,8 @@ async function klausProcessCore(raw){
      if(pd.length){
        answer+='\\nDetalle por cliente:\\n';
        pd.forEach(function(x,i){answer+=(i+1)+'. '+(x.cliente||'Cliente')+' — '+klausMoney(x.cuota)+' ('+(x.frecuencia||'semanal')+') · '+(x.estado||'')+'\\n';});
-     }else if(action==='weekly_activity'){
+     }
+   }else if(action==='weekly_activity'){
      var w=data.weekly||{};
      answer='📊 Actividad de esta semana ('+(w.desde||'')+' al '+(w.hasta||'')+') en '+(w.empresa||'la empresa')+':\n'
        +'• Préstamos nuevos: '+(w.prestamosNuevos||0)+'\n'
