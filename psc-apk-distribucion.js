@@ -8,7 +8,7 @@ async function start(){
  const {data:{user}}=await sb.auth.getUser(); if(!user)return;
  const {data:admin,error}=await sb.from('psc_saas_admins').select('rol,activo').eq('auth_user_id',user.id).eq('activo',true).maybeSingle();
  if(error||!admin||!['propietario','soporte','superadmin','owner'].includes(String(admin.rol||'').toLowerCase()))return;
- const fab=el('button',{type:'button','aria-label':'Distribución de APK'},'📦 Distribuir APK');
+ const fab=el('button',{type:'button',id:'pscApkDistributionFab','aria-label':'Distribución de APK'},'📦 Distribuir APK');
  fab.style.cssText='position:fixed;right:16px;bottom:92px;z-index:99990;background:#102b52;color:#fff;border:1px solid #d4af37;border-radius:12px;padding:12px 15px;font-weight:700;box-shadow:0 5px 20px #0005';
  document.body.appendChild(fab);
  const panel=el('section',{role:'dialog','aria-modal':'true','aria-label':'Distribución privada de aplicaciones'});
