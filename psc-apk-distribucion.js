@@ -3,6 +3,9 @@
 const BUCKET='psc-apk-clientes', TTL=7*24*60*60;
 function el(tag,attrs,txt){const n=document.createElement(tag);Object.keys(attrs||{}).forEach(k=>n.setAttribute(k,attrs[k]));if(txt!==undefined)n.textContent=txt;return n;}
 async function start(){
+ // No montar el acceso ni el panel mientras la pantalla de inicio de sesión esté visible.
+ const login=document.getElementById('loginScreen');
+ if(login){const cs=getComputedStyle(login);if(cs.display!=='none'&&cs.visibility!=='hidden'&&login.getAttribute('aria-hidden')!=='true'){setTimeout(start,900);return;}}
  const sb=window.pscSupabaseClient||window.supabase;
  if(!sb||!sb.auth||!sb.storage)return;
  const {data:{user}}=await sb.auth.getUser(); if(!user)return;
