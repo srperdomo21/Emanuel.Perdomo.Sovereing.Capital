@@ -17343,7 +17343,7 @@ async function klausProcessCore(raw){
    reminderIntent=true;action='search_client';
    term=normalized.split(/\ba\b/).slice(1).join('a').trim().replace(/^(?:el|la|los|las)\s+/,'');
    if(term.length<2){klausAddMessage('Dime el nombre del cliente al que quieres enviar el recordatorio.');return;}
- }else if(pendingLoanLookup || (/como va|como esta|estado (?:del|de) (?:prestamo|credito)|situacion (?:del|de) (?:prestamo|credito)|detalle(?:s)? (?:del|de) (?:prestamo|credito)|cuanto debe|cuanto adeuda|cuanto ha pagado|cuanto le falta|saldo pendiente|prestamo de/.test(normalized) && /prestamo|credito|cuota|balance|deuda/.test(normalized))){
+ }else if(pendingLoanLookup || (/como va|como esta|estado (?:del|de) (?:prestamo|credito)|situacion (?:del|de) (?:prestamo|credito)|detalle(?:s)? (?:del|de) (?:prestamo|credito)|cuanto debe|cuanto adeuda|cuanto ha pagado|cuanto le falta|saldo pendiente|prestamo de/.test(normalized))){
    loanStatusIntent=true;action='search_client';
    term=pendingLoanLookup?normalized:normalized
      .replace(/^.*?\b(?:como va|como esta|estado (?:del|de) (?:prestamo|credito)|situacion (?:del|de) (?:prestamo|credito)|detalles? (?:del|de) (?:prestamo|credito)|cuanto debe|cuanto adeuda|cuanto ha pagado|cuanto le falta|saldo pendiente)\b/,'')
