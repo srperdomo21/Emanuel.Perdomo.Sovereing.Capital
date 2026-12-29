@@ -9379,6 +9379,7 @@ window.limpiarFirma = limpiarFirma;
             '<div class="psc-profile-section-title psc-loan-section-heading"><span>▤</span> Resumen del Préstamo</div>' +
             '<div class="loan-grid-table psc-loan-summary-grid">' +
               '<div class="loan-grid-row"><div class="loan-grid-label">ESTADO DEL PRÉSTAMO</div><div class="loan-grid-val">' + estadoPrestamoTexto + '</div></div>' +
+              '<div class="loan-grid-row"><div class="loan-grid-label">SEMANA EN ATRASO</div><div class="loan-grid-val" style="color:' + (semanasAtrasoCliente > 0 ? '#b91c1c' : '#15803d') + ';">' + semanasAtrasoCliente + (semanasAtrasoCliente === 1 ? ' semana' : ' semanas') + '</div></div>' +
               '<div class="loan-grid-row"><div class="loan-grid-label">MONTO DEL PRÉSTAMO</div><div class="loan-grid-val">RD$ ' + capitalPrestado.toFixed(2) + '</div></div>' +
               '<div class="loan-grid-row"><div class="loan-grid-label">CUOTA SEMANAL</div><div class="loan-grid-val">RD$ ' + valorCuotaReal.toFixed(2) + '</div></div>' +
               '<div class="loan-grid-row"><div class="loan-grid-label">CUOTAS PAGADAS</div><div class="loan-grid-val">' + cuotasPagadasEfectivas + ' / ' + totalNumCuotas + ' sem.</div></div>' +
@@ -9387,6 +9388,10 @@ window.limpiarFirma = limpiarFirma;
               '<div class="loan-grid-row"><div class="loan-grid-label">ÚLTIMO PAGO</div><div class="loan-grid-val">' + ultimoPagoFecha + '</div></div>' +
               '<div class="loan-grid-row"><div class="loan-grid-label">FECHA TÉRMINO</div><div class="loan-grid-val">' + (p.fechaTermino || 'N/A') + '</div></div>' +
             '</div>' +
+            '<details class="psc-profile-disclosure" style="margin:10px 0 4px;border:1px solid #dce5f0;border-radius:12px;background:#f8fafc;overflow:hidden;">' +
+              '<summary style="list-style:none;cursor:pointer;padding:12px 14px;font-weight:800;color:#12345b;display:flex;align-items:center;justify-content:space-between;">📅 Fecha de inicio <span style="font-size:12px;color:#64748b;">' + (p.fechaInicio || 'No disponible') + '　⌄</span></summary>' +
+              '<div style="padding:0 14px 12px;color:#334155;font-weight:700;">' + (p.fechaInicio || 'Fecha no disponible') + '</div>' +
+            '</details>' +
 
             '<div style="margin:14px 0 8px 0;">' +
               '<div style="display:flex; justify-content:space-between; font-size:0.75rem; color:var(--text-muted); margin-bottom:4px;">' +
@@ -9405,9 +9410,11 @@ window.limpiarFirma = limpiarFirma;
               '<button type="button" class="btn btn-warning btn-sm" style="background:#b45309;color:#fff;" onclick="reimprimirMiniContrato(' + p.id + ')">🧾 Reimprimir Recibo</button>' +
               (verificarPermisoEdicion() ? '<button type="button" class="btn btn-danger btn-sm psc-action-wide" onclick="abrirModalMora(' + p.id + ')">⚖️ Editar Mora</button>' : '') +
             '</div>' +
-            '<div class="card" style="margin-top: 15px;">' +
-              '<h3>Historial de Pagos</h3>' +
-              '<div style="margin-bottom: 12px;">' + pagosHtml + '</div>' +
+            '<div class="card" style="margin-top:15px;padding:12px;border:1px solid #dce5f0;border-radius:14px;">' +
+              '<details class="psc-profile-disclosure" style="border:1px solid #dce5f0;border-radius:12px;background:#f8fafc;overflow:hidden;">' +
+                '<summary style="list-style:none;cursor:pointer;padding:13px 14px;font-weight:850;color:#12345b;display:flex;align-items:center;justify-content:space-between;">📚 Historial de Pagos <span style="font-size:12px;color:#64748b;">' + pagosP.length + ' registro(s)　⌄</span></summary>' +
+                '<div style="padding:0 10px 10px;">' + pagosHtml + '</div>' +
+              '</details>' +
               '<h3 style="margin-top:14px;">Notas de Seguimiento</h3>' +
               '<div>' + notasHtml + '</div>' +
             '</div>';
