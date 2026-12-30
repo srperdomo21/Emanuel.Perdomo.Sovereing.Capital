@@ -20569,7 +20569,7 @@ body.psc-client-profile-active #pscApkDistributionFab{display:none!important;vis
   if(!document.body.classList.contains('psc-client-profile-active'))return;
   document.querySelectorAll('body *').forEach(function(el){
    if(el.children.length>2)return;
-   var t=(el.innerText||el.textContent||'').replace(/\\s+/g,' ').trim();
+   var t=(el.innerText||el.textContent||'').replace(/\s+/g,' ').trim();
    if(!t||t.length>48||!/Distribuir APK/i.test(t))return;
    var target=el;
    for(var i=0;i<3&&target.parentElement;i++){
@@ -20657,8 +20657,8 @@ body.psc-client-profile-active #pscApkDistributionFab{display:none!important;vis
   if(!perfilVisible())return;
   document.querySelectorAll('body *').forEach(function(el){
    if(el.children.length>2)return;
-   var t=(el.innerText||el.textContent||'').replace(/\\s+/g,' ').trim();
-   if(!t||t.length>45||!/^📦?\\s*Distribuir APK$/i.test(t))return;
+   var t=(el.innerText||el.textContent||'').replace(/\s+/g,' ').trim();
+   if(!t||t.length>45||!/^📦?\s*Distribuir APK$/i.test(t))return;
    var node=el;
    for(var i=0;i<5&&node.parentElement;i++){
     if(getComputedStyle(node).position==='fixed'||getComputedStyle(node).position==='sticky')break;
