@@ -6904,44 +6904,31 @@ async function guardarSesionLocal() {
     
     
     
-    function cerrarSesionSinCerrarJornada() {
-  if (!confirm("¿Deseas salir de tu cuenta sin cerrar el día ni finalizar la jornada de trabajo?\n\nTu jornada quedará abierta para continuar después.")) return;
-  // Solo termina la sesión local del cobrador. No modifica controlDiaDB,
-  // no registra cierre de caja y no finaliza la jornada en la nube.
-  if (typeof detenerSeguimientoGPS === 'function') detenerSeguimientoGPS();
-  localStorage.removeItem('psc_sesion_activa');
-  localStorage.removeItem('psc_rol_activo');
-  localStorage.removeItem('psc_nombre_usuario');
-  localStorage.removeItem('psc_zona_usuario');
-  localStorage.removeItem('psc_sesion');
-  localStorage.removeItem('psc_ultima_pestana');
-  window.location.reload();
-}
-
-    function cerrarSesion() {
-  if (confirm("¿Estás seguro que deseas cerrar sesión en el sistema?")) {
-    // 1. Detener el GPS si un cobrador estaba en ruta
-    if (typeof detenerSeguimientoGPS === 'function') {
-      detenerSeguimientoGPS();
+    async function pscFinalizarSesionLocal(){
+  try{if(typeof detenerSeguimientoGPS==='function')detenerSeguimientoGPS();}catch(e){console.warn('No se pudo detener GPS:',e);}
+  try{
+    var authClient=window.pscSupabaseClient||window.supabase;
+    if(authClient&&authClient.auth&&typeof authClient.auth.signOut==='function'){
+      var out=await authClient.auth.signOut({scope:'local'});
+      if(out&&out.error)throw out.error;
     }
-
-    // 2. Limpiar todas las variables de sesión guardadas en el teléfono/PC
-    localStorage.removeItem('psc_sesion_activa');
-    localStorage.removeItem('psc_rol_activo');
-    localStorage.removeItem('psc_nombre_usuario');
-    localStorage.removeItem('psc_zona_usuario');
-    localStorage.removeItem('psc_sesion');
-    localStorage.removeItem('psc_ultima_pestana');
-
-    // 3. Recargar la página para que vuelva a aparecer la pantalla de Login
-    window.location.reload();
-  }
+  }catch(e){console.error('Error cerrando sesión de Supabase:',e);}
+  ['psc_sesion_activa','psc_rol_activo','psc_nombre_usuario','psc_zona_usuario','psc_sesion','psc_ultima_pestana'].forEach(function(k){
+    try{localStorage.removeItem(k);}catch(e){}
+  });
+  try{sessionStorage.clear();}catch(e){}
+  window.location.replace(window.location.pathname+window.location.search+(window.location.search?'&':'?')+'salida='+Date.now());
 }
-    
-    
-    
-    
-    
+
+async function cerrarSesionSinCerrarJornada() {
+  if (!confirm("¿Deseas salir de tu cuenta sin cerrar el día ni finalizar la jornada de trabajo?\\n\\nTu jornada quedará abierta para continuar después.")) return;
+  await pscFinalizarSesionLocal();
+}
+
+async function cerrarSesion() {
+  if (!confirm("¿Estás seguro que deseas cerrar sesión en el sistema?")) return;
+  await pscFinalizarSesionLocal();
+}
 
    function actualizarInterfazPorRol() {
   var badgeRol = document.getElementById('badgeRolHeader');
