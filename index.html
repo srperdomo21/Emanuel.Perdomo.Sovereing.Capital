@@ -15216,7 +15216,7 @@ async function pscCargarDatosActualizados() {
     if (!htmlPublicado || htmlPublicado.indexOf('</html>') === -1) {
       throw new Error('La respuesta del servidor no contiene un HTML válido.');
     }
-    if (htmlPublicado.indexOf('psc-perfil-cliente-layout-final-v6') === -1) {
+    if (htmlPublicado.indexOf('psc-profile-reference-design-20261230') === -1) {
       throw new Error('GitHub Pages todavía no está entregando la versión nueva del perfil. No se reinició la aplicación.');
     }
 
