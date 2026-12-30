@@ -15216,7 +15216,7 @@ async function pscCargarDatosActualizados() {
     if (!htmlPublicado || htmlPublicado.indexOf('</html>') === -1) {
       throw new Error('La respuesta del servidor no contiene un HTML válido.');
     }
-    if (htmlPublicado.indexOf('psc-perfil-cliente-layout-final-v7') === -1) {
+    if (htmlPublicado.indexOf('psc-perfil-cliente-layout-final-v8') === -1) {
       throw new Error('GitHub Pages todavía no está entregando la versión nueva del perfil. No se reinició la aplicación.');
     }
 
@@ -20586,6 +20586,94 @@ body.psc-client-profile-active #pscApkDistributionFab{display:none!important;vis
  }
  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',quitarSolapamientoAPK);else quitarSolapamientoAPK();
  new MutationObserver(quitarSolapamientoAPK).observe(document.documentElement,{childList:true,subtree:true});
+})();
+</script>
+
+
+<style id="psc-perfil-cliente-layout-final-v8">
+/* V8: reglas finales específicas para móvil. Se cargan después de todas las capas anteriores. */
+#perfilClienteDetalle{width:100%!important;max-width:1120px!important;margin:0 auto!important;padding:10px 12px calc(120px + env(safe-area-inset-bottom,0px))!important;background:#f3f6fb!important;color:#102b55!important;display:block!important}
+#perfilClienteDetalle .psc-profile-brand{display:grid!important;grid-template-columns:34px 52px minmax(0,1fr) 34px!important;align-items:center!important;gap:9px!important;min-height:78px!important;margin:0 -12px 14px!important;padding:10px 10px 14px!important;border-radius:0 0 19px 19px!important;border-bottom:4px solid #d4af37!important}
+#perfilClienteDetalle .psc-brand-menu{width:34px!important;min-width:34px!important;height:38px!important}
+#perfilClienteDetalle .psc-brand-mark{width:50px!important;height:50px!important;min-width:50px!important;max-width:50px!important}
+#perfilClienteDetalle .psc-brand-copy{min-width:0!important}
+#perfilClienteDetalle .psc-brand-title{font-size:clamp(16px,4.5vw,22px)!important;white-space:normal!important}
+#perfilClienteDetalle .psc-brand-sub{font-size:clamp(10px,3vw,14px)!important}
+#perfilClienteDetalle .psc-brand-meta{font-size:9px!important;line-height:1.3!important}
+#perfilClienteDetalle .psc-profile-section-title{min-height:48px!important;margin:14px 0 10px!important;padding:12px 14px!important;border-radius:12px!important;font-size:clamp(16px,4.2vw,20px)!important}
+#perfilClienteDetalle .psc-client-summary{display:grid!important;grid-template-columns:76px minmax(0,1fr)!important;align-items:start!important;gap:11px!important;padding:13px!important;margin:0 0 12px!important;border:1px solid #dce5f0!important;border-radius:16px!important;background:#fff!important;box-shadow:0 5px 16px rgba(16,38,75,.06)!important}
+#perfilClienteDetalle .profile-header-avatar{width:72px!important;height:72px!important;min-width:72px!important;max-width:72px!important;border:3px solid #d4af37!important;outline:1px solid #edf2f8!important;object-fit:cover!important}
+#perfilClienteDetalle .profile-header-details{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:8px!important;min-width:0!important;align-items:start!important}
+#perfilClienteDetalle .profile-header-name{grid-column:1/-1!important;margin:0!important;font-size:clamp(18px,5vw,24px)!important;line-height:1.16!important}
+#perfilClienteDetalle .profile-header-info{min-width:0!important;margin:0!important;padding:7px 8px!important;border:1px solid #e6edf5!important;border-radius:9px!important;background:#f8fafd!important;font-size:12px!important;line-height:1.4!important;overflow-wrap:anywhere!important}
+#perfilClienteDetalle .profile-header-info:nth-of-type(4){grid-column:1/-1!important}
+#perfilClienteDetalle .psc-risk-pill{grid-column:1/-1!important;justify-self:start!important;margin:2px 0 0!important;padding:8px 12px!important}
+#perfilClienteDetalle .psc-client-profile-actions{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:8px!important;padding:10px!important;margin:0 0 14px!important;border:1px solid #dce5f0!important;border-radius:14px!important;background:#fff!important}
+#perfilClienteDetalle .psc-client-profile-actions button{width:100%!important;min-width:0!important;min-height:46px!important;margin:0!important;padding:8px!important;border-radius:10px!important;font-size:12px!important;line-height:1.3!important;white-space:normal!important}
+#perfilClienteDetalle .psc-client-profile-actions button:last-child{grid-column:1/-1!important}
+#perfilClienteDetalle .psc-loan-feature{padding:12px!important;margin:0 0 14px!important;border:1px solid #dce5f0!important;border-radius:15px!important;background:#fff!important;box-shadow:0 5px 16px rgba(16,38,75,.06)!important}
+#perfilClienteDetalle .psc-loan-feature .loan-title-bar{display:flex!important;flex-wrap:wrap!important;align-items:center!important;justify-content:space-between!important;gap:8px!important;margin:-12px -12px 12px!important;padding:13px 12px!important;border-radius:14px 14px 0 0!important;font-size:17px!important}
+#perfilClienteDetalle .psc-loan-feature .loan-grid-table{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:8px!important;border:0!important;overflow:visible!important;background:transparent!important}
+#perfilClienteDetalle .psc-loan-feature .loan-grid-row{display:flex!important;flex-direction:column!important;justify-content:center!important;gap:5px!important;min-width:0!important;min-height:70px!important;padding:10px!important;border:1px solid #e3eaf3!important;border-radius:11px!important;background:#f8fafd!important}
+#perfilClienteDetalle .psc-loan-feature .loan-grid-label{font-size:10px!important;line-height:1.3!important}
+#perfilClienteDetalle .psc-loan-feature .loan-grid-val{font-size:clamp(13px,3.7vw,16px)!important;line-height:1.35!important;overflow-wrap:anywhere!important}
+#perfilClienteDetalle .psc-profile-actions.psc-loan-actions{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:8px!important;padding:10px!important;margin:0 0 14px!important;border:1px solid #dce5f0!important;border-radius:14px!important;background:#fff!important}
+#perfilClienteDetalle .psc-profile-actions.psc-loan-actions button{width:100%!important;min-width:0!important;min-height:50px!important;margin:0!important;padding:9px 7px!important;border-radius:10px!important;font-size:12px!important;line-height:1.3!important;white-space:normal!important}
+#perfilClienteDetalle .psc-profile-actions.psc-loan-actions .psc-action-wide{grid-column:1/-1!important}
+#perfilClienteDetalle .psc-payment-row{display:flex!important;flex-direction:column!important;gap:8px!important;padding:11px!important;margin:0 0 9px!important;border:1px solid #e3eaf3!important;border-radius:11px!important;background:#fff!important}
+#perfilClienteDetalle .psc-payment-main{display:flex!important;flex-wrap:wrap!important;align-items:center!important;justify-content:flex-start!important;gap:8px 12px!important;width:100%!important}
+#perfilClienteDetalle .psc-payment-meta{display:block!important;width:100%!important;min-width:0!important;overflow-wrap:anywhere!important}
+#perfilClienteDetalle .psc-payment-actions{display:flex!important;flex-wrap:wrap!important;gap:7px!important;width:100%!important}
+#perfilClienteDetalle .psc-payment-actions button{min-height:38px!important;margin:0!important}
+@media(min-width:768px){
+ #perfilClienteDetalle{padding:20px 24px 120px!important}
+ #perfilClienteDetalle .psc-client-summary{grid-template-columns:112px minmax(0,1fr)!important;gap:18px!important;padding:20px!important}
+ #perfilClienteDetalle .profile-header-avatar{width:104px!important;height:104px!important;min-width:104px!important;max-width:104px!important}
+ #perfilClienteDetalle .profile-header-details{grid-template-columns:repeat(3,minmax(0,1fr))!important}
+ #perfilClienteDetalle .profile-header-name,#perfilClienteDetalle .psc-risk-pill{grid-column:1/-1!important}
+ #perfilClienteDetalle .psc-loan-feature .loan-grid-table{grid-template-columns:repeat(3,minmax(0,1fr))!important}
+ #perfilClienteDetalle .psc-client-profile-actions{grid-template-columns:repeat(3,minmax(0,1fr))!important}
+ #perfilClienteDetalle .psc-client-profile-actions button:last-child{grid-column:auto!important}
+}
+@media(max-width:380px){
+ #perfilClienteDetalle .psc-client-summary{grid-template-columns:1fr!important}
+ #perfilClienteDetalle .profile-header-avatar{margin:0 auto!important}
+ #perfilClienteDetalle .profile-header-details{grid-template-columns:1fr!important}
+ #perfilClienteDetalle .profile-header-name{text-align:center!important}
+ #perfilClienteDetalle .psc-risk-pill{justify-self:center!important}
+ #perfilClienteDetalle .psc-client-profile-actions{grid-template-columns:1fr!important}
+ #perfilClienteDetalle .psc-client-profile-actions button:last-child{grid-column:auto!important}
+}
+</style>
+<script id="psc-profile-no-floating-apk-v8">
+(function(){
+ function perfilVisible(){
+  var p=document.getElementById('perfilClienteDetalle');
+  if(!p)return false;
+  var cs=getComputedStyle(p);
+  return cs.display!=='none'&&cs.visibility!=='hidden'&&p.getClientRects().length>0;
+ }
+ function ocultarDistribucion(){
+  if(!perfilVisible())return;
+  document.querySelectorAll('body *').forEach(function(el){
+   if(el.children.length>2)return;
+   var t=(el.innerText||el.textContent||'').replace(/\\s+/g,' ').trim();
+   if(!t||t.length>45||!/^📦?\\s*Distribuir APK$/i.test(t))return;
+   var node=el;
+   for(var i=0;i<5&&node.parentElement;i++){
+    if(getComputedStyle(node).position==='fixed'||getComputedStyle(node).position==='sticky')break;
+    node=node.parentElement;
+   }
+   var pos=getComputedStyle(node).position;
+   if(pos==='fixed'||pos==='sticky'){node.style.setProperty('display','none','important');node.setAttribute('aria-hidden','true');}
+  });
+  ['pscApkDistributionFab','pscDistribuirApkFab','distribuirApkFab'].forEach(function(id){
+   var el=document.getElementById(id);if(el){el.style.setProperty('display','none','important');el.setAttribute('aria-hidden','true');}
+  });
+ }
+ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',ocultarDistribucion);else ocultarDistribucion();
+ new MutationObserver(ocultarDistribucion).observe(document.documentElement,{childList:true,subtree:true,attributes:true,attributeFilter:['style','class']});
+ setInterval(ocultarDistribucion,700);
 })();
 </script>
 
