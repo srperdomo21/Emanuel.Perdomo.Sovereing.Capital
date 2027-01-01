@@ -20975,3 +20975,71 @@ body.psc-client-profile-active #perfilClienteDetalle{
  body.psc-client-profile-active #perfilClienteDetalle .psc-brand-meta{font-size:clamp(7px,2.2vw,10px)!important;overflow-wrap:anywhere!important}
 }
 </style>
+
+
+<style id="psc-mobile-fullscreen-layout-20261231">
+/* Lienzo móvil a pantalla completa: elimina el aspecto de página reducida dentro del teléfono. */
+@media screen and (max-width:767px){
+ html,body{
+  width:100%!important;min-width:0!important;max-width:100%!important;
+  margin:0!important;padding:0!important;overflow-x:hidden!important;
+  min-height:100dvh!important;
+ }
+ body{padding-bottom:calc(90px + env(safe-area-inset-bottom,0px))!important}
+ #appContainer.dashboard-layout,
+ body #appContainer{
+  display:block;width:100%!important;max-width:none!important;min-width:0!important;
+  margin:0!important;padding:0!important;position:relative!important;
+  left:auto!important;right:auto!important;transform:none!important;
+  border:0!important;border-radius:0!important;box-shadow:none!important;
+  overflow-x:clip!important;
+ }
+ #appContainer>.container,
+ #appContainer .container,
+ #seccionModuloPrincipal,
+ #appContainer #seccionModuloPrincipal,
+ #appContainer .tab-content,
+ #appContainer .tab-content.active{
+  box-sizing:border-box!important;width:100%!important;max-width:none!important;
+  min-width:0!important;margin-left:0!important;margin-right:0!important;
+ }
+ #appContainer .container{
+  padding:10px 12px!important;margin-top:0!important;margin-bottom:78px!important;
+ }
+ #seccionModuloPrincipal{padding:0!important}
+ #appContainer .tab-content{padding:10px 12px!important}
+ #appContainer .card,
+ #appContainer .client-card,
+ #appContainer .loan-card,
+ #appContainer .metric-card,
+ #appContainer .stat-card,
+ #appContainer .dashboard-card{
+  box-sizing:border-box!important;max-width:100%!important;min-width:0!important;
+ }
+ #appContainer>header{
+  box-sizing:border-box!important;width:100%!important;max-width:none!important;
+  margin:0!important;left:0!important;right:0!important;
+  border-left:0!important;border-right:0!important;border-radius:0 0 12px 12px!important;
+ }
+ #appContainer .form-row,
+ #appContainer .form-group,
+ #appContainer input,
+ #appContainer select,
+ #appContainer textarea{min-width:0!important;max-width:100%!important}
+ #appContainer img{max-width:100%;height:auto}
+ #appContainer .table-responsive,
+ #appContainer [style*="overflow-x:auto"]{
+  max-width:100%!important;-webkit-overflow-scrolling:touch;
+ }
+ #appContainer nav{
+  left:0!important;right:0!important;bottom:0!important;width:100%!important;
+  max-width:none!important;padding-bottom:env(safe-area-inset-bottom,0px)!important;
+ }
+}
+@media screen and (min-width:768px) and (max-width:1024px){
+ #appContainer.dashboard-layout,#seccionModuloPrincipal{
+  width:100%!important;max-width:100%!important;margin-inline:0!important;
+ }
+ #appContainer .container{width:100%!important;max-width:100%!important}
+}
+</style>
