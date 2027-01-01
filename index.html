@@ -21664,3 +21664,56 @@ html,body{max-width:100%;overflow-x:hidden}
  }
 }
 </style>
+
+<style id="psc-profile-grid-flatten-fix-20270101">
+@media screen and (max-width:767px){
+ /* Aplana el wrapper para que dirección y alertas ocupen todo el ancho de la tarjeta. */
+ #perfilClienteDetalle .psc-client-summary{
+  display:grid!important;grid-template-columns:64px minmax(0,1fr)!important;
+  grid-template-rows:auto auto auto auto auto!important;
+  align-items:center!important;column-gap:12px!important;row-gap:8px!important;
+ }
+ #perfilClienteDetalle .psc-client-summary>.profile-header-details{display:contents!important}
+ #perfilClienteDetalle .psc-client-summary>.profile-header-avatar{
+  grid-column:1!important;grid-row:1!important;align-self:center!important;
+ }
+ #perfilClienteDetalle .psc-client-summary .profile-header-name{
+  grid-column:2!important;grid-row:1!important;align-self:center!important;
+  min-width:0!important;text-align:left!important;
+ }
+ #perfilClienteDetalle .psc-client-summary .profile-header-info:nth-of-type(2){
+  grid-column:1!important;grid-row:2!important;
+ }
+ #perfilClienteDetalle .psc-client-summary .profile-header-info:nth-of-type(3){
+  grid-column:2!important;grid-row:2!important;
+ }
+ #perfilClienteDetalle .psc-client-summary .profile-header-info:nth-of-type(4){
+  grid-column:1/-1!important;grid-row:3!important;
+ }
+ #perfilClienteDetalle .psc-client-summary .psc-risk-pill{
+  grid-column:1/-1!important;grid-row:4!important;
+ }
+ #perfilClienteDetalle .psc-client-summary .psc-risk-factors{
+  grid-column:1/-1!important;grid-row:5!important;
+ }
+}
+@media screen and (max-width:390px){
+ #perfilClienteDetalle .psc-client-summary{
+  grid-template-columns:repeat(2,minmax(0,1fr))!important;
+  grid-template-rows:auto auto auto auto auto!important;
+  column-gap:8px!important;padding:10px!important;
+ }
+ #perfilClienteDetalle .psc-client-summary>.profile-header-avatar{
+  width:56px!important;height:56px!important;min-width:56px!important;max-width:56px!important;
+  grid-column:1!important;grid-row:1!important;justify-self:center!important;
+ }
+ #perfilClienteDetalle .psc-client-summary .profile-header-name{
+  grid-column:2!important;grid-row:1!important;
+ }
+ #perfilClienteDetalle .psc-client-summary .profile-header-info:nth-of-type(2){grid-column:1!important;grid-row:2!important}
+ #perfilClienteDetalle .psc-client-summary .profile-header-info:nth-of-type(3){grid-column:2!important;grid-row:2!important}
+ #perfilClienteDetalle .psc-client-summary .profile-header-info:nth-of-type(4){grid-column:1/-1!important;grid-row:3!important}
+ #perfilClienteDetalle .psc-client-summary .psc-risk-pill{grid-column:1/-1!important;grid-row:4!important}
+ #perfilClienteDetalle .psc-client-summary .psc-risk-factors{grid-column:1/-1!important;grid-row:5!important}
+}
+</style>
