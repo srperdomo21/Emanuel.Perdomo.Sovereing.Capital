@@ -9248,8 +9248,8 @@ window.limpiarFirma = limpiarFirma;
         avatarPerfilHtml +
         '<div class="profile-header-details">' +
           '<div class="profile-header-name">' + escaparTextoCliente(cliente.nombre || '') + apodoHeader + '</div>' +
-          '<div class="profile-header-info">🪪 <span>Cédula:</span> ' + escaparTextoCliente(cliente.cedula || 'N/D') + '</div>' +
-          '<div class="profile-header-info">☎ <span>Teléfono:</span> ' + escaparTextoCliente(cliente.telefono || 'N/D') + '</div>' +
+          '<div class="profile-header-info psc-profile-id">🪪 <span>Cédula:</span> <b class="psc-profile-data-value">' + escaparTextoCliente(cliente.cedula || 'N/D') + '</b></div>' +
+          '<div class="profile-header-info psc-profile-phone">☎ <span>Teléfono:</span> <b class="psc-profile-data-value">' + escaparTextoCliente(cliente.telefono || 'N/D') + '</b></div>' +
           '<div class="profile-header-info">📍 <span>Dirección:</span> ' + escaparTextoCliente(cliente.direccion || [cliente.calle,cliente.sector,cliente.ciudad,cliente.provincia].filter(Boolean).join(', ') || 'N/D') + '</div>' +
           (function(){
             var r = calcularRiesgoCliente(cliente.id);
@@ -21903,5 +21903,202 @@ html,body{max-width:100%;overflow-x:hidden}
  #perfilClienteDetalle .psc-client-summary .profile-header-info:nth-of-type(3){grid-column:2!important;grid-row:2!important}
  #perfilClienteDetalle .psc-client-summary .profile-header-info:nth-of-type(2),
  #perfilClienteDetalle .psc-client-summary .profile-header-info:nth-of-type(3){font-size:9px!important;padding:6px 4px!important}
+}
+</style>
+
+
+<style id="psc-xiaomi-profile-complete-layout-20270101">
+/* Corrección consolidada Android WebView: cabecera y ficha cliente. */
+@media screen and (max-width:767px){
+ html,body{width:100%!important;max-width:100%!important;margin:0!important;overflow-x:hidden!important}
+ #appContainer{width:100%!important;max-width:100%!important;margin-top:0!important;padding-top:0!important;min-height:0!important;box-sizing:border-box!important}
+ #pscNewYearBanner{
+  width:100%!important;max-width:100%!important;min-height:0!important;height:auto!important;
+  margin:0!important;padding:7px 6px!important;box-sizing:border-box!important;
+  display:flex!important;align-items:center!important;justify-content:space-between!important;
+  gap:5px!important;overflow:hidden!important;
+ }
+ #pscNewYearBanner .psc-ny-side{flex:0 0 auto!important;font-size:clamp(12px,3.6vw,19px)!important}
+ #pscNewYearBanner .psc-ny-copy{flex:1 1 auto!important;min-width:0!important;max-width:none!important}
+ #pscNewYearBanner strong{font-size:clamp(12px,3.7vw,17px)!important;line-height:1.15!important;white-space:normal!important}
+ #pscNewYearBanner small{font-size:clamp(9px,2.55vw,11px)!important;line-height:1.2!important;white-space:normal!important;overflow-wrap:anywhere!important}
+ body.psc-season-anonuevo #appContainer>header{
+  display:flex!important;align-items:center!important;gap:8px!important;
+  width:100%!important;max-width:100%!important;min-width:0!important;
+  min-height:0!important;height:auto!important;margin:0!important;
+  padding:10px 12px!important;box-sizing:border-box!important;overflow:hidden!important;
+ }
+ body.psc-season-anonuevo #appContainer>header>*{flex-shrink:0!important;min-width:0!important}
+ body.psc-season-anonuevo #appContainer>header #headerLogoImg{
+  width:38px!important;height:38px!important;max-width:38px!important;flex:0 0 38px!important;
+ }
+ body.psc-season-anonuevo #appContainer>header h1{
+  flex:1 1 auto!important;min-width:0!important;max-width:none!important;
+  font-size:clamp(.85rem,3.8vw,1.05rem)!important;line-height:1.15!important;
+  white-space:normal!important;overflow-wrap:anywhere!important;
+ }
+ #perfilClienteDetalle{
+  display:block!important;width:100%!important;max-width:100%!important;min-width:0!important;
+  margin:0!important;padding:0 12px calc(104px + env(safe-area-inset-bottom,0px))!important;
+  box-sizing:border-box!important;overflow-x:hidden!important;
+ }
+ #perfilClienteDetalle>.psc-profile-brand{
+  position:relative!important;display:flex!important;align-items:center!important;
+  justify-content:space-between!important;gap:6px!important;
+  width:calc(100% + 24px)!important;max-width:none!important;min-width:0!important;
+  margin:0 -12px 10px!important;padding:9px 8px!important;box-sizing:border-box!important;
+  overflow:hidden!important;border-radius:0 0 13px 13px!important;
+ }
+ #perfilClienteDetalle .psc-brand-back,
+ #perfilClienteDetalle .psc-brand-menu,
+ #perfilClienteDetalle .psc-brand-icon{
+  display:flex!important;align-items:center!important;justify-content:center!important;
+  flex:0 0 29px!important;width:29px!important;min-width:29px!important;
+  height:36px!important;margin:0!important;padding:0!important;font-size:18px!important;
+ }
+ #perfilClienteDetalle .psc-brand-mark{
+  display:block!important;flex:0 0 42px!important;width:42px!important;
+  height:42px!important;min-width:42px!important;max-width:42px!important;
+  margin:0!important;border-radius:50%!important;object-fit:contain!important;
+ }
+ #perfilClienteDetalle .psc-brand-copy{
+  display:block!important;flex:1 1 auto!important;min-width:0!important;
+  max-width:none!important;margin:0!important;padding:0!important;overflow:hidden!important;
+ }
+ #perfilClienteDetalle .psc-brand-title{
+  font-size:clamp(14px,4vw,18px)!important;line-height:1.05!important;
+  white-space:nowrap!important;overflow:visible!important;text-overflow:clip!important;
+ }
+ #perfilClienteDetalle .psc-brand-sub{
+  font-size:clamp(10px,2.9vw,13px)!important;line-height:1.12!important;
+  white-space:nowrap!important;overflow:visible!important;text-overflow:clip!important;
+ }
+ #perfilClienteDetalle .psc-brand-meta{
+  font-size:clamp(8px,2.35vw,10px)!important;line-height:1.15!important;
+  white-space:normal!important;overflow-wrap:anywhere!important;margin-top:3px!important;
+ }
+ #perfilClienteDetalle .psc-client-profile-heading{
+  display:flex!important;align-items:center!important;justify-content:space-between!important;
+  gap:8px!important;width:100%!important;max-width:100%!important;min-width:0!important;
+  margin:0 0 10px!important;padding:8px 0!important;box-sizing:border-box!important;
+ }
+ #perfilClienteDetalle .psc-client-profile-heading .psc-profile-section-title{
+  display:block!important;flex:1 1 auto!important;min-width:0!important;max-width:none!important;
+  margin:0!important;padding:10px 5px!important;border-radius:9px!important;
+  font-size:clamp(13px,3.8vw,17px)!important;line-height:1.15!important;
+  white-space:nowrap!important;overflow:hidden!important;text-overflow:clip!important;
+ }
+ #perfilClienteDetalle .psc-client-profile-heading>button{
+  display:inline-flex!important;align-items:center!important;justify-content:center!important;
+  flex:0 0 auto!important;flex-shrink:0!important;min-height:39px!important;
+  margin:0!important;padding:7px 10px!important;white-space:nowrap!important;font-size:12px!important;
+ }
+ #perfilClienteDetalle .psc-client-summary{
+  display:grid!important;grid-template-columns:68px minmax(0,1fr)!important;
+  grid-template-rows:auto auto auto auto!important;align-items:center!important;
+  column-gap:12px!important;row-gap:10px!important;width:100%!important;
+  max-width:100%!important;min-width:0!important;margin:0 0 13px!important;
+  padding:12px!important;box-sizing:border-box!important;overflow:hidden!important;
+ }
+ #perfilClienteDetalle .psc-client-summary>.profile-header-details{display:contents!important}
+ #perfilClienteDetalle .psc-client-summary>.profile-header-avatar{
+  position:static!important;inset:auto!important;float:none!important;transform:none!important;
+  display:flex!important;align-items:center!important;justify-content:center!important;
+  grid-column:1!important;grid-row:1!important;align-self:center!important;justify-self:center!important;
+  width:68px!important;height:68px!important;min-width:68px!important;max-width:68px!important;
+  flex:0 0 68px!important;margin:0!important;border-radius:50%!important;
+  overflow:hidden!important;object-fit:cover!important;
+ }
+ #perfilClienteDetalle .psc-client-summary .profile-header-name{
+  position:static!important;float:none!important;grid-column:2!important;grid-row:1!important;
+  display:block!important;width:100%!important;min-width:0!important;margin:0!important;padding:0!important;
+  text-align:left!important;font-size:clamp(14px,4vw,18px)!important;line-height:1.2!important;
+  white-space:normal!important;overflow-wrap:anywhere!important;word-break:normal!important;
+ }
+ #perfilClienteDetalle .psc-client-summary .profile-header-name span{
+  display:inline!important;font-size:.82em!important;white-space:normal!important;overflow-wrap:anywhere!important;
+ }
+ #perfilClienteDetalle .psc-client-summary .psc-profile-id{
+  grid-column:1!important;grid-row:2!important;
+ }
+ #perfilClienteDetalle .psc-client-summary .psc-profile-phone{
+  grid-column:2!important;grid-row:2!important;
+ }
+ #perfilClienteDetalle .psc-client-summary .psc-profile-id,
+ #perfilClienteDetalle .psc-client-summary .psc-profile-phone{
+  display:flex!important;flex-direction:column!important;align-items:flex-start!important;
+  justify-content:center!important;gap:3px!important;width:100%!important;max-width:100%!important;
+  min-width:0!important;min-height:47px!important;margin:0!important;padding:7px 6px!important;
+  box-sizing:border-box!important;border:1px solid #d5deea!important;border-radius:9px!important;
+  background:#f4f7fb!important;overflow:hidden!important;white-space:normal!important;
+  font-size:clamp(10px,2.8vw,12px)!important;line-height:1.15!important;
+ }
+ #perfilClienteDetalle .psc-client-summary .psc-profile-id>span,
+ #perfilClienteDetalle .psc-client-summary .psc-profile-phone>span{
+  display:block!important;flex:0 0 auto!important;white-space:nowrap!important;
+  font-weight:700!important;font-size:inherit!important;
+ }
+ #perfilClienteDetalle .psc-client-summary .psc-profile-data-value{
+  display:block!important;width:100%!important;min-width:0!important;
+  font-size:clamp(10px,2.8vw,12px)!important;font-weight:700!important;
+  font-variant-numeric:tabular-nums!important;letter-spacing:-.2px!important;
+  white-space:nowrap!important;overflow:visible!important;text-overflow:clip!important;
+ }
+ #perfilClienteDetalle .psc-client-summary .profile-header-info:nth-of-type(4){
+  position:static!important;float:none!important;grid-column:1/-1!important;grid-row:3!important;
+  display:block!important;width:100%!important;max-width:100%!important;min-width:0!important;
+  margin:0!important;padding:10px!important;box-sizing:border-box!important;
+  white-space:pre-line!important;overflow-wrap:anywhere!important;word-break:normal!important;
+  line-height:1.35!important;
+ }
+ #perfilClienteDetalle .psc-client-summary .psc-risk-pill{
+  grid-column:1/-1!important;grid-row:4!important;justify-self:start!important;
+  display:inline-flex!important;flex-wrap:wrap!important;max-width:100%!important;
+  margin:0!important;box-sizing:border-box!important;
+ }
+ #perfilClienteDetalle .psc-client-summary .psc-risk-factors{
+  grid-column:1/-1!important;display:flex!important;flex-direction:column!important;
+  align-items:stretch!important;gap:8px!important;width:100%!important;min-width:0!important;
+ }
+ #perfilClienteDetalle .psc-client-summary .psc-risk-factor{
+  display:flex!important;width:fit-content!important;max-width:100%!important;
+  white-space:normal!important;overflow-wrap:anywhere!important;box-sizing:border-box!important;
+ }
+ #perfilClienteDetalle .psc-client-profile-actions{
+  display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;
+  gap:10px!important;width:100%!important;max-width:100%!important;
+  margin:12px 0 18px!important;padding:10px 132px 10px 10px!important;
+  box-sizing:border-box!important;overflow:hidden!important;
+ }
+ #perfilClienteDetalle .psc-client-profile-actions>button{
+  display:flex!important;align-items:center!important;justify-content:center!important;
+  width:100%!important;min-width:0!important;min-height:44px!important;
+  margin:0!important;padding:8px 5px!important;box-sizing:border-box!important;
+  white-space:normal!important;overflow-wrap:anywhere!important;font-size:12px!important;line-height:1.2!important;
+ }
+ #perfilClienteDetalle .psc-client-profile-actions>button:nth-child(3){
+  grid-column:1/-1!important;width:100%!important;
+ }
+ /* El botón flotante permanece fijo; el espacio reservado evita cubrir texto o acciones. */
+ #btnDistribuirAPK,.btn-distribuir-apk,#distribuirAPKBtn{
+  position:fixed!important;right:16px!important;bottom:20px!important;z-index:40!important;
+  max-width:calc(100% - 32px)!important;
+ }
+}
+@media screen and (max-width:380px){
+ #perfilClienteDetalle .psc-profile-brand{gap:4px!important;padding-left:5px!important;padding-right:5px!important}
+ #perfilClienteDetalle .psc-brand-back,#perfilClienteDetalle .psc-brand-menu,#perfilClienteDetalle .psc-brand-icon{
+  flex-basis:27px!important;width:27px!important;min-width:27px!important;
+ }
+ #perfilClienteDetalle .psc-brand-mark{flex-basis:36px!important;width:36px!important;height:36px!important;min-width:36px!important}
+ #perfilClienteDetalle .psc-brand-sub{font-size:10px!important}
+ #perfilClienteDetalle .psc-client-profile-heading .psc-profile-section-title{font-size:12px!important}
+ #perfilClienteDetalle .psc-client-profile-heading>button{padding:6px 8px!important;font-size:11px!important}
+ #perfilClienteDetalle .psc-client-summary{grid-template-columns:64px minmax(0,1fr)!important;column-gap:8px!important;padding:9px!important}
+ #perfilClienteDetalle .psc-client-summary>.profile-header-avatar{width:64px!important;height:64px!important;min-width:64px!important;max-width:64px!important}
+ #perfilClienteDetalle .psc-client-summary .psc-profile-id,
+ #perfilClienteDetalle .psc-client-summary .psc-profile-phone{padding:6px 4px!important;font-size:9.5px!important}
+ #perfilClienteDetalle .psc-client-summary .psc-profile-data-value{font-size:10px!important;letter-spacing:-.35px!important}
+ #perfilClienteDetalle .psc-client-profile-actions{padding-right:112px!important}
 }
 </style>
