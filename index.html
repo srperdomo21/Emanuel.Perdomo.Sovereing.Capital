@@ -20383,6 +20383,38 @@ body.psc-login-active #pscApkDistributionFab {
  #perfilClienteDetalle .psc-brand-icon{width:30px!important;height:30px!important;min-width:30px!important;font-size:18px!important}
 }
 </style>
+
+<style id="psc-newyear-theme-2027">
+/* Decoración de Año Nuevo: solo dentro del sistema, nunca en el inicio de sesión. */
+body.psc-season-anonuevo #appContainer{position:relative;isolation:isolate;background-image:radial-gradient(ellipse at 0 0,rgba(212,175,55,.13),transparent 38%),radial-gradient(ellipse at 100% 8%,rgba(45,100,180,.10),transparent 40%)}
+#pscNewYearBanner{display:none;position:relative;z-index:2;box-sizing:border-box;width:100%;min-height:58px;margin:0 0 12px;padding:10px 14px;overflow:hidden;align-items:center;justify-content:center;gap:clamp(8px,2vw,18px);text-align:center;color:#fff;background:linear-gradient(105deg,#071b3b,#123d70 48%,#071b3b);border-bottom:3px solid #d4af37;box-shadow:0 4px 13px rgba(4,18,42,.18);font-family:inherit}
+body.psc-season-anonuevo #pscNewYearBanner{display:flex}
+#pscNewYearBanner:before{content:"";position:absolute;inset:0;pointer-events:none;opacity:.75;background:radial-gradient(circle at 9% 20%,#f8dc82 0 2px,transparent 3px),radial-gradient(circle at 22% 75%,#fff 0 1px,transparent 2px),radial-gradient(circle at 78% 22%,#f8dc82 0 2px,transparent 3px),radial-gradient(circle at 91% 70%,#fff 0 1px,transparent 2px)}
+#pscNewYearBanner .psc-ny-side{position:relative;font-size:clamp(19px,4vw,27px);white-space:nowrap;animation:pscNyTwinkle 1.8s ease-in-out infinite alternate}
+#pscNewYearBanner .psc-ny-copy{position:relative;min-width:0}
+#pscNewYearBanner strong{display:block;font-size:clamp(13px,3.5vw,18px);font-weight:900;letter-spacing:.8px;color:#f5d779;text-shadow:0 2px 5px #0008}
+#pscNewYearBanner small{display:block;margin-top:2px;font-size:clamp(9px,2.5vw,11px);font-weight:650;letter-spacing:.35px;color:#fff}
+body.psc-season-anonuevo #appContainer .card{border-top:2px solid rgba(212,175,55,.72);box-shadow:0 4px 14px rgba(16,43,82,.07),0 1px 4px rgba(212,175,55,.10)}
+@keyframes pscNyTwinkle{from{opacity:.72;transform:scale(.94)}to{opacity:1;transform:scale(1.06);filter:drop-shadow(0 0 7px #f5d779)}}
+@media(max-width:420px){#pscNewYearBanner{min-height:49px;padding:8px 6px;gap:6px}#pscNewYearBanner .psc-ny-side{font-size:18px}#pscNewYearBanner strong{letter-spacing:.25px}}
+@media(prefers-reduced-motion:reduce){#pscNewYearBanner .psc-ny-side{animation:none}}
+@media print{#pscNewYearBanner{display:none!important}}
+</style>
+<script id="psc-newyear-banner-2027">
+(function(){
+ function mount(){
+  var app=document.getElementById('appContainer');
+  if(!app||document.getElementById('pscNewYearBanner'))return;
+  var bar=document.createElement('div');
+  bar.id='pscNewYearBanner';
+  bar.setAttribute('aria-label','Decoración de Año Nuevo 2027');
+  bar.innerHTML='<span class="psc-ny-side" aria-hidden="true">🎆 ✨</span><span class="psc-ny-copy"><strong>¡FELIZ AÑO NUEVO 2027!</strong><small>PERDOMO SOVEREIGN CAPITAL · NUEVOS LOGROS, NUEVAS OPORTUNIDADES</small></span><span class="psc-ny-side" aria-hidden="true">✨ 🎇</span>';
+  app.insertBefore(bar,app.firstChild);
+ }
+ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',mount);else mount();
+})();
+</script>
+
 </body>
 </html>
 
