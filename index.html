@@ -22102,3 +22102,16 @@ html,body{max-width:100%;overflow-x:hidden}
  #perfilClienteDetalle .psc-client-profile-actions{padding-right:112px!important}
 }
 </style>
+
+<style id="psc-xiaomi-profile-actions-scroll-space-20270101">
+@media screen and (max-width:767px){
+ #perfilClienteDetalle{padding-bottom:calc(120px + env(safe-area-inset-bottom,0px))!important}
+ #perfilClienteDetalle .psc-client-profile-actions{
+  grid-template-columns:repeat(2,minmax(0,1fr))!important;
+  padding:10px!important;margin-bottom:18px!important;
+ }
+ #perfilClienteDetalle .psc-client-profile-actions>button:nth-child(3){
+  grid-column:1/-1!important;width:100%!important;
+ }
+}
+</style>
