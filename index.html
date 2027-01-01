@@ -22265,3 +22265,57 @@ html,body{max-width:100%;overflow-x:hidden}
   background-image:none!important;
 }
 </style>
+
+
+<style id="psc-profile-background-hard-stop-20270101">
+/* Fondo sólido real: bloquea imágenes, capas y pseudo-elementos decorativos
+   detrás de la ficha del cliente y de cada préstamo en Android WebView. */
+#perfilClienteDetalle{
+  position:relative!important;
+  isolation:isolate!important;
+  z-index:1!important;
+  background:#f3f6fa!important;
+  background-image:none!important;
+  background-blend-mode:normal!important;
+}
+#perfilClienteDetalle::before,
+#perfilClienteDetalle::after{
+  content:none!important;
+  display:none!important;
+  background:none!important;
+  background-image:none!important;
+}
+#perfilClienteDetalle .psc-client-summary,
+#perfilClienteDetalle .psc-client-profile-actions,
+#perfilClienteDetalle .psc-loan-feature,
+#perfilClienteDetalle .psc-paid-loan,
+#perfilClienteDetalle .psc-loan-summary-grid,
+#perfilClienteDetalle .loan-grid-table,
+#perfilClienteDetalle .loan-grid-row,
+#perfilClienteDetalle .loan-card,
+#perfilClienteDetalle .loan-detail-card,
+#perfilClienteDetalle .psc-profile-section-title{
+  position:relative!important;
+  isolation:isolate!important;
+  background-color:#fff!important;
+  background-image:none!important;
+  background-blend-mode:normal!important;
+  opacity:1!important;
+}
+#perfilClienteDetalle .psc-loan-feature::before,
+#perfilClienteDetalle .psc-loan-feature::after,
+#perfilClienteDetalle .psc-client-summary::before,
+#perfilClienteDetalle .psc-client-summary::after,
+#perfilClienteDetalle .psc-loan-feature *,
+#perfilClienteDetalle .psc-client-summary *{
+  background-image:none!important;
+  background-blend-mode:normal!important;
+}
+#perfilClienteDetalle .psc-loan-feature .loan-title-bar{
+  background-color:#fff!important;
+  background-image:none!important;
+}
+#perfilClienteDetalle .psc-loan-feature .loan-grid-table{background-color:#fff!important}
+#perfilClienteDetalle .psc-loan-feature .loan-grid-row{background-color:#f7f9fc!important}
+#perfilClienteDetalle .psc-profile-brand{background-image:none!important}
+</style>
