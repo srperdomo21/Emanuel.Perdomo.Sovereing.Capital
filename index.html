@@ -22234,3 +22234,34 @@ html,body{max-width:100%;overflow-x:hidden}
  }
 }
 </style>
+
+
+<style id="psc-profile-loan-opaque-background-fix-20270101">
+/* Evita que el fondo decorativo de la pantalla principal se transparente detrás
+   de Información del Cliente y de los paneles de cada préstamo. */
+#appContainer #perfilClienteDetalle{
+  background-color:#f3f6fa!important;
+  background-image:none!important;
+  background-blend-mode:normal!important;
+}
+#appContainer #perfilClienteDetalle .psc-client-summary,
+#appContainer #perfilClienteDetalle .psc-client-profile-actions,
+#appContainer #perfilClienteDetalle .psc-profile-section-title,
+#appContainer #perfilClienteDetalle .psc-loan-summary-grid,
+#appContainer #perfilClienteDetalle .psc-loan-feature,
+#appContainer #perfilClienteDetalle .psc-profile-actions.psc-loan-actions,
+#appContainer #perfilClienteDetalle .psc-loan-card,
+#appContainer #perfilClienteDetalle .loan-card,
+#appContainer #perfilClienteDetalle .loan-detail-card{
+  background-color:#fff!important;
+  background-image:none!important;
+  background-blend-mode:normal!important;
+}
+#appContainer #perfilClienteDetalle .psc-loan-summary-grid>.loan-grid-row{
+  background-color:#f7f9fc!important;
+  background-image:none!important;
+}
+#appContainer #perfilClienteDetalle .psc-profile-brand{
+  background-image:none!important;
+}
+</style>
