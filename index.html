@@ -21843,3 +21843,89 @@ header.no-print h1{
 }
 </style>
 
+
+
+<style id="psc-menu-drawer-layout-v6">
+/* Cajón lateral estable: separado del contenido, sin cubrir encabezados ni recortar controles. */
+#sidebarOverlay{
+ position:fixed!important;inset:0!important;width:100%!important;height:100%!important;
+ background:rgba(15,28,45,.30)!important;z-index:1990!important;
+}
+#sidebarMenu{
+ position:fixed!important;top:0!important;left:0!important;bottom:0!important;
+ width:min(320px,84vw)!important;max-width:84vw!important;
+ height:100vh!important;height:100dvh!important;max-height:100dvh!important;
+ padding:0!important;margin:0!important;display:flex!important;flex-direction:column!important;
+ overflow:hidden!important;z-index:2000!important;
+ transform:translateX(-105%)!important;visibility:hidden!important;
+ transition:transform .24s ease,visibility .24s ease!important;
+ box-sizing:border-box!important;border-right:1px solid #d8e0e9!important;
+}
+#sidebarMenu.open{
+ left:0!important;transform:translateX(0)!important;visibility:visible!important;
+}
+#sidebarMenu .sidebar-header{
+ flex:0 0 auto!important;min-height:68px!important;padding:13px 14px!important;
+ display:flex!important;align-items:center!important;gap:10px!important;
+}
+#sidebarMenu .sidebar-header h3{
+ flex:1 1 auto!important;min-width:0!important;margin:0!important;
+ font-size:clamp(16px,4.2vw,20px)!important;line-height:1.2!important;
+ white-space:normal!important;overflow-wrap:anywhere!important;
+}
+#sidebarMenu .sidebar-content{
+ display:flex!important;flex:1 1 auto!important;min-height:0!important;
+ height:auto!important;max-height:none!important;width:100%!important;
+ padding:11px 10px calc(18px + env(safe-area-inset-bottom))!important;
+ gap:9px!important;overflow-y:auto!important;overflow-x:hidden!important;
+ -webkit-overflow-scrolling:touch!important;overscroll-behavior-y:contain!important;
+}
+#sidebarMenu .psc-menu-section{
+ display:block!important;flex:0 0 auto!important;width:100%!important;
+ min-width:0!important;height:auto!important;overflow:hidden!important;
+ border-radius:11px!important;
+}
+#sidebarMenu .psc-menu-section>summary{
+ display:flex!important;align-items:center!important;justify-content:space-between!important;
+ gap:9px!important;width:100%!important;min-height:48px!important;
+ padding:12px 11px!important;box-sizing:border-box!important;
+ white-space:normal!important;line-height:1.25!important;
+}
+#sidebarMenu .psc-menu-section>summary span:first-child{
+ flex:1 1 auto!important;min-width:0!important;white-space:normal!important;
+ overflow-wrap:anywhere!important;
+}
+#sidebarMenu .psc-menu-section>summary .psc-menu-chevron{flex:0 0 20px!important}
+#sidebarMenu .psc-menu-section-items{
+ display:flex!important;flex-direction:column!important;align-items:stretch!important;
+ width:100%!important;min-width:0!important;height:auto!important;max-height:none!important;
+ padding:8px!important;gap:7px!important;overflow:visible!important;
+}
+#sidebarMenu .psc-menu-section-items>.sidebar-btn{
+ display:flex!important;flex:0 0 auto!important;align-items:center!important;
+ justify-content:flex-start!important;gap:8px!important;
+ width:100%!important;min-width:0!important;min-height:46px!important;
+ height:auto!important;max-height:none!important;padding:11px 10px!important;
+ margin:0!important;box-sizing:border-box!important;
+ white-space:normal!important;overflow:visible!important;
+ text-overflow:clip!important;line-height:1.35!important;
+ overflow-wrap:anywhere!important;word-break:normal!important;
+}
+#sidebarMenu .psc-menu-section-items>.sidebar-btn span:not(.psc-request-badge){
+ flex:1 1 auto!important;min-width:0!important;white-space:normal!important;
+ overflow-wrap:anywhere!important;
+}
+#sidebarMenu .psc-menu-section-items>.sidebar-btn .psc-request-badge{
+ flex:0 0 auto!important;margin-left:auto!important;
+}
+#sidebarMenu .psc-menu-section-items>.sidebar-btn:active{transform:none!important}
+@media(max-width:480px){
+ #sidebarMenu{width:min(310px,86vw)!important;max-width:86vw!important}
+ #sidebarMenu .sidebar-header{min-height:64px!important;padding:11px 12px!important}
+ #sidebarMenu .sidebar-content{padding:9px 8px calc(16px + env(safe-area-inset-bottom))!important}
+ #sidebarMenu .psc-menu-section-items>.sidebar-btn{font-size:13px!important;padding:11px 9px!important}
+}
+@supports not (height:100dvh){
+ #sidebarMenu{height:100vh!important;max-height:100vh!important}
+}
+</style>
