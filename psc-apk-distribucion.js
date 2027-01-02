@@ -17,9 +17,9 @@ async function start(){
  const staleFab=document.getElementById('pscApkDistributionFab');if(staleFab)staleFab.remove();
  const fab=el('button',{type:'button',id:'pscApkDistributionFab','aria-label':'Distribución de APK',class:'sidebar-btn'},'📦 Distribuir APK');
  fab.style.cssText='display:block!important;position:static!important;inset:auto!important;float:none!important;width:100%;box-sizing:border-box;margin:8px 0;background:#102b52;color:#fff;border:1px solid #d4af37;border-radius:10px;padding:12px 15px;font-weight:800;text-align:left;cursor:pointer;box-shadow:none';
- const sidebarContent=document.querySelector('#sidebarMenu .sidebar-content');
- if(!sidebarContent)return;
- sidebarContent.appendChild(fab);
+ const distributionItems=document.getElementById('pscDistributionMenuItems');
+ if(!distributionItems)return;
+ distributionItems.appendChild(fab);
  const panel=el('section',{role:'dialog','aria-modal':'true','aria-label':'Distribución privada de aplicaciones'});
  panel.style.cssText='display:none;position:fixed;inset:5% 3%;z-index:99999;background:#fff;color:#172033;border:2px solid #c6a34a;border-radius:16px;padding:18px;overflow:auto;box-shadow:0 12px 50px #0008;font:14px Arial,sans-serif;max-width:620px;margin:auto;max-height:90vh';
  const title=el('h2',{},'Distribución privada de APK');title.style.cssText='margin:0 0 8px;font-size:21px';
