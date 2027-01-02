@@ -2224,7 +2224,7 @@ body.psc-season-navidad #modalMiniContrato .ticket-brand-logo{border:2px solid #
 
 
 <!-- ENCABEZADO CON MENÚ DE AJUSTES -->
-<header class="no-print" style="padding: 4px 8px; display: flex; justify-content: space-between; align-items: center; height: 50px; background: linear-gradient(135deg, var(--primary) 0%, var(--primary-dark) 100%) !important;">
+<header id="pscMainHeader" class="no-print" style="padding: 4px 8px; display: flex; justify-content: space-between; align-items: center; height: 50px; background: linear-gradient(135deg, var(--primary) 0%, var(--primary-dark) 100%) !important;">
   
   <!-- Lado Izquierdo: Menú y Nombre -->
   <div style="display: flex; align-items: center; gap: 8px; flex: 1; min-width: 0;">
@@ -21402,6 +21402,110 @@ body.psc-client-profile-active #perfilClienteDetalle .psc-profile-brand{
 @media(max-width:480px){
   #appContainer header.no-print{height:58px!important;min-height:58px!important;padding-right:58px!important}
   #appContainer header.no-print #pscHeaderSettingsWrap{right:9px!important}
+}
+</style>
+
+
+
+<style id="psc-header-grid-gear-20270101">
+/* Estructura de cabecera en dos columnas: contenido y tuerca. Sin posicionamiento flotante. */
+#appContainer header.no-print#pscMainHeader,
+#appContainer > header.no-print{
+  display:grid!important;
+  grid-template-columns:minmax(0,1fr) 42px!important;
+  grid-template-rows:58px!important;
+  align-items:center!important;
+  justify-content:stretch!important;
+  column-gap:8px!important;
+  width:100%!important;
+  height:58px!important;
+  min-height:58px!important;
+  max-height:58px!important;
+  padding:6px 10px!important;
+  box-sizing:border-box!important;
+  position:relative!important;
+  overflow:visible!important;
+}
+#appContainer header.no-print > div:first-child{
+  grid-column:1!important;
+  grid-row:1!important;
+  display:flex!important;
+  flex-direction:row!important;
+  flex-wrap:nowrap!important;
+  align-items:center!important;
+  justify-content:flex-start!important;
+  width:100%!important;
+  height:100%!important;
+  min-width:0!important;
+  margin:0!important;
+  padding:0!important;
+  overflow:hidden!important;
+}
+#appContainer header.no-print > div:first-child > button{
+  display:flex!important;
+  flex:0 0 40px!important;
+  align-items:center!important;
+  justify-content:center!important;
+  width:40px!important;
+  min-width:40px!important;
+  height:40px!important;
+  margin:0!important;
+}
+#appContainer header.no-print > div:first-child > h1{
+  display:flex!important;
+  flex:1 1 auto!important;
+  align-items:center!important;
+  min-width:0!important;
+  width:100%!important;
+  max-width:100%!important;
+  margin:0!important;
+  overflow:hidden!important;
+  white-space:nowrap!important;
+  text-overflow:ellipsis!important;
+}
+#appContainer header.no-print #pscHeaderSettingsWrap{
+  grid-column:2!important;
+  grid-row:1!important;
+  display:flex!important;
+  position:relative!important;
+  inset:auto!important;
+  transform:none!important;
+  align-self:center!important;
+  justify-self:end!important;
+  flex:0 0 40px!important;
+  width:40px!important;
+  min-width:40px!important;
+  height:40px!important;
+  margin:0!important;
+  padding:0!important;
+  z-index:2147483000!important;
+}
+#appContainer header.no-print #pscHeaderSettingsButton{
+  display:flex!important;
+  position:static!important;
+  flex:0 0 40px!important;
+  align-items:center!important;
+  justify-content:center!important;
+  width:40px!important;
+  min-width:40px!important;
+  height:40px!important;
+  min-height:40px!important;
+  margin:0!important;
+  padding:0!important;
+  transform:none!important;
+  line-height:1!important;
+}
+#appContainer header.no-print #pscHeaderSettingsWrap #settingsDropdown{
+  position:absolute!important;
+  top:46px!important;
+  right:0!important;
+  left:auto!important;
+  z-index:2147483001!important;
+}
+/* Evitar que el botón duplicado del encabezado antiguo del perfil aparezca debajo. */
+body.psc-client-profile-active #perfilClienteDetalle .psc-profile-brand,
+body.psc-client-profile-active #perfilClienteDetalle .psc-brand-icon{
+  display:none!important;
 }
 </style>
 
