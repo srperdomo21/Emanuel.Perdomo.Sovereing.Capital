@@ -8740,6 +8740,36 @@ window.limpiarFirma = limpiarFirma;
       return cobrado >= total - 0.01;
     }
 
+    // Manejador explícito para el botón de nota en la tarjeta de cliente.
+    // Evita que el click se propague a la tarjeta y abra el perfil en vez del modal.
+    function pscAbrirNotaRapidaDesdeTarjeta(ev, boton) {
+      try {
+        if (ev) {
+          ev.preventDefault();
+          ev.stopPropagation();
+        }
+        if (ev && typeof ev.stopImmediatePropagation === 'function') ev.stopImmediatePropagation();
+        var prestamoId = boton && boton.getAttribute('data-prestamo-id');
+        if (!prestamoId) {
+          alert('No se encontró un préstamo activo para registrar la nota.');
+          return false;
+        }
+        var modal = document.getElementById('modalNotaBox');
+        if (!modal || !document.getElementById('notaSelect') || !document.getElementById('notaPersonalizada')) {
+          alert('No se pudo abrir el formulario de notas. Actualiza la aplicación e inténtalo de nuevo.');
+          return false;
+        }
+        abrirModalNota(prestamoId);
+        modal.style.display = 'flex';
+        modal.style.zIndex = '99999';
+      } catch (err) {
+        console.error('Error al abrir nota desde tarjeta:', err);
+        alert('No se pudo abrir la nota: ' + (err && err.message ? err.message : err));
+      }
+      return false;
+    }
+    window.pscAbrirNotaRapidaDesdeTarjeta = pscAbrirNotaRapidaDesdeTarjeta;
+
     function renderClientes() {
   var contenedor = document.getElementById('listaClientesGeneral');
   var tituloLista = document.getElementById('tituloListaClientes');
@@ -8885,7 +8915,7 @@ window.limpiarFirma = limpiarFirma;
       return String(b.fechaInicio || '').localeCompare(String(a.fechaInicio || ''));
     })[0];
     var botonNotaRapida = prestamoNotaRapida
-      ? '<button type="button" class="psc-client-quick-action psc-note-action" onclick="event.stopPropagation(); abrirModalNota(' + JSON.stringify(String(prestamoNotaRapida.id)) + ')">📝 Aplicar nota</button>'
+      ? '<button type="button" class="psc-client-quick-action psc-note-action" data-prestamo-id="' + escaparAtributoCliente(prestamoNotaRapida.id) + '" onclick="return pscAbrirNotaRapidaDesdeTarjeta(event, this)">📝 Aplicar nota</button>'
       : '';
     var telefonoAccion = String(c.telefono || '').replace(/\\D/g, '');
     var telefonoWhatsAppAccion = telefonoAccion.length === 10 ? '1' + telefonoAccion : telefonoAccion;
