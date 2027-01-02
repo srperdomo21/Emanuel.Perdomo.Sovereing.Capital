@@ -20637,6 +20637,33 @@ body.psc-season-anonuevo #pscNewYearBanner{
 }
 </style>
 
+
+<style id="psc-menu-no-cut-buttons-v5">
+/* Evita recortes de botones y textos al abrir cada acordeón en Android WebView */
+#sidebarMenu{height:100dvh!important;height:100vh!important;max-height:100vh!important;overflow:hidden!important}
+#sidebarMenu .sidebar-content{flex:1 1 0!important;height:auto!important;min-height:0!important;max-height:none!important;overflow-y:auto!important;overflow-x:hidden!important;overscroll-behavior:contain!important;padding-bottom:max(22px,env(safe-area-inset-bottom))!important}
+#sidebarMenu .psc-menu-section{height:auto!important;min-height:0!important;overflow:visible!important;flex:0 0 auto!important}
+#sidebarMenu .psc-menu-section>summary{min-width:0!important;white-space:normal!important;overflow:visible!important}
+#sidebarMenu .psc-menu-section-items{height:auto!important;max-height:none!important;min-height:0!important;overflow:visible!important;contain:none!important}
+#sidebarMenu .psc-menu-section-items>.sidebar-btn{
+ display:flex!important;flex:0 0 auto!important;flex-wrap:wrap!important;
+ height:auto!important;max-height:none!important;min-height:46px!important;
+ overflow:visible!important;white-space:normal!important;
+ overflow-wrap:anywhere!important;word-break:normal!important;
+ text-overflow:clip!important;line-clamp:unset!important;-webkit-line-clamp:unset!important;
+ align-content:center!important;align-items:center!important;
+}
+#sidebarMenu .psc-menu-section-items>.sidebar-btn::first-line{line-height:1.35!important}
+#sidebarMenu .psc-menu-section-items>.sidebar-btn span:not(.psc-request-badge){min-width:0!important;max-width:100%!important;white-space:normal!important;overflow-wrap:anywhere!important}
+#sidebarMenu .psc-menu-section-items>.sidebar-btn .psc-request-badge{margin-left:auto!important;flex:0 0 auto!important}
+#sidebarMenu .psc-menu-section-items>.sidebar-btn[style*="justify-content:space-between"]{gap:8px!important}
+#sidebarMenu .psc-menu-section-items>.sidebar-btn:active{transform:none!important}
+@media(max-width:480px){
+ #sidebarMenu{width:min(340px,90vw)!important;max-width:90vw!important}
+ #sidebarMenu .psc-menu-section-items>.sidebar-btn{padding:12px 10px!important;line-height:1.4!important}
+}
+</style>
+
 </body>
 </html>
 
