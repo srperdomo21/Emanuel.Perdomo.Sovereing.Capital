@@ -9284,11 +9284,16 @@ window.limpiarFirma = limpiarFirma;
           })() +
         '</div>' +
       '</div>' +
-      '<div class="psc-client-profile-actions" style="display:flex;flex-wrap:wrap;gap:9px;margin:12px 0 18px;padding:12px;background:#fff;border:1px solid #dbe4f0;border-radius:16px;box-shadow:0 4px 14px rgba(16,38,75,.06);">' +
-        '<button type="button" class="btn btn-primary btn-sm" style="flex:1 1 145px;min-height:42px;border-radius:10px;" onclick="editarCliente(' + cliente.id + ')">✏️ Editar cliente</button>' +
-        '<button type="button" class="btn btn-danger btn-sm" style="flex:1 1 145px;min-height:42px;border-radius:10px;" onclick="eliminarCliente(' + cliente.id + ')">🗑️ Eliminar cliente</button>' +
-        '<button type="button" class="btn btn-secondary btn-sm" style="flex:1 1 145px;min-height:42px;border-radius:10px;background:#1e3a8a;color:#fff;" onclick="verHistorialPrestamosCliente(' + cliente.id + ')">📚 Historial de préstamo</button>' +
-      '</div>' +
+      '<details class="psc-client-actions-disclosure" style="margin:10px 0 16px;border:1px solid #d8e2ee;border-radius:13px;background:#fff;box-shadow:0 3px 10px rgba(16,38,75,.05);overflow:hidden;">' +
+        '<summary style="list-style:none;display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:46px;padding:11px 14px;cursor:pointer;color:#173653;font-weight:800;font-size:13px;background:#f8fafc;">' +
+          '<span>⚙️ Acciones del Cliente</span><span class="psc-client-actions-chevron" aria-hidden="true">⌄</span>' +
+        '</summary>' +
+        '<div class="psc-client-profile-actions" style="display:flex;flex-wrap:wrap;gap:9px;margin:0;padding:10px;background:#fff;border:0;border-top:1px solid #e5ebf2;border-radius:0;box-shadow:none;">' +
+          '<button type="button" class="btn btn-primary btn-sm" style="flex:1 1 145px;min-height:42px;border-radius:10px;" onclick="editarCliente(' + cliente.id + ')">✏️ Editar cliente</button>' +
+          '<button type="button" class="btn btn-danger btn-sm" style="flex:1 1 145px;min-height:42px;border-radius:10px;" onclick="eliminarCliente(' + cliente.id + ')">🗑️ Eliminar cliente</button>' +
+          '<button type="button" class="btn btn-secondary btn-sm" style="flex:1 1 145px;min-height:42px;border-radius:10px;background:#1e3a8a;color:#fff;" onclick="verHistorialPrestamosCliente(' + cliente.id + ')">📚 Historial de préstamo</button>' +
+        '</div>' +
+      '</details>' +
       '<div class="psc-profile-section-title"><span>▤</span> Historial de Préstamos</div>';
 
     if(prestamosCliente.length === 0) {
@@ -21980,4 +21985,13 @@ header.no-print h1{
   font-size:8px!important;padding:2px 5px!important;margin-left:2px!important;
  }
 }
+</style>
+
+<style id="psc-client-actions-disclosure-v1">
+#perfilClienteDetalle .psc-client-actions-disclosure>summary{list-style:none!important}
+#perfilClienteDetalle .psc-client-actions-disclosure>summary::-webkit-details-marker{display:none!important}
+#perfilClienteDetalle .psc-client-actions-disclosure[open]>summary{background:#fff4d8!important;color:#173653!important;border-bottom:1px solid #e8d5a5!important}
+#perfilClienteDetalle .psc-client-actions-disclosure[open] .psc-client-actions-chevron{transform:rotate(180deg)!important}
+#perfilClienteDetalle .psc-client-actions-chevron{display:inline-flex!important;align-items:center!important;justify-content:center!important;width:23px!important;height:23px!important;border-radius:50%!important;background:#e9eef5!important;color:#173653!important;font-size:18px!important;transition:transform .18s ease!important}
+#perfilClienteDetalle .psc-client-actions-disclosure .psc-client-profile-actions{display:flex!important;grid-template-columns:none!important;margin:0!important}
 </style>
