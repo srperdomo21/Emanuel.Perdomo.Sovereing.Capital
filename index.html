@@ -1533,6 +1533,11 @@ body.psc-client-profile-active > nav.no-print{display:none!important}
 .psc-loan-fields-row,.psc-renew-fields-row{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px!important;margin:0!important}
 .psc-new-loan-form #pClienteSelect,.psc-new-loan-form #inputBuscarClientePrestamo{min-height:44px}
 
+.psc-client-status-wrap{display:flex;align-items:center;justify-content:flex-end;gap:6px;flex-wrap:wrap}
+.psc-client-paid-today{display:inline-flex;align-items:center;gap:4px;padding:5px 9px;border-radius:999px;background:#dcfce7;border:1px solid #86d9a2;color:#166534;font-size:.68rem;font-weight:900;letter-spacing:.025em;white-space:nowrap}
+.psc-client-card.psc-client-paid-card{background:linear-gradient(110deg,#f0fdf4 0%,#fff 72%);border-color:#86d9a2;box-shadow:0 3px 12px rgba(22,163,74,.10)}
+.psc-client-card.psc-client-paid-card .client-avatar{border-color:#86d9a2}
+@media(max-width:480px){.psc-client-status-wrap{gap:4px}.psc-client-paid-today{font-size:.62rem;padding:4px 7px}}
 .psc-new-loan-form .psc-loan-client-picker{padding:14px;background:linear-gradient(145deg,#f7faff 0%,#ffffff 78%);border:1px solid #dce6f2;border-radius:16px;margin:0 0 16px;box-shadow:0 4px 14px rgba(22,55,95,.045)}
 .psc-new-loan-form .psc-loan-client-picker>label{font-size:.96rem;font-weight:850;color:#17365f;margin:0 0 9px}
 .psc-client-search-wrap{position:relative;margin-bottom:12px}
@@ -8845,6 +8850,21 @@ window.limpiarFirma = limpiarFirma;
     var estaAtrasadoLista = !!(riesgoLista.cuotasAtrasadas > 0 || riesgoLista.diasSinPagar >= 14);
     var estadoListaTexto = estaAtrasadoLista ? 'ATRASADO' : 'ACTIVO';
     var estadoListaClase = estaAtrasadoLista ? 'is-late' : 'is-active';
+    // Destacar visualmente a quien realizó un pago durante el día actual.
+    var hoyPagoLista = convertirFechaPrestamo(new Date());
+    var pagoRegistradoHoy = (Array.isArray(cobrosDB) ? cobrosDB : []).some(function(cobro) {
+      if (!cobro || Number(cobro.monto) <= 0) return false;
+      var prestamoCliente = prestamosActivosCliente.some(function(prestamo) {
+        return String(prestamo.id) === String(cobro.prestamoId);
+      });
+      if (!prestamoCliente) return false;
+      var fechaCobro = convertirFechaPrestamo(cobro.fecha);
+      return !!(fechaCobro && hoyPagoLista && fechaCobro.getFullYear() === hoyPagoLista.getFullYear() &&
+        fechaCobro.getMonth() === hoyPagoLista.getMonth() && fechaCobro.getDate() === hoyPagoLista.getDate());
+    });
+    var pagoHoyBadge = pagoRegistradoHoy
+      ? '<span class="psc-client-paid-today" title="Este cliente realizó un pago hoy">✓ PAGÓ HOY</span>'
+      : '';
     var telefonoLista = escaparTextoCliente(c.telefono || 'Teléfono no registrado');
     var direccionLista = escaparTextoCliente(c.sector || c.direccion || [c.calle,c.ciudad,c.provincia].filter(Boolean).join(', ') || 'Dirección no registrada');
     var cedulaLista = rolUsuarioActual === 'cobrador' ? '' : '<span class="psc-client-meta-item">🪪 ' + escaparTextoCliente(c.cedula || 'Cédula N/D') + '</span>';
@@ -8855,10 +8875,10 @@ window.limpiarFirma = limpiarFirma;
       ' · ' + (Number(riesgoLista.score) || 0) + '/100</span>';
     var estadoHtmlLista = '<span class="psc-client-status ' + estadoListaClase + '">' + estadoListaTexto + '</span>';
 
-    return '<div class="client-card psc-client-card' + (seleccionado ? ' client-selected' : '') + '" data-cliente-id="' + escaparAtributoCliente(id) + '" role="button" tabindex="0" aria-label="Abrir cliente ' + nombre + '" onclick="seleccionarOAbrirCliente(\'' + escaparAtributoCliente(id) + '\')">' +
+    return '<div class="client-card psc-client-card' + (pagoRegistradoHoy ? ' psc-client-paid-card' : '') + (seleccionado ? ' client-selected' : '') + '" data-cliente-id="' + escaparAtributoCliente(id) + '" role="button" tabindex="0" aria-label="Abrir cliente ' + nombre + (pagoRegistradoHoy ? ', pagó hoy' : '') + '" onclick="seleccionarOAbrirCliente(\'' + escaparAtributoCliente(id) + '\')">' +
       checkHtml + avatarHtml +
       '<div class="client-info">' +
-        '<div class="psc-client-topline"><div class="client-header">' + nombre + apodo + '</div>' + estadoHtmlLista + '</div>' +
+        '<div class="psc-client-topline"><div class="client-header">' + nombre + apodo + '</div><div class="psc-client-status-wrap">' + pagoHoyBadge + estadoHtmlLista + '</div></div>' +
         '<div class="psc-client-meta">' + cedulaLista + '<span class="psc-client-meta-item">☎ ' + telefonoLista + '</span></div>' +
         '<div class="psc-client-address">📍 ' + direccionLista + '</div>' +
         '<div class="psc-client-bottomline">' + riesgoHtmlLista +
