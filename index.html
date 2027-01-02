@@ -21521,3 +21521,55 @@ body.psc-client-profile-active #perfilClienteDetalle .psc-brand-icon{
   pointer-events:none!important;
 }
 </style>
+
+
+<style id="psc-profile-info-wider-left-20270101">
+/* Dar más ancho a Cédula y Teléfono: pasan debajo de la fila foto/nombre. */
+body.psc-client-profile-active #perfilClienteDetalle .psc-client-summary{
+  display:grid!important;
+  grid-template-columns:112px minmax(0,1fr)!important;
+  column-gap:16px!important;
+  row-gap:10px!important;
+}
+body.psc-client-profile-active #perfilClienteDetalle .profile-header-details{
+  display:contents!important;
+}
+body.psc-client-profile-active #perfilClienteDetalle .profile-header-name{
+  grid-column:2!important;
+  grid-row:1!important;
+  align-self:center!important;
+}
+body.psc-client-profile-active #perfilClienteDetalle .profile-header-info{
+  width:auto!important;
+  min-width:0!important;
+  box-sizing:border-box!important;
+}
+body.psc-client-profile-active #perfilClienteDetalle .profile-header-info:nth-of-type(2){
+  grid-column:1!important;
+  grid-row:2!important;
+}
+body.psc-client-profile-active #perfilClienteDetalle .profile-header-info:nth-of-type(3){
+  grid-column:2!important;
+  grid-row:2!important;
+}
+body.psc-client-profile-active #perfilClienteDetalle .profile-header-info:nth-of-type(4){
+  grid-column:1/-1!important;
+  grid-row:3!important;
+}
+body.psc-client-profile-active #perfilClienteDetalle .psc-risk-pill{
+  grid-column:1/-1!important;
+  grid-row:4!important;
+}
+@media(max-width:600px){
+  body.psc-client-profile-active #perfilClienteDetalle .psc-client-summary{
+    grid-template-columns:88px minmax(0,1fr)!important;
+    column-gap:12px!important;
+    row-gap:9px!important;
+  }
+}
+@media(max-width:380px){
+  body.psc-client-profile-active #perfilClienteDetalle .psc-client-summary{
+    grid-template-columns:70px minmax(0,1fr)!important;
+  }
+}
+</style>
