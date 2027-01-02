@@ -1776,6 +1776,18 @@ body.psc-season-navidad #modalMiniContrato .ticket-brand-logo{border:2px solid #
  #perfilClienteDetalle .profile-header-info{font-size:9px!important}
 }
 </style>
+
+<style id="psc-menu-acordeon-v1">
+#sidebarMenu .sidebar-content{display:flex;flex-direction:column;gap:9px;padding:12px!important}
+#sidebarMenu .psc-menu-section{display:block;border:1px solid rgba(212,175,55,.48);border-radius:12px;background:linear-gradient(145deg,#102744,#0b1c33);overflow:hidden}
+#sidebarMenu .psc-menu-section>summary{list-style:none;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px 15px;color:#fff;font-weight:800;font-size:14px;cursor:pointer;user-select:none}
+#sidebarMenu .psc-menu-section>summary::-webkit-details-marker{display:none}
+#sidebarMenu .psc-menu-chevron{color:#d4af37;font-size:20px;line-height:1;transition:transform .2s}
+#sidebarMenu .psc-menu-section[open]>.psc-menu-chevron{transform:rotate(180deg)}
+#sidebarMenu .psc-menu-section-items{display:flex;flex-direction:column;gap:7px;padding:0 9px 10px}
+#sidebarMenu .psc-menu-section-items>.sidebar-btn{width:100%;box-sizing:border-box;margin:0!important;text-align:left;min-height:42px;border-radius:9px}
+@media(max-width:480px){#sidebarMenu .psc-menu-section>summary{padding:13px;font-size:13px}#sidebarMenu .psc-menu-section-items{padding-left:7px;padding-right:7px}}
+</style>
 </head>
 
 <style id="klausStylesActive">
@@ -2130,93 +2142,103 @@ body.psc-season-navidad #modalMiniContrato .ticket-brand-logo{border:2px solid #
       <button class="btn btn-secondary btn-sm" onclick="toggleSidebar()" style="margin:0;">✕</button>
     </div>
     <div class="sidebar-content">
-<button type="button" class="sidebar-btn solo-admin-emp" id="pscDepositosMenuButton" onclick="window.pscAbrirDepositosOficina ? window.pscAbrirDepositosOficina() : alert('El módulo de depósitos todavía está cargando. Intenta de nuevo.')" style="background:linear-gradient(110deg,#0b3b70,#176b87);color:#fff;border:1px solid #d4af37;font-weight:850;">🏦 Gestión de Depósitos</button>
-<button class="sidebar-btn solo-admin-emp" onclick="pscAbrirSolicitudesPrestamo()" style="background:#0f766e;color:#fff;border:1px solid #d4af37;font-weight:800;display:flex;justify-content:space-between;align-items:center;gap:8px;">💰 Solicitud de préstamo <span id="pscBadgePrestamos" class="psc-request-badge">0</span></button>
-<button class="sidebar-btn solo-admin-emp" onclick="pscAbrirAccesoOficina()" style="background:#10243f;color:#fff;border:1px solid #d4af37;font-weight:800;display:flex;justify-content:space-between;align-items:center;gap:8px;">👤 Solicitud de clientes <span id="pscBadgeClientes" class="psc-request-badge">0</span></button>
-<button type="button" class="sidebar-btn solo-admin-emp" onclick="pscActivarAvisosSolicitudes()" style="background:#fff7ed;color:#9a3412;border:1px solid #fdba74;font-weight:800;">🔔 Activar avisos y sonido</button>
-<button class="sidebar-btn solo-admin-emp" onclick="abrirModal2FAConfig()" style="background:#7c3aed; color:white; font-weight:700;">🔐 Configurar 2FA (WhatsApp Oficina)</button>
-<button class="sidebar-btn" onclick="abrirModalLegal('terminos')">📜 Términos de Uso</button>
-<button class="sidebar-btn" onclick="abrirModalLegal('privacidad')">🛡️ Aviso de Privacidad</button>
-<button type="button" class="sidebar-btn solo-admin-emp" onclick="window.pscAbrirAuditoriaLocalSeguro()">📋 Auditoría local (dispositivo)</button>
 
-<button class="sidebar-btn" onclick="showTabFromMenu('reportes')">📊 Reportes y Gráficos</button>
-      <button class="sidebar-btn solo-super-admin" onclick="showTabFromMenu('crearEmpresaTab')" style="background:#eff6ff; color:var(--primary); font-weight:700; display:none;">🏢 Crear Nuevas Empresas</button>
-      
-      <button class="sidebar-btn solo-admin-emp" onclick="showTabFromMenu('clientesAfuera')" style="background:#f1f5f9; color:#0f172a; font-weight:700;">🚪 Clientes Afuera (Saldados)</button>
-      
-      <button class="sidebar-btn solo-admin-emp" onclick="showTabFromMenu('contratosTab')" style="background:#eff6ff; color:#1e3a8a; font-weight:700;">⚖️ Contratos de Préstamo</button>
-      
-      
-      <button class="sidebar-btn solo-admin-emp" onclick="showTabFromMenu('cartasTab')" style="background:#f0fdf4; color:#166534; font-weight:700;">✉️ Cartas y Notificaciones</button>
-      
-      
-      
-      
-    
-    <button class="sidebar-btn solo-admin-emp" onclick="showTabFromMenu('businessIntelligenceTab')" style="background:#eff6ff; color:var(--primary); font-weight:700;">🧠 Inteligencia de Negocios (BI)</button>  
+    <details class="psc-menu-section">
+      <summary><span>🏢 Gestión empresarial</span><span class="psc-menu-chevron">⌄</span></summary>
+      <div class="psc-menu-section-items">
+        <button type="button" class="sidebar-btn solo-admin-emp" onclick="window.pscAbrirAuditoriaLocalSeguro()">📋 Auditoría local (dispositivo)</button>
+        <button class="sidebar-btn solo-super-admin" onclick="showTabFromMenu('crearEmpresaTab')" style="background:#eff6ff; color:var(--primary); font-weight:700; display:none;">🏢 Crear Nuevas Empresas</button>
+        <button class="sidebar-btn solo-admin-emp" onclick="showTabFromMenu('businessIntelligenceTab')" style="background:#eff6ff; color:var(--primary); font-weight:700;">🧠 Inteligencia de Negocios (BI)</button>
+        <button class="sidebar-btn" onclick="showTabFromMenu('buroCreditoTab')">🏦 Buró de Crédito (Score)</button>
+        <button class="sidebar-btn solo-admin-emp" onclick="(function(){var s=document.getElementById('sidebarMenu'),o=document.getElementById('sidebarOverlay'),t=document.getElementById('pscSaasTab');if(s)s.classList.remove('open');if(o)o.style.display='none';document.querySelectorAll('.tab-content').forEach(function(x){x.classList.remove('active');});if(t)t.classList.add('active');if(typeof window.pscSaasAbrir==='function')window.pscSaasAbrir();else{var b=document.getElementById('pscSaasTenantBox');if(b)b.textContent='El módulo de suscripción no terminó de cargar. Recarga la página.';}})()" style="background:#fff7df;color:#7a5200;font-weight:800;">💳 Mi Plan y Suscripción</button>
+        <button class="sidebar-btn solo-super-admin" onclick="showTabFromMenu('superAdminTab')" style="background:#eff6ff; color:var(--primary); display:none;">🏢 Actualizar y Crear Empresa</button>
+        <button class="sidebar-btn solo-admin-emp" onclick="showTabFromMenu('inversionistasTab')">💼 Módulo de Inversionistas</button>
+        <button class="sidebar-btn solo-admin-emp" onclick="pscAbrirContabilidad()">📊 Contabilidad Inteligente</button>
+      </div>
+    </details>
 
-<!-- PEGA TU NUEVO BOTÓN AQUÍ -->
-<button class="sidebar-btn" onclick="showTabFromMenu('buroCreditoTab')">🏦 Buró de Crédito (Score)</button>
-<!-- FIN DEL BOTÓN -->
+    <details class="psc-menu-section" open>
+      <summary><span>👥 Clientes</span><span class="psc-menu-chevron">⌄</span></summary>
+      <div class="psc-menu-section-items">
+        <button class="sidebar-btn solo-admin-emp" onclick="pscAbrirAccesoOficina()" style="background:#10243f;color:#fff;border:1px solid #d4af37;font-weight:800;display:flex;justify-content:space-between;align-items:center;gap:8px;">👤 Solicitud de clientes <span id="pscBadgeClientes" class="psc-request-badge">0</span></button>
+        <button class="sidebar-btn solo-admin-emp" onclick="showTabFromMenu('clientesAfuera')" style="background:#f1f5f9; color:#0f172a; font-weight:700;">🚪 Clientes Afuera (Saldados)</button>
+        <button class="sidebar-btn" onclick="showTabFromMenu('listado')">📋 Listado General y Auditoría</button>
+      </div>
+    </details>
 
+    <details class="psc-menu-section">
+      <summary><span>💰 Préstamos</span><span class="psc-menu-chevron">⌄</span></summary>
+      <div class="psc-menu-section-items">
+        <button class="sidebar-btn solo-admin-emp" onclick="pscAbrirSolicitudesPrestamo()" style="background:#0f766e;color:#fff;border:1px solid #d4af37;font-weight:800;display:flex;justify-content:space-between;align-items:center;gap:8px;">💰 Solicitud de préstamo <span id="pscBadgePrestamos" class="psc-request-badge">0</span></button>
+        <button class="sidebar-btn solo-admin-emp" onclick="showTabFromMenu('contratosTab')" style="background:#eff6ff; color:#1e3a8a; font-weight:700;">⚖️ Contratos de Préstamo</button>
+      </div>
+    </details>
 
-    
-    
-              
-      <button class="sidebar-btn solo-admin-emp" onclick="(function(){var s=document.getElementById('sidebarMenu'),o=document.getElementById('sidebarOverlay'),t=document.getElementById('pscSaasTab');if(s)s.classList.remove('open');if(o)o.style.display='none';document.querySelectorAll('.tab-content').forEach(function(x){x.classList.remove('active');});if(t)t.classList.add('active');if(typeof window.pscSaasAbrir==='function')window.pscSaasAbrir();else{var b=document.getElementById('pscSaasTenantBox');if(b)b.textContent='El módulo de suscripción no terminó de cargar. Recarga la página.';}})()" style="background:#fff7df;color:#7a5200;font-weight:800;">💳 Mi Plan y Suscripción</button>
-      <button class="sidebar-btn solo-super-admin" onclick="showTabFromMenu('superAdminTab')" style="background:#eff6ff; color:var(--primary); display:none;">🏢 Actualizar y Crear Empresa</button>
-      <button class="sidebar-btn solo-admin-emp" onclick="showTabFromMenu('zonasTab')">MAPA Gestión de Zonas</button>
-      <button class="sidebar-btn solo-admin-emp" onclick="showTabFromMenu('empleadosTab')">👥 Empleados</button>
-      <button class="sidebar-btn solo-admin-emp" onclick="showTabFromMenu('cobradoresTab')">🏍️ Cobradores</button>
-      <button class="sidebar-btn solo-admin-emp" onclick="showTabFromMenu('aperturaDiaTab')">🔑 Apertura y Cierre de Día</button>
-      
-      
-      <button class="sidebar-btn solo-admin-emp" onclick="showTabFromMenu('cuadresRecibidosTab')">💰 Cuadres Recibidos (Guardados)</button>
-      
-      
-      
-      
-      <button class="sidebar-btn solo-admin-emp" onclick="showTabFromMenu('transferenciaRuta')">🔀 Pasar Ruta de Cliente</button>
-      <button class="sidebar-btn" onclick="showTabFromMenu('caja')">💵 Cuadre, Arqueo y Gastos Fijos</button>
-      <button class="sidebar-btn solo-admin-emp" onclick="showTabFromMenu('inversionistasTab')">💼 Módulo de Inversionistas</button>
-      <button class="sidebar-btn solo-admin-emp" onclick="showTabFromMenu('recordatorios')">🔔 Recordatorio Cliente</button>
-      <button class="sidebar-btn" onclick="showTabFromMenu('listado')">📋 Listado General y Auditoría</button>
-      
-     
-   <button class="sidebar-btn" onclick="showTabFromMenu('reportesTab')">📈 Reportes e Inteligencia de Negocios</button>
-    
-      
-      <button class="sidebar-btn" onclick="showTabFromMenu('cobrosGeneralesTab')">💰 Cobros Generales</button>
-      <button class="sidebar-btn" onclick="showTabFromMenu('mapaTab')">🗺️ Mapa y Seguimiento</button>
- <button class="sidebar-btn solo-admin-emp" onclick="pscAbrirContabilidad()">📊 Contabilidad Inteligente</button>
- <button class="sidebar-btn" onclick="pscAbrirGestionCalle()">🏍️ GPS y Trabajo de Calle</button>
-      <hr style="border:0; border-top:1px solid var(--border); margin:5px 0;">
-      <button class="sidebar-btn" onclick="abrirAyudaWhatsApp()" style="background:#25d366; color:white; font-weight:700;">🆘 Ayuda / Soporte WhatsApp</button>
-      
-      <!-- NUEVO BOTÓN PARA CAMBIAR CONTRASEÑA -->
-<button class="sidebar-btn" onclick="abrirModalCambiarPassword()" style="background:#f59e0b; color:white; font-weight:700;">🔑 Cambiar mi Contraseña</button>
-      
-      
-      
-      <button class="sidebar-btn solo-admin-emp" onclick="abrirModalCambiarTelefonoSoporte()" style="background:#0f172a; color:white;">📱 Cambiar Número de Soporte</button>
-      <button class="sidebar-btn btn-warning" onclick="abrirModalImpresoraBluetooth()" style="color:#000;">🖨️ Configurar Impresora Bluetooth</button>
-      <button id="btnInstalarPWA" class="sidebar-btn" onclick="instalarPWA()" style="display:none; background:linear-gradient(135deg,#6366f1,#4f46e5); color:white; font-weight:700;">📲 Instalar App (PWA)</button>
-      <button class="sidebar-btn solo-admin-emp btn-danger" onclick="pedirClaveBorrarTodo()" style="color:white;">🔄 Borrar Base de Datos</button>
-      
-      
-      
-      <!-- BOTONES MOVIDOS DESDE EL HEADER -->
-<hr style="border:0; border-top:1px solid var(--border); margin:10px 0;">
+    <details class="psc-menu-section">
+      <summary><span>💵 Cobros y caja</span><span class="psc-menu-chevron">⌄</span></summary>
+      <div class="psc-menu-section-items">
+        <button type="button" class="sidebar-btn solo-admin-emp" id="pscDepositosMenuButton" onclick="window.pscAbrirDepositosOficina ? window.pscAbrirDepositosOficina() : alert('El módulo de depósitos todavía está cargando. Intenta de nuevo.')" style="background:linear-gradient(110deg,#0b3b70,#176b87);color:#fff;border:1px solid #d4af37;font-weight:850;">🏦 Gestión de Depósitos</button>
+        <button class="sidebar-btn solo-admin-emp" onclick="showTabFromMenu('cuadresRecibidosTab')">💰 Cuadres Recibidos (Guardados)</button>
+        <button class="sidebar-btn" onclick="showTabFromMenu('caja')">💵 Cuadre, Arqueo y Gastos Fijos</button>
+        <button class="sidebar-btn solo-admin-emp" onclick="showTabFromMenu('recordatorios')">🔔 Recordatorio Cliente</button>
+        <button class="sidebar-btn" onclick="showTabFromMenu('cobrosGeneralesTab')">💰 Cobros Generales</button>
+      </div>
+    </details>
 
+    <details class="psc-menu-section">
+      <summary><span>🏍️ Rutas y cobradores</span><span class="psc-menu-chevron">⌄</span></summary>
+      <div class="psc-menu-section-items">
+        <button class="sidebar-btn solo-admin-emp" onclick="showTabFromMenu('zonasTab')">MAPA Gestión de Zonas</button>
+        <button class="sidebar-btn solo-admin-emp" onclick="showTabFromMenu('empleadosTab')">👥 Empleados</button>
+        <button class="sidebar-btn solo-admin-emp" onclick="showTabFromMenu('cobradoresTab')">🏍️ Cobradores</button>
+        <button class="sidebar-btn solo-admin-emp" onclick="showTabFromMenu('aperturaDiaTab')">🔑 Apertura y Cierre de Día</button>
+        <button class="sidebar-btn solo-admin-emp" onclick="showTabFromMenu('transferenciaRuta')">🔀 Pasar Ruta de Cliente</button>
+        <button class="sidebar-btn" onclick="showTabFromMenu('mapaTab')">🗺️ Mapa y Seguimiento</button>
+        <button class="sidebar-btn" onclick="pscAbrirGestionCalle()">🏍️ GPS y Trabajo de Calle</button>
+      </div>
+    </details>
 
+    <details class="psc-menu-section">
+      <summary><span>📊 Reportes</span><span class="psc-menu-chevron">⌄</span></summary>
+      <div class="psc-menu-section-items">
+        <button class="sidebar-btn" onclick="showTabFromMenu('reportes')">📊 Reportes y Gráficos</button>
+        <button class="sidebar-btn" onclick="showTabFromMenu('reportesTab')">📈 Reportes e Inteligencia de Negocios</button>
+      </div>
+    </details>
 
-<button id="btnCerrarSesionGeneral" class="sidebar-btn solo-no-cobrador" onclick="cerrarSesion()" style="background:#dc2626; color:white; font-weight:700;">
+    <details class="psc-menu-section">
+      <summary><span>🔔 Notificaciones</span><span class="psc-menu-chevron">⌄</span></summary>
+      <div class="psc-menu-section-items">
+        <button type="button" class="sidebar-btn solo-admin-emp" onclick="pscActivarAvisosSolicitudes()" style="background:#fff7ed;color:#9a3412;border:1px solid #fdba74;font-weight:800;">🔔 Activar avisos y sonido</button>
+        <button class="sidebar-btn solo-admin-emp" onclick="showTabFromMenu('cartasTab')" style="background:#f0fdf4; color:#166534; font-weight:700;">✉️ Cartas y Notificaciones</button>
+      </div>
+    </details>
+
+    <details class="psc-menu-section">
+      <summary><span>🔐 Seguridad y configuración</span><span class="psc-menu-chevron">⌄</span></summary>
+      <div class="psc-menu-section-items">
+        <button class="sidebar-btn solo-admin-emp" onclick="abrirModal2FAConfig()" style="background:#7c3aed; color:white; font-weight:700;">🔐 Configurar 2FA (WhatsApp Oficina)</button>
+        <button class="sidebar-btn" onclick="abrirModalLegal('terminos')">📜 Términos de Uso</button>
+        <button class="sidebar-btn" onclick="abrirModalLegal('privacidad')">🛡️ Aviso de Privacidad</button>
+        <button class="sidebar-btn" onclick="abrirModalCambiarPassword()" style="background:#f59e0b; color:white; font-weight:700;">🔑 Cambiar mi Contraseña</button>
+        <button class="sidebar-btn solo-admin-emp" onclick="abrirModalCambiarTelefonoSoporte()" style="background:#0f172a; color:white;">📱 Cambiar Número de Soporte</button>
+        <button class="sidebar-btn btn-warning" onclick="abrirModalImpresoraBluetooth()" style="color:#000;">🖨️ Configurar Impresora Bluetooth</button>
+        <button id="btnInstalarPWA" class="sidebar-btn" onclick="instalarPWA()" style="display:none; background:linear-gradient(135deg,#6366f1,#4f46e5); color:white; font-weight:700;">📲 Instalar App (PWA)</button>
+        <button class="sidebar-btn solo-admin-emp btn-danger" onclick="pedirClaveBorrarTodo()" style="color:white;">🔄 Borrar Base de Datos</button>
+        <button id="btnCerrarSesionGeneral" class="sidebar-btn solo-no-cobrador" onclick="cerrarSesion()" style="background:#dc2626; color:white; font-weight:700;">
   🚪 Cerrar Sesión (Salir)
 </button>
-      
-      
-      
-    </div>
+      </div>
+    </details>
+
+    <details class="psc-menu-section">
+      <summary><span>🆘 Ayuda</span><span class="psc-menu-chevron">⌄</span></summary>
+      <div class="psc-menu-section-items">
+        <button class="sidebar-btn" onclick="abrirAyudaWhatsApp()" style="background:#25d366; color:white; font-weight:700;">🆘 Ayuda / Soporte WhatsApp</button>
+      </div>
+    </details>
+
+  </div>
   </div>
 
   <!-- ENCABEZADO -->
