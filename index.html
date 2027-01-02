@@ -20745,6 +20745,41 @@ body.psc-season-anonuevo #pscNewYearBanner{
 }
 </style>
 
+
+<style id="psc-quick-actions-force-three-columns-20270101">
+/* Mantener Aplicar nota, WhatsApp y Llamar juntos en una sola fila en Clientes. */
+#listaClientesGeneral .psc-client-card .client-info .psc-client-quick-actions{
+  display:grid!important;
+  grid-template-columns:repeat(3,minmax(0,1fr))!important;
+  grid-auto-flow:column!important;
+  align-items:stretch!important;
+  gap:5px!important;
+  width:100%!important;
+  min-width:0!important;
+  max-width:100%!important;
+  box-sizing:border-box!important;
+}
+#listaClientesGeneral .psc-client-card .client-info .psc-client-quick-actions>.psc-client-quick-action{
+  display:flex!important;
+  flex:initial!important;
+  width:100%!important;
+  min-width:0!important;
+  max-width:100%!important;
+  margin:0!important;
+  padding:7px 2px!important;
+  white-space:nowrap!important;
+  overflow:hidden!important;
+  text-overflow:clip!important;
+  font-size:clamp(9px,2.7vw,12px)!important;
+  line-height:1.15!important;
+  box-sizing:border-box!important;
+}
+@media(max-width:380px){
+  #listaClientesGeneral .psc-client-card .client-info .psc-client-quick-actions{gap:3px!important}
+  #listaClientesGeneral .psc-client-card .client-info .psc-client-quick-actions>.psc-client-quick-action{font-size:9px!important;padding:7px 1px!important}
+}
+</style>
+
 </body>
 </html>
 
