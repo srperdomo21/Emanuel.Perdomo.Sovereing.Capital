@@ -11,9 +11,11 @@ async function start(){
  const {data:{user}}=await sb.auth.getUser(); if(!user)return;
  const {data:admin,error}=await sb.from('psc_saas_admins').select('rol,activo').eq('auth_user_id',user.id).eq('activo',true).maybeSingle();
  if(error||!admin||!['propietario','soporte','superadmin','owner'].includes(String(admin.rol||'').toLowerCase()))return;
- const fab=el('button',{type:'button',id:'pscApkDistributionFab','aria-label':'Distribución de APK'},'📦 Distribuir APK');
- fab.style.cssText='position:fixed;right:16px;bottom:92px;z-index:99990;background:#102b52;color:#fff;border:1px solid #d4af37;border-radius:12px;padding:12px 15px;font-weight:700;box-shadow:0 5px 20px #0005';
- document.body.appendChild(fab);
+ const fab=el('button',{type:'button',id:'pscApkDistributionFab','aria-label':'Distribución de APK',class:'sidebar-btn'},'📦 Distribuir APK');
+ fab.style.cssText='display:block;width:100%;box-sizing:border-box;margin:8px 0;background:#102b52;color:#fff;border:1px solid #d4af37;border-radius:10px;padding:12px 15px;font-weight:800;text-align:left;cursor:pointer';
+ const sidebarContent=document.querySelector('#sidebarMenu .sidebar-content');
+ if(!sidebarContent)return;
+ sidebarContent.appendChild(fab);
  const panel=el('section',{role:'dialog','aria-modal':'true','aria-label':'Distribución privada de aplicaciones'});
  panel.style.cssText='display:none;position:fixed;inset:5% 3%;z-index:99999;background:#fff;color:#172033;border:2px solid #c6a34a;border-radius:16px;padding:18px;overflow:auto;box-shadow:0 12px 50px #0008;font:14px Arial,sans-serif;max-width:620px;margin:auto;max-height:90vh';
  const title=el('h2',{},'Distribución privada de APK');title.style.cssText='margin:0 0 8px;font-size:21px';
