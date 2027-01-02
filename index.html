@@ -9883,12 +9883,12 @@ window.limpiarFirma = limpiarFirma;
     fechaInicio: fechaInicio,
     fechaTermino: fechaObj.toLocaleDateString(),
     fotoConfirmacion: fotosRenovacionTemporales[0] || fotoConfirmacionTemporal || '',
-    fotoConfirmaciones: fotosRenovacionTemporales.slice(),
-    evidenciasDocumentales: Object.assign({}, pscEvidenciasOperacion.renovacion),
-    fotoClienteConCedula: pscEvidenciasOperacion.renovacion.clienteCedula,
-    fotoCedulaFrente: pscEvidenciasOperacion.renovacion.cedulaFrente,
-    fotoCedulaAtras: pscEvidenciasOperacion.renovacion.cedulaAtras,
-    fotoCasa: pscEvidenciasOperacion.renovacion.casa || '',
+    fotoConfirmaciones: [
+      pscEvidenciasOperacion.renovacion.clienteCedula,
+      pscEvidenciasOperacion.renovacion.cedulaFrente,
+      pscEvidenciasOperacion.renovacion.cedulaAtras,
+      pscEvidenciasOperacion.renovacion.casa || ''
+    ],
     firma: firmaOperacionRenovacion,
     estado: 'Activo',
     esRenovacion: true,
@@ -11154,11 +11154,12 @@ window.ocultarFormularioCliente = ocultarFormularioCliente;
         fechaInicio: fechaInicioVal,
         fechaTermino: fechaTerminoStr,
         fotoConfirmacion: fotoConfirmacionTemporal,
-        evidenciasDocumentales: Object.assign({}, pscEvidenciasOperacion.nuevo),
-        fotoClienteConCedula: pscEvidenciasOperacion.nuevo.clienteCedula,
-        fotoCedulaFrente: pscEvidenciasOperacion.nuevo.cedulaFrente,
-        fotoCedulaAtras: pscEvidenciasOperacion.nuevo.cedulaAtras,
-        fotoCasa: pscEvidenciasOperacion.nuevo.casa || '',
+        fotoConfirmaciones: [
+          pscEvidenciasOperacion.nuevo.clienteCedula,
+          pscEvidenciasOperacion.nuevo.cedulaFrente,
+          pscEvidenciasOperacion.nuevo.cedulaAtras,
+          pscEvidenciasOperacion.nuevo.casa || ''
+        ],
         firma: firmaOperacionNueva,
         estado: 'Activo'
       };
