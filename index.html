@@ -1537,13 +1537,13 @@ body.psc-client-profile-active > nav.no-print{display:none!important}
 .psc-client-paid-today{display:inline-flex;align-items:center;gap:4px;padding:5px 9px;border-radius:999px;background:#dcfce7;border:1px solid #86d9a2;color:#166534;font-size:.68rem;font-weight:900;letter-spacing:.025em;white-space:nowrap}
 .psc-client-card.psc-client-paid-card{background:linear-gradient(110deg,#f0fdf4 0%,#fff 72%);border-color:#86d9a2;box-shadow:0 3px 12px rgba(22,163,74,.10)}
 .psc-client-card.psc-client-paid-card .client-avatar{border-color:#86d9a2}
-#listaClientesGeneral .psc-client-quick-actions{display:flex;flex-wrap:wrap;gap:7px;margin-top:11px;padding-top:9px;border-top:1px solid #e8edf3}
-#listaClientesGeneral .psc-client-quick-action{display:inline-flex;align-items:center;justify-content:center;gap:5px;min-height:36px;padding:7px 11px;border-radius:9px;font-size:.76rem;font-weight:800;text-decoration:none;cursor:pointer;touch-action:manipulation}
+#listaClientesGeneral .psc-client-quick-actions{display:flex;flex-wrap:nowrap;align-items:stretch;gap:6px;width:100%;min-width:0;margin-top:11px;padding-top:9px;border-top:1px solid #e8edf3}
+#listaClientesGeneral .psc-client-quick-action{display:inline-flex;flex:1 1 0;min-width:0;max-width:none;white-space:nowrap;align-items:center;justify-content:center;gap:4px;min-height:36px;padding:7px 5px;border-radius:9px;font-size:.72rem;font-weight:800;text-decoration:none;cursor:pointer;touch-action:manipulation;box-sizing:border-box}
 #listaClientesGeneral .psc-note-action{background:#eef2ff;color:#3730a3;border:1px solid #c7d2fe}
 #listaClientesGeneral .psc-whatsapp-action{background:#eafaf0;color:#15803d;border:1px solid #bbf7d0}
 #listaClientesGeneral .psc-call-action{background:#ecfdf5;color:#047857;border:1px solid #a7f3d0}
 #listaClientesGeneral .psc-client-quick-action:active{transform:scale(.97)}
-@media(max-width:380px){#listaClientesGeneral .psc-client-quick-actions{gap:5px}#listaClientesGeneral .psc-client-quick-action{font-size:.7rem;padding:7px 8px;flex:1 1 auto}}
+@media(max-width:380px){#listaClientesGeneral .psc-client-quick-actions{gap:4px}#listaClientesGeneral .psc-client-quick-action{font-size:.66rem;padding:7px 3px;flex:1 1 0}}
 @media(max-width:480px){.psc-client-status-wrap{gap:4px}.psc-client-paid-today{font-size:.62rem;padding:4px 7px}}
 .psc-new-loan-form .psc-loan-client-picker{padding:14px;background:linear-gradient(145deg,#f7faff 0%,#ffffff 78%);border:1px solid #dce6f2;border-radius:16px;margin:0 0 16px;box-shadow:0 4px 14px rgba(22,55,95,.045)}
 .psc-new-loan-form .psc-loan-client-picker>label{font-size:.96rem;font-weight:850;color:#17365f;margin:0 0 9px}
