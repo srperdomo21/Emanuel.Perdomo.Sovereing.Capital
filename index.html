@@ -1537,6 +1537,13 @@ body.psc-client-profile-active > nav.no-print{display:none!important}
 .psc-client-paid-today{display:inline-flex;align-items:center;gap:4px;padding:5px 9px;border-radius:999px;background:#dcfce7;border:1px solid #86d9a2;color:#166534;font-size:.68rem;font-weight:900;letter-spacing:.025em;white-space:nowrap}
 .psc-client-card.psc-client-paid-card{background:linear-gradient(110deg,#f0fdf4 0%,#fff 72%);border-color:#86d9a2;box-shadow:0 3px 12px rgba(22,163,74,.10)}
 .psc-client-card.psc-client-paid-card .client-avatar{border-color:#86d9a2}
+#listaClientesGeneral .psc-client-quick-actions{display:flex;flex-wrap:wrap;gap:7px;margin-top:11px;padding-top:9px;border-top:1px solid #e8edf3}
+#listaClientesGeneral .psc-client-quick-action{display:inline-flex;align-items:center;justify-content:center;gap:5px;min-height:36px;padding:7px 11px;border-radius:9px;font-size:.76rem;font-weight:800;text-decoration:none;cursor:pointer;touch-action:manipulation}
+#listaClientesGeneral .psc-note-action{background:#eef2ff;color:#3730a3;border:1px solid #c7d2fe}
+#listaClientesGeneral .psc-whatsapp-action{background:#eafaf0;color:#15803d;border:1px solid #bbf7d0}
+#listaClientesGeneral .psc-call-action{background:#ecfdf5;color:#047857;border:1px solid #a7f3d0}
+#listaClientesGeneral .psc-client-quick-action:active{transform:scale(.97)}
+@media(max-width:380px){#listaClientesGeneral .psc-client-quick-actions{gap:5px}#listaClientesGeneral .psc-client-quick-action{font-size:.7rem;padding:7px 8px;flex:1 1 auto}}
 @media(max-width:480px){.psc-client-status-wrap{gap:4px}.psc-client-paid-today{font-size:.62rem;padding:4px 7px}}
 .psc-new-loan-form .psc-loan-client-picker{padding:14px;background:linear-gradient(145deg,#f7faff 0%,#ffffff 78%);border:1px solid #dce6f2;border-radius:16px;margin:0 0 16px;box-shadow:0 4px 14px rgba(22,55,95,.045)}
 .psc-new-loan-form .psc-loan-client-picker>label{font-size:.96rem;font-weight:850;color:#17365f;margin:0 0 9px}
@@ -8874,6 +8881,23 @@ window.limpiarFirma = limpiarFirma;
       escaparTextoCliente(riesgoLista.emoji || '⚪') + ' ' + escaparTextoCliente(riesgoLista.etiqueta || 'Sin evaluación') +
       ' · ' + (Number(riesgoLista.score) || 0) + '/100</span>';
     var estadoHtmlLista = '<span class="psc-client-status ' + estadoListaClase + '">' + estadoListaTexto + '</span>';
+    var prestamoNotaRapida = prestamosActivosCliente.slice().sort(function(a,b) {
+      return String(b.fechaInicio || '').localeCompare(String(a.fechaInicio || ''));
+    })[0];
+    var botonNotaRapida = prestamoNotaRapida
+      ? '<button type="button" class="psc-client-quick-action psc-note-action" onclick="event.stopPropagation(); abrirModalNota(' + JSON.stringify(String(prestamoNotaRapida.id)) + ')">📝 Aplicar nota</button>'
+      : '';
+    var telefonoAccion = String(c.telefono || '').replace(/\\D/g, '');
+    var telefonoWhatsAppAccion = telefonoAccion.length === 10 ? '1' + telefonoAccion : telefonoAccion;
+    var botonLlamadaRapida = telefonoAccion
+      ? '<a class="psc-client-quick-action psc-call-action" href="tel:' + escaparAtributoCliente(telefonoAccion) + '" onclick="event.stopPropagation()">📞 Llamar</a>'
+      : '';
+    var botonWhatsAppRapido = telefonoWhatsAppAccion.length >= 10
+      ? '<a class="psc-client-quick-action psc-whatsapp-action" href="https://wa.me/' + escaparAtributoCliente(telefonoWhatsAppAccion) + '" target="_blank" rel="noopener noreferrer" onclick="event.stopPropagation()">💬 WhatsApp</a>'
+      : '';
+    var accionesRapidasHtml = (botonNotaRapida || botonLlamadaRapida || botonWhatsAppRapido)
+      ? '<div class="psc-client-quick-actions" onclick="event.stopPropagation()">' + botonNotaRapida + botonWhatsAppRapido + botonLlamadaRapida + '</div>'
+      : '';
 
     return '<div class="client-card psc-client-card' + (pagoRegistradoHoy ? ' psc-client-paid-card' : '') + (seleccionado ? ' client-selected' : '') + '" data-cliente-id="' + escaparAtributoCliente(id) + '" role="button" tabindex="0" aria-label="Abrir cliente ' + nombre + (pagoRegistradoHoy ? ', pagó hoy' : '') + '" onclick="seleccionarOAbrirCliente(\'' + escaparAtributoCliente(id) + '\')">' +
       checkHtml + avatarHtml +
@@ -8883,6 +8907,7 @@ window.limpiarFirma = limpiarFirma;
         '<div class="psc-client-address">📍 ' + direccionLista + '</div>' +
         '<div class="psc-client-bottomline">' + riesgoHtmlLista +
           '<span class="psc-client-balance">Balance: <strong>RD$ ' + saldoLista + '</strong></span></div>' +
+        accionesRapidasHtml +
       '</div><span class="client-card-arrow" aria-hidden="true">›</span>' +
     '</div>';
   }).join('');
