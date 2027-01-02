@@ -14,6 +14,7 @@ async function start(){
  // Reutilizar/eliminar cualquier botón anterior que haya quedado flotando por caché.
  const stale=document.getElementById('pscApkDistributionFab');
  if(stale)stale.remove();
+ const staleFab=document.getElementById('pscApkDistributionFab');if(staleFab)staleFab.remove();
  const fab=el('button',{type:'button',id:'pscApkDistributionFab','aria-label':'Distribución de APK',class:'sidebar-btn'},'📦 Distribuir APK');
  fab.style.cssText='display:block!important;position:static!important;inset:auto!important;float:none!important;width:100%;box-sizing:border-box;margin:8px 0;background:#102b52;color:#fff;border:1px solid #d4af37;border-radius:10px;padding:12px 15px;font-weight:800;text-align:left;cursor:pointer;box-shadow:none';
  const sidebarContent=document.querySelector('#sidebarMenu .sidebar-content');
