@@ -20201,7 +20201,7 @@ body.psc-client-profile-active #clientes #perfilClienteDetalle{display:block!imp
 
 
 
-<script src="./psc-apk-distribucion.js?v=20261229-login-visibility3" defer></script>
+<script src="./psc-apk-distribucion.js?v=20270101-menu-fix2" defer></script>
 <style id="psc-hide-assistants-on-login">
 body.psc-login-active #klausFab,
 body.psc-login-active #klausPanel,
@@ -21680,3 +21680,27 @@ body.psc-client-profile-active #perfilClienteDetalle .profile-header-info:nth-of
   body.psc-client-profile-active #perfilClienteDetalle .psc-client-profile-actions{padding:8px!important}
 }
 </style>
+\n
+<style id="psc-fix-apk-menu-and-header-logo-20270101">
+/* El acceso a Distribuir APK nunca debe quedar como botón flotante, incluso con caché antigua. */
+#pscApkDistributionFab{
+ display:block!important;position:static!important;inset:auto!important;
+ float:none!important;transform:none!important;box-shadow:none!important;
+ width:100%!important;max-width:100%!important;margin:8px 0!important;
+}
+body.psc-client-profile-active #pscApkDistributionFab{display:none!important}
+/* Quitar el logo del encabezado para liberar ancho al nombre de la empresa. */
+#headerLogoImg{display:none!important}
+header.no-print h1{
+ flex:1 1 auto!important;min-width:0!important;width:auto!important;
+ white-space:normal!important;overflow:visible!important;
+ text-overflow:clip!important;gap:0!important;
+}
+#headerNombreEmpresa{
+ display:block!important;min-width:0!important;width:100%!important;
+ white-space:normal!important;overflow:visible!important;
+ text-overflow:clip!important;overflow-wrap:anywhere!important;
+ font-size:clamp(13px,3.6vw,19px)!important;line-height:1.15!important;
+}
+</style>
+\n
