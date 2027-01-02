@@ -21929,3 +21929,55 @@ header.no-print h1{
  #sidebarMenu{height:100vh!important;max-height:100vh!important}
 }
 </style>
+
+<style id="psc-menu-open-state-v7">
+/* Estado abierto claramente visible sin volver oscuro el menú. */
+#sidebarMenu .psc-menu-section{
+ transition:border-color .18s ease,box-shadow .18s ease,background .18s ease!important;
+}
+#sidebarMenu .psc-menu-section>summary{
+ position:relative!important;
+ transition:background .18s ease,color .18s ease!important;
+}
+#sidebarMenu .psc-menu-section[open]{
+ background:#fffaf0!important;
+ border:2px solid #bd9132!important;
+ box-shadow:0 0 0 2px rgba(189,145,50,.13),0 4px 12px rgba(24,43,65,.10)!important;
+}
+#sidebarMenu .psc-menu-section[open]>summary{
+ background:#fff0c9!important;
+ color:#17324f!important;
+ font-weight:800!important;
+ border-bottom:1px solid #e3c77f!important;
+}
+#sidebarMenu .psc-menu-section[open]>summary span:first-child{
+ color:#102b4e!important;
+}
+#sidebarMenu .psc-menu-section[open]>summary::after{
+ content:"ABIERTO"!important;
+ display:inline-flex!important;align-items:center!important;
+ margin-left:5px!important;padding:3px 7px!important;
+ border-radius:20px!important;background:#173c60!important;color:#fff!important;
+ font-size:9px!important;font-weight:800!important;letter-spacing:.45px!important;
+ line-height:1.2!important;white-space:nowrap!important;
+}
+#sidebarMenu .psc-menu-section[open]>summary .psc-menu-chevron{
+ color:#8a6415!important;font-size:0!important;
+ width:20px!important;height:20px!important;flex:0 0 20px!important;
+ display:flex!important;align-items:center!important;justify-content:center!important;
+}
+#sidebarMenu .psc-menu-section[open]>summary .psc-menu-chevron::before{
+ content:"⌃"!important;font-size:22px!important;line-height:1!important;
+}
+#sidebarMenu .psc-menu-section:not([open])>summary{
+ background:#fff!important;
+}
+#sidebarMenu .psc-menu-section:not([open])>summary .psc-menu-chevron{
+ color:#9a762c!important;
+}
+@media(max-width:380px){
+ #sidebarMenu .psc-menu-section[open]>summary::after{
+  font-size:8px!important;padding:2px 5px!important;margin-left:2px!important;
+ }
+}
+</style>
