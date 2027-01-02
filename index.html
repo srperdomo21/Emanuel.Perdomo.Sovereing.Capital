@@ -21643,3 +21643,40 @@ body.psc-client-profile-active #perfilClienteDetalle .psc-risk-pill{grid-row:5!i
   }
 }
 </style>
+
+
+<style id="psc-profile-extra-side-width-20270101">
+/* Ampliación adicional: reducir al mínimo los márgenes laterales del perfil. */
+body.psc-client-profile-active #perfilClienteDetalle{
+  width:100vw!important;
+  max-width:none!important;
+  margin-left:calc(50% - 50vw)!important;
+  margin-right:calc(50% - 50vw)!important;
+  padding-left:3px!important;
+  padding-right:3px!important;
+  box-sizing:border-box!important;
+}
+body.psc-client-profile-active #perfilClienteDetalle > div:nth-child(2),
+body.psc-client-profile-active #perfilClienteDetalle .psc-client-summary,
+body.psc-client-profile-active #perfilClienteDetalle .psc-client-profile-actions{
+  width:100%!important;
+  max-width:none!important;
+  margin-left:0!important;
+  margin-right:0!important;
+  box-sizing:border-box!important;
+}
+body.psc-client-profile-active #perfilClienteDetalle .psc-client-summary{
+  padding:9px!important;
+}
+body.psc-client-profile-active #perfilClienteDetalle .profile-header-info:nth-of-type(2),
+body.psc-client-profile-active #perfilClienteDetalle .profile-header-info:nth-of-type(3),
+body.psc-client-profile-active #perfilClienteDetalle .profile-header-info:nth-of-type(4){
+  width:100%!important;
+  max-width:none!important;
+}
+@media(max-width:600px){
+  body.psc-client-profile-active #perfilClienteDetalle{padding-left:2px!important;padding-right:2px!important}
+  body.psc-client-profile-active #perfilClienteDetalle .psc-client-summary{padding:8px!important}
+  body.psc-client-profile-active #perfilClienteDetalle .psc-client-profile-actions{padding:8px!important}
+}
+</style>
