@@ -8759,7 +8759,11 @@ window.limpiarFirma = limpiarFirma;
           alert('No se pudo abrir el formulario de notas. Actualiza la aplicación e inténtalo de nuevo.');
           return false;
         }
-        abrirModalNota(prestamoId);
+        if (typeof window.abrirModalNota !== 'function') {
+          alert('La función de notas no está disponible. Actualiza la aplicación e inténtalo de nuevo.');
+          return false;
+        }
+        window.abrirModalNota(prestamoId);
         modal.style.display = 'flex';
         modal.style.zIndex = '99999';
       } catch (err) {
@@ -8915,7 +8919,7 @@ window.limpiarFirma = limpiarFirma;
       return String(b.fechaInicio || '').localeCompare(String(a.fechaInicio || ''));
     })[0];
     var botonNotaRapida = prestamoNotaRapida
-      ? '<button type="button" class="psc-client-quick-action psc-note-action" data-prestamo-id="' + escaparAtributoCliente(prestamoNotaRapida.id) + '" onclick="return pscAbrirNotaRapidaDesdeTarjeta(event, this)">📝 Aplicar nota</button>'
+      ? '<button type="button" class="psc-client-quick-action psc-note-action" data-prestamo-id="' + escaparAtributoCliente(prestamoNotaRapida.id) + '" onclick="return window.pscAbrirNotaRapidaDesdeTarjeta(event, this)">📝 Aplicar nota</button>'
       : '';
     var telefonoAccion = String(c.telefono || '').replace(/\\D/g, '');
     var telefonoWhatsAppAccion = telefonoAccion.length === 10 ? '1' + telefonoAccion : telefonoAccion;
@@ -10484,6 +10488,8 @@ document.getElementById('recMora').innerText = pscNumeroRecibo(pago.mora).toFixe
       if (first) seleccionarNotaChip(first, 'Pagará la próxima semana');
       document.getElementById('modalNotaBox').style.display = 'flex';
     }
+    // Hacer accesible el modal desde botones HTML creados dinámicamente.
+    window.abrirModalNota = abrirModalNota;
 
     function cerrarModalNota() {
       document.getElementById('modalNotaBox').style.display = 'none';
