@@ -20597,6 +20597,46 @@ body.psc-season-anonuevo #pscNewYearBanner{
 #sidebarMenu .psc-menu-chevron{color:#a77c20!important}
 #sidebarMenu .psc-menu-section-items{background:#f8fafc!important;border-top:1px solid #e4e9f0!important}
 </style>
+
+<style id="psc-menu-buttons-alignment-fix-v4">
+/* Normalización visual y táctil de todos los controles del menú */
+#sidebarMenu{width:min(340px,88vw)!important;max-width:88vw!important;box-sizing:border-box!important}
+#sidebarMenu,#sidebarMenu *{box-sizing:border-box}
+#sidebarMenu .sidebar-content{width:100%!important;min-width:0!important;overflow-x:hidden!important}
+#sidebarMenu .psc-menu-section{width:100%!important;min-width:0!important}
+#sidebarMenu .psc-menu-section>summary{width:100%!important;min-height:48px!important;display:flex!important;align-items:center!important;justify-content:space-between!important;gap:12px!important;text-align:left!important;cursor:pointer!important}
+#sidebarMenu .psc-menu-section>summary span:first-child{flex:1 1 auto!important;min-width:0!important;overflow-wrap:anywhere!important}
+#sidebarMenu .psc-menu-section>summary .psc-menu-chevron{flex:0 0 20px!important;text-align:center!important;transition:transform .2s ease!important}
+#sidebarMenu .psc-menu-section[open]>summary .psc-menu-chevron{transform:rotate(180deg)!important}
+#sidebarMenu .psc-menu-section-items{width:100%!important;min-width:0!important;display:flex!important;flex-direction:column!important;align-items:stretch!important}
+#sidebarMenu .psc-menu-section-items>.sidebar-btn{
+ width:100%!important;max-width:100%!important;min-width:0!important;min-height:46px!important;
+ margin:0!important;padding:11px 12px!important;border-radius:9px!important;
+ display:flex;align-items:center!important;justify-content:flex-start;gap:9px!important;
+ text-align:left!important;white-space:normal!important;overflow-wrap:anywhere!important;
+ word-break:normal!important;line-height:1.35!important;font-size:13px!important;
+ font-weight:650!important;box-shadow:0 1px 3px rgba(15,35,60,.07)!important;
+ transform:none!important;transition:background-color .16s ease,border-color .16s ease,box-shadow .16s ease!important;
+}
+#sidebarMenu .psc-menu-section-items>.sidebar-btn:has(.psc-request-badge){justify-content:space-between!important}
+#sidebarMenu .psc-menu-section-items>.sidebar-btn .psc-request-badge{flex:0 0 auto!important;margin-left:auto!important;min-width:24px!important;text-align:center!important}
+#sidebarMenu .psc-menu-section-items>.sidebar-btn:focus-visible,
+#sidebarMenu .psc-menu-section>summary:focus-visible{outline:3px solid #c5a24a!important;outline-offset:2px!important}
+#sidebarMenu .psc-menu-section-items>.sidebar-btn:active{transform:scale(.985)!important;background:#eaf0f7!important}
+#sidebarMenu .psc-menu-section-items>.sidebar-btn[disabled]{opacity:.55!important;cursor:not-allowed!important}
+#sidebarMenu .sidebar-header{gap:10px!important}
+#sidebarMenu .sidebar-header h3{flex:1 1 auto!important;min-width:0!important;margin:0!important;overflow-wrap:anywhere!important}
+#sidebarMenu .sidebar-header button{flex:0 0 36px!important;min-width:36px!important;min-height:36px!important;display:flex!important;align-items:center!important;justify-content:center!important;padding:0!important}
+@media(hover:hover){
+ #sidebarMenu .psc-menu-section-items>.sidebar-btn:hover{background:#edf3f9!important;color:#17324f!important;border-color:#b9c8d9!important;box-shadow:0 3px 8px rgba(15,35,60,.10)!important}
+ #sidebarMenu .psc-menu-section>summary:hover{background:#f4f7fb!important}
+}
+@media(max-width:480px){
+ #sidebarMenu .psc-menu-section-items>.sidebar-btn{font-size:12.5px!important;padding:11px 10px!important;min-height:45px!important}
+ #sidebarMenu .sidebar-content{padding:10px 9px 16px!important}
+}
+</style>
+
 </body>
 </html>
 
